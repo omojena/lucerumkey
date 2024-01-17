@@ -16,17 +16,22 @@ return new class extends Migration
             $table->foreignId('study_id')->nullable()
                     ->constrained('studies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
+            $table->foreignId('analysis_id')->nullable()
+                    ->constrained('analyses')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
             $table->integer('studyversion');
             $table->string('filepath');
             $table->foreignId('createdby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
+            $table->foreignId('lastupdatedby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();        
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-            $table->foreignId('lastupdatedby')->nullable();
             $table->boolean('is_deleted')->default('false');
-            $table->timestamps();
+            $table->timestamps(); 
         });
     }
 

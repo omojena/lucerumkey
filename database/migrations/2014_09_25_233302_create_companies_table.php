@@ -20,7 +20,12 @@ return new class extends Migration
             $table->string('registeringcode')->unique();
             $table->timestamp('codecreationdate')->nullable();
             $table->timestamp('expirydate')->nullable();
-            $table->integer('createdby')->nullable();
+            /*$table->foreignId('createdby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
+            $table->foreignId('lastupdatedby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete();*/
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
         });

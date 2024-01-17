@@ -14,15 +14,15 @@ class EEG extends Model
         'subject_id',
         'study_id',
         'experimentalconditionid',
-        'filepath',
+        'filepath','analysisstate','lastanalysiserror',
         'createdby',
         'ownercompany',
         'lastupdatedby',
+        'created_at',
+        'updated_at' 
     ];
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
     ];
 
     /**Relations */

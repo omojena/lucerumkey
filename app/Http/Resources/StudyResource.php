@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class StudyResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            "id"        => $this->id,
+            "type_id"   => $this->type_id,
+            "name"      => $this->name,
+            "uid"       => $this->uid,
+            "channeltype"   => $this->channeltype,
+            "version"       => $this->version,
+            "state"         => $this->state,
+            "locked"        => $this->locked,
+            "lockedby"      => $this->lockedby,
+            "lockedmoment"  => $this->lockedmoment,
+            "valid"         => $this->valid,
+            "ownercompany"  => $this->ownercompany,
+            "datacollectionf" => $this->datacollectionf,
+            "createdby"     => $this->createdby,
+            "lastupdatedby" => $this->lastupdatedby,
+            "created_at"    => $this->created_at,
+            "updated_at"    => $this->updated_at
+        ];
+    }
+}

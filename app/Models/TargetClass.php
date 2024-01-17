@@ -13,13 +13,14 @@ class TargetClass extends Model
         'name',
         'createdby',
         'ownercompany',
-        'lastUpdatedBy'
+        'lastupdatedBy',
+        'created_at',
+        'updated_at'
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
+        
     ];
 
     public function Users(){

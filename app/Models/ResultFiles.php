@@ -12,15 +12,16 @@ class ResultFiles extends Model
     protected $fillable =[
         'study_id','studyversion',
         'filepath',
+        'analysis_id',
         'createdby',
         'ownercompany',
-        'lastupdatedby'
+        'lastupdatedby',
+        'created_at',
+        'updated_at'
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
     ];
 
     public function Users(){
@@ -29,7 +30,7 @@ class ResultFiles extends Model
 
     public function Company() {
         return $this->hasOne(Company::class,'ownercompany');
-    }
+    } 
 
     public function Study() {
         return $this->hasOne(Study::class,'study_id');

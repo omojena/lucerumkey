@@ -4,20 +4,34 @@ namespace App\Http\Controllers\API;
 
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CompoundSubClassResource;
 use App\Models\CompoundSubclass;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class CompoundSubclassController extends Controller
 {
+    private  $idusercompany;
+    public function __construct()
+    {
+        $this->idusercompany = Auth::user()->company_id;
+    }
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $compoundSubclass = CompoundSubclass::all();
-        return $compoundSubclass;
-        
+        $compoundSubclass = CompoundSubclass::Where('ownercompany', $this->idusercompany)->get();
+        if ($compoundSubclass->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'This user does not have an associated company.';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return CompoundSubClassResource::collection($compoundSubclass);
+        }
+    
     }
 
     
@@ -27,8 +41,11 @@ class CompoundSubclassController extends Controller
     public function store(Request $request)
     {
         $compoundSubclass = new CompoundSubclass();
-        $compoundSubclass->name = $request->name;
-        $compoundSubclass->uid = Hash::make($request->name);
+        $compoundSubclass->name             = $request->name;
+        $compoundSubclass->uid              = Hash::make($request->name);
+        $compoundSubclass->createdby        = Auth::user()->id;
+        $compoundSubclass->lastupdatedby    = Auth::user()->id;
+        $compoundSubclass->ownercompany     = $request->ownercompany;
         $compoundSubclass->save();
 
         return response()->json([
@@ -43,11 +60,16 @@ class CompoundSubclassController extends Controller
      */
     public function show(Request $request)
     {
-        $compoundSubclass = CompoundSubclass::find($request->compoundsubclass);
-        return response()->json([
-            "success" => true,
-            "compound" => $compoundSubclass
-        ], 200);
+        $compoundSubclass = CompoundSubclass::Where('ownercompany', $this->idusercompany)->Where('id',$request->compoundsubclass)->get();
+        if ($compoundSubclass->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'This user does not have an associated company.';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return CompoundSubClassResource::collection($compoundSubclass);
+        }
+        
     }
 
     
@@ -57,15 +79,25 @@ class CompoundSubclassController extends Controller
     public function update(Request $request)
     {
         $compoundSubclass = CompoundSubclass::findorfail($request->compoundsubclass);
-        $compoundSubclass->name = $request->name;
-        $compoundSubclass->uid = Hash::make($request->name);
-        $compoundSubclass->save();
+        if ($compoundSubclass->ownercompany == $this->idusercompany) {
+            $compoundSubclass->name             = $request->name;
+            $compoundSubclass->uid              = Hash::make($request->name);
+            $compoundSubclass->lastupdatedby    = Auth::user()->id;
+            $compoundSubclass->ownercompany     = $request->ownercompany;
+            $compoundSubclass->save();
 
-        return response()->json([
-            "success"   => true,
-            "compound"  => $compoundSubclass->id,
-            "msg"       => "Update successfully"
-        ], 200);
+            return response()->json([
+                "success"   => true,
+                "compound"  => $compoundSubclass->id,
+                "msg"       => "Update successfully"
+            ], 200);
+        }else{
+            return response()->json([
+                "success" => false,
+                "msg" => "This user does not have an associated company."
+            ], 400);
+        }
+        
     }
 
     /**

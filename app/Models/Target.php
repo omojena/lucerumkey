@@ -18,13 +18,14 @@ class Target extends Model
         'gene',
         'createdby',
         'ownercompany',
-        'lastupdatedby'
+        'lastupdatedby',
+        'created_at',
+        'updated_at'
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
+        
     ];
 
     /**Relations */
@@ -39,5 +40,9 @@ class Target extends Model
 
     public function Company() {
         return $this->hasOne(Company::class,'ownercompany');
+    }
+
+    public function Compounds(){
+        return $this->hasMany(Compound::class,'target_id');
     }
 }

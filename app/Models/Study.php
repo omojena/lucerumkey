@@ -12,21 +12,24 @@ class Study extends Model
     protected $fillable =[
         'type_id',
         'version',
+        'uid',
         'locked',
-        'locked_by',
-        'locked_moment',
+        'lockedby',
+        'lockedmoment',
         'name',
         'valid',
         'channeltype',
+        'datacollectionf',
         'createdby',
         'ownercompany',
-        'lastupdatedby'
+        'lastupdatedby',
+        'created_at',
+        'updated_at'
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
+        
     ];
 
      /**Relations */

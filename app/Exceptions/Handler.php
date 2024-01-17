@@ -40,6 +40,14 @@ class Handler extends ExceptionHandler
                 "error" => "This user not have access to this route."
             ], 404);
         }
+        
+        if($exception instanceof FileNotFoundException){
+            return response()->json([
+                "res" => "false",
+                "error" => "File not found"
+            ], 404);
+        }
+        
         return parent::render($request,$exception);
     }
         

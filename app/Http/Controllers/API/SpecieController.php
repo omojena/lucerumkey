@@ -3,8 +3,10 @@
 
 namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\SpecieResource;
 use App\Models\Specie;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SpecieController extends Controller
 {
@@ -14,7 +16,7 @@ class SpecieController extends Controller
     public function index()
     {
         $specie = Specie::all();
-        return $specie;
+        return SpecieResource::collection($specie);
     }
 
     
@@ -24,8 +26,10 @@ class SpecieController extends Controller
     public function store(Request $request)
     {
         $specie =  new Specie();
-        $specie->name        = $request->name;
-        $specie->description = $request->description;
+        $specie->name           = $request->name;
+        $specie->description    = $request->description;
+        $specie->createdby      = Auth::user()->id;
+        $specie->lastupdatedby  = Auth::user()->id;
         $specie->save();
 
         return response()->json([
@@ -40,7 +44,8 @@ class SpecieController extends Controller
      */
     public function show(Specie $specie)
     {
-        //
+        $specie = Specie::Where('id',$specie->id)->get();
+        return SpecieResource::collection($specie);
     }
 
     /**
@@ -49,8 +54,9 @@ class SpecieController extends Controller
     public function update(Request $request)
     {
         $specie =  Specie::findorfail($request->spacie);
-        $specie->name        = $request->name;
-        $specie->description = $request->description;
+        $specie->name           = $request->name;
+        $specie->description    = $request->description;
+        $specie->lastupdatedby  = Auth::user()->id;
         $specie->save();
 
         return response()->json([

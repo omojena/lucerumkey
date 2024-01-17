@@ -2,23 +2,27 @@
 
 namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\DosageRouteResource;
 use App\Models\DoseRoute;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class DoseRouteController extends Controller
 {
-
+    private  $idusercompany;
     public function __construct()
     {
-        
+        $this->idusercompany = Auth::user()->company_id;
     }
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $doseRoute = DoseRoute::all();
-        return $doseRoute;
+        $doseRoute = DoseRoute::Where('ownercompany', $this->idusercompany)->get();
+        return DosageRouteResource::collection($doseRoute);
     }
 
     
@@ -27,8 +31,23 @@ class DoseRouteController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required|max:255,|string|unique:dose_routes,name',
+            'createdby'     => ['required','integer',Rule::exists('users', 'id')],
+            'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }else{
         $doseRoute = new DoseRoute();
-        $doseRoute->name = $request->name;
+        $doseRoute->name            = $request->name;
+        $doseRoute->createdby       = Auth::user()->id;
+        $doseRoute->ownercompany    = $request->ownercompany;
+        $doseRoute->lastupdatedby   = Auth::user()->id;
         $doseRoute->save();
 
         return response()->json([
@@ -36,6 +55,7 @@ class DoseRouteController extends Controller
             "doseRoute" => $doseRoute->id,
             "msg"   => "Created successfully"
         ], 201);
+    }
 
     }
 
@@ -44,11 +64,8 @@ class DoseRouteController extends Controller
      */
     public function show(Request $request)
     {
-        $doseRoute = DoseRoute::find($request->dosageroute);
-        return response()->json([
-            "success" => true,
-            "doseRoute" => $doseRoute
-        ]);
+        $doseRoute = DoseRoute::Where('ownercompany', $this->idusercompany)->Where('id',$request->dosageroute)->get();
+        return DosageRouteResource::collection($doseRoute);
     }
 
     
@@ -57,16 +74,32 @@ class DoseRouteController extends Controller
      */
     public function update(Request $request)
     {
-        
         $doseRoute = DoseRoute::find($request->dosageroute);
-        $doseRoute->name = $request->name;
-        $doseRoute->save();
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required|max:255,|string|unique:dose_routes,name',
+            'lastupdatedby' => ['required','integer',Rule::exists('users', 'id')],
+            'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        if($doseRoute->ownercompany == $this->idusercompany) {
+            $doseRoute->name            = $request->name;
+            $doseRoute->lastupdatedby   = Auth::user()->id;
+            $doseRoute->ownercompany    = $request->ownercompany;
+            $doseRoute->save();
 
-        return response()->json([
-            "success" => true,
-            "doseRoute" => $doseRoute->id,
-            "msg"   => "Update successfully"
-        ], 200);
+            return response()->json([
+                "success" => true,
+                "doseRoute" => $doseRoute->id,
+                "msg"   => "Update successfully"
+            ], 200);
+        }
+    
     }
 
     /**

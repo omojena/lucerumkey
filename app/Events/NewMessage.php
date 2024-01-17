@@ -35,4 +35,8 @@ class NewMessage implements ShouldBroadcast
         ];
         
     }
+
+    public function broadcastAs(){
+        return 'events_prueba';
+    }
 }

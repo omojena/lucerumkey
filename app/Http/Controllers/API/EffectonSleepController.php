@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\EfectonSleepResource;
 use App\Models\EffectonSleep;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class EffectonSleepController extends Controller
 {
@@ -14,7 +16,7 @@ class EffectonSleepController extends Controller
     public function index()
     {
         $effectonSleep = EffectonSleep::all();
-        return $effectonSleep;
+        return EfectonSleepResource::collection($effectonSleep);
     }
 
     
@@ -24,7 +26,9 @@ class EffectonSleepController extends Controller
     public function store(Request $request)
     {
         $effectonSleep = new EffectonSleep();
-        $effectonSleep->name = $request->name;
+        $effectonSleep->name            = $request->name;
+        $effectonSleep->createdby       = Auth::user()->id;
+        $effectonSleep->lastupdatedby   = Auth::user()->id;
         $effectonSleep->save();
 
         return response()->json([
@@ -39,11 +43,8 @@ class EffectonSleepController extends Controller
      */
     public function show(Request $request)
     {
-        $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
-        return response()->json([
-            "success" => true,
-            "effectonSleep" => $effectonSleep
-        ], 200);
+        $effectonSleep = EffectonSleep::Where('id',$request->effectionsleep)->get();
+        return EfectonSleepResource::collection($effectonSleep);
     }
 
     
@@ -53,7 +54,8 @@ class EffectonSleepController extends Controller
     public function update(Request $request)
     {
         $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
-        $effectonSleep->name = $request->name;
+        $effectonSleep->name            = $request->name;
+        $effectonSleep->lastupdatedby   = Auth::user()->id;
         $effectonSleep->save();
 
         return response()->json([

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('compounds', function (Blueprint $table) {
                 $table->id();
-                $table->string('uid');
+                $table->string('uid'); 
                 $table->foreignId('effectonsleep_id')->nullable()
                         ->constrained('effecton_sleeps')->cascadeOnUpdate()
                         ->cascadeOnDelete();
@@ -38,12 +38,14 @@ return new class extends Migration
                 $table->boolean('abusepotential')->default(false);
 
                 $table->foreignId('createdby')->nullable()
-                        ->constrained('studies')->cascadeOnUpdate()
+                        ->constrained('users')->cascadeOnUpdate()
                         ->cascadeOnDelete();                        
                 $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->foreignId('lastupdatedby')->nullable();
+                $table->foreignId('lastupdatedby')->nullable()
+                        ->constrained('users')->cascadeOnUpdate()
+                        ->cascadeOnDelete(); 
                 $table->boolean('is_deleted')->default(false);
                 $table->timestamps();
         });

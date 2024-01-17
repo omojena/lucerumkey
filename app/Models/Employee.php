@@ -10,13 +10,14 @@ class Employee extends Model
     use HasFactory;
 
     protected $fillable=[
-        'user_id'
+        'user_id',
+        'created_at',
+        'updated_at'
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
+        
     ];
 
     public function Users(){

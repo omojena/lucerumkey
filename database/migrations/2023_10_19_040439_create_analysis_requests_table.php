@@ -13,7 +13,6 @@ return new class extends Migration
     {
         Schema::create('analysis_requests', function (Blueprint $table) {
             $table->id();
-
             $table->foreignId('study_id')->nullable()
                     ->constrained('studies')->cascadeOnUpdate()
                     ->cascadeOnDelete();

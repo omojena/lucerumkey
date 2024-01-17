@@ -23,6 +23,12 @@ return new class extends Migration
             $table->timestamp('expirydate')->nullable();
             $table->boolean('is_deleted')->default(false);
             $table->boolean('confirmed')->nullable()->default(false);            
+            $table->foreignId('createdby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
+            $table->foreignId('lastupdatedby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
             $table->timestamps();
         });
     }

@@ -10,16 +10,16 @@ class Group extends Model
     use HasFactory;
     protected $fillable =[
         'name',
-        'timepoints',
+        //'timepoints',
         'createdby',
         'ownercompany',
-        'lastupdatedby'
+        'lastupdatedby',
+        'created_at',
+        'updated_at'
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
     ];
 
     /**Relations */

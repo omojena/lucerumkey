@@ -12,27 +12,31 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('e_e_g_s', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->foreignId('subject_id')->nullable()
-                    ->constrained('subjects')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->foreignId('study_id')->nullable()
-                    ->constrained('studies')->cascadeOnUpdate()
-                    ->cascadeOnDelete();                
-            $table->foreignId('experimentalcondition_id')->nullable()
-                    ->constrained('experimental_conditions')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->string('filepath');            
-            $table->foreignId('createdby')->nullable()
-                    ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->foreignId('ownercompany')->nullable()
-                    ->constrained('companies')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->foreignId('lastupdatedby')->nullable();
-            $table->boolean('is_deleted')->default(false);
-            $table->timestamps();
+                $table->id();
+                $table->string('name'); 
+                $table->foreignId('subject_id')->nullable()
+                        ->constrained('subjects')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->foreignId('study_id')->nullable()
+                        ->constrained('studies')->cascadeOnUpdate()
+                        ->cascadeOnDelete();                
+                $table->foreignId('experimentalcondition_id')->nullable()
+                        ->constrained('experimental_conditions')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->string('filepath');            
+                $table->string('lastanalysiserror');            
+                $table->enum('analysisstate',["Available","Error","Not","Computed","Not Computed"])->default("Not Computed");            
+                $table->foreignId('createdby')->nullable()
+                        ->constrained('users')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->foreignId('lastupdatedby')->nullable()
+                        ->constrained('users')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->foreignId('ownercompany')->nullable()
+                        ->constrained('companies')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->boolean('is_deleted')->default(false);
+                $table->timestamps();
         });
     }
 

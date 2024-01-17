@@ -12,26 +12,30 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('subject_analyses', function (Blueprint $table) {
-            $table->id();
-            
-            $table->foreignId('study_id')->nullable()
-                    ->constrained('studies')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->integer('studyversion');         
-            $table->foreignId('subject_id')->nullable()
-                    ->constrained('subjects')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->boolean('invalid')->default('false');
-            $table->string('filepath')->unique();
-            $table->foreignId('createdby')->nullable()
-                    ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();            
-            $table->foreignId('ownercompany')->nullable()
-                    ->constrained('companies')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->foreignId('lastupdatedby')->nullable();
-            $table->boolean('is_deleted')->default('false');        
-            $table->timestamps();
+                $table->id();
+                $table->foreignId('analysis_id')->nullable()
+                        ->constrained('analyses')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->foreignId('study_id')->nullable()
+                        ->constrained('studies')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->integer('studyversion');         
+                $table->foreignId('subject_id')->nullable()
+                        ->constrained('subjects')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->boolean('invalid')->default('false');
+                $table->string('filepath')->unique();
+                $table->foreignId('createdby')->nullable()
+                        ->constrained('users')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->foreignId('lastupdatedby')->nullable()
+                        ->constrained('users')->cascadeOnUpdate()
+                        ->cascadeOnDelete();            
+                $table->foreignId('ownercompany')->nullable()
+                        ->constrained('companies')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
+                $table->boolean('is_deleted')->default('false');        
+                $table->timestamps();
         });
     }
 

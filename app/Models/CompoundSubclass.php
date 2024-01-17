@@ -14,13 +14,14 @@ class CompoundSubclass extends Model
         'uid',
         'createdby',
         'ownercompany',
-        'lastUpdatedBy'
+        'lastupdatedBy',
+        'created_at',
+        'updated_at'
+
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at', 
-        'updated_at'
     ];
 
     public function Users(){
@@ -29,5 +30,9 @@ class CompoundSubclass extends Model
 
     public function Company() {
         return $this->hasOne(Company::class,'ownercompany');
+    }
+
+    public function Compounds(){
+        return $this->hasMany(Compound::class,'compoundsubclass_id');
     }
 }

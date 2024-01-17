@@ -26,13 +26,14 @@ class Subject extends Model
         'active',
         'createdby',
         'ownercompany',
-        'lastupdatedby'
+        'lastupdatedby',
+        'created_at',
+        'updated_at'
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
+        
     ];
 
     /**Relations */
@@ -40,12 +41,12 @@ class Subject extends Model
         return $this->belongsTo(Study::class,'study_id');
     }
 
-    public function Specie() {
-        return $this->hasOne(Specie::class,'species_id');
+    public function Specie() { 
+        return $this->belongsTo(Specie::class,'species_id');
     }
 
     public function Strain() {
-        return $this->hasOne(Strain::class,'strain_id');
+        return $this->belongsTo(Strain::class,'strain_id');
     }
 
     public function Group() {

@@ -17,7 +17,7 @@ class GroupSeeder extends Seeder
             'name' => 'groups',
             'createdby' => 1,
             'ownercompany' => 1,
-            'timepoints' => 'text',
+            //'timepoints' => 'text',
         ]);
     }
 }

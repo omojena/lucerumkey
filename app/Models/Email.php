@@ -16,12 +16,13 @@ class Email extends Model
         'verified',
         'codecreationdate',
         'expirydate',
+        'creationdate',
+        'created_at',
+        'updated_at'
     ];
 
     protected $hidden = [
-        'is_deleted',
-        'created_at',
-        'updated_at'
+        'is_deleted',        
     ];
     
     public function getHashedVerificationcodeAttribute()

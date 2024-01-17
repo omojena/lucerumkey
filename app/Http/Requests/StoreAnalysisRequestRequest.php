@@ -22,7 +22,7 @@ class StoreAnalysisRequestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            "asd" => "in:something,something else"
         ];
     }
 }

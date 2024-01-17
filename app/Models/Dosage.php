@@ -17,15 +17,16 @@ class Dosage extends Model
         'lastupdatedby',
         'route_id',
         'compound_id',
+        'levelunit_id',
         'level',
-        'study_id'
+        'study_id',
+        'created_at',
+        'updated_at'
 
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
     ];
 
     /**Relations */
@@ -38,7 +39,11 @@ class Dosage extends Model
     }
 
     public function DoseRoute(){
-        return $this->hasOne(DoseRoute::class,'route_id');
+        return $this->belongsTo(DoseRoute::class,'route_id');
+    }
+
+    public function LevelUnit(){
+        return $this->belongsTo(LevelUnit::class,'levelunit_id');
     }
 
     public function Compound(){

@@ -18,7 +18,9 @@ class StudySeeder extends Seeder
             'createdby' => 1,
             'ownercompany' => 1,
             'state' => 'Data entered',
-            'locked_by' => 1,
+            'name' => 'study1',
+            'channeltype' => 'true',
+            //'locked_by' => 1,
         ]);
     }
 }

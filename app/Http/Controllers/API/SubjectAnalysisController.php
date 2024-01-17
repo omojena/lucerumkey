@@ -6,17 +6,33 @@ use App\Http\Controllers\Controller;
 use App\Models\SubjectAnalysis;
 use App\Http\Requests\StoreSubjectAnalysisRequest;
 use App\Http\Requests\UpdateSubjectAnalysisRequest;
+use App\Http\Resources\SubjectAnalysisResource;
+use App\Models\Study;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SubjectAnalysisController extends Controller
 {
+    private  $idusercompany;
+    public function __construct()
+    {
+        $this->idusercompany = Auth::user()->company_id;
+    }
     /**
      * Display a listing of the resource.
      */
     public function index()
     { 
-        $subject = SubjectAnalysis::all();
-        return $subject;
+        $subject = SubjectAnalysis::Where('ownercompany', $this->idusercompany)->get();
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'This user does not have an associated company.';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return SubjectAnalysisResource::collection($subject);
+        }
+    
     }
 
     /**
@@ -25,14 +41,14 @@ class SubjectAnalysisController extends Controller
     public function store(Request $request)
     {
         $subject = new SubjectAnalysis();
-        $subject->study_id      = $request->studyid;
-        $subject->studyversion  = $request->studyversion;
-        $subject->subject_id    = $request->subjectid;
-        $subject->invalid       = $request->invalid;
-        $subject->filepath      = $request->filepath;
-        $subject->createdby     = $request->createdby;
-        $subject->ownercompany  = $request->ownercompany;
-        $subject->lastupdatedby = $request->lastupdatedby;
+        $subject->study_id          = $request->studyid;
+        $subject->analysis_id       = $request->analysisid;
+        $subject->studyversion      = $request->studyversion;
+        $subject->subject_id        = $request->subjectid;
+        $subject->invalid           = $request->invalid;
+        $subject->filepath          = $request->filepath; 
+        $subject->createdby         = Auth::user()->id;
+        $subject->ownercompany      = $request->ownercompany;
         $subject->save();
         return response()->json([
             "success" => true,
@@ -46,7 +62,15 @@ class SubjectAnalysisController extends Controller
      */
     public function show(Request $request)
     {
-        //
+        $subject = SubjectAnalysis::Where('ownercompany', $this->idusercompany)->Where('id',$request->subjectanalysi)->get();
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'This user does not have an associated company.';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return SubjectAnalysisResource::collection($subject);
+        }
     }
 
     /**
@@ -55,20 +79,37 @@ class SubjectAnalysisController extends Controller
     public function update(Request $request)
     {
         $subject = new SubjectAnalysis($request->subjectanalysi);
-        $subject->study_id      = $request->study_id;
-        $subject->studyversion  = $request->studyversion;
-        $subject->subject_id    = $request->subject_id;
-        $subject->invalid       = $request->invalid;
-        $subject->filepath      = $request->filepath;
-        $subject->createdby     = $request->createdby;
-        $subject->ownercompany  = $request->ownercompany;
-        $subject->lastupdatedby = $request->lastupdatedby;
-        $subject->save();
-        return response()->json([
-            "success" => true,
-            "SubjectAnalysis" => $subject->id,
-            "msg" => "SubjectAnalysis updated successfully"
-        ], 201);
+        $study = Study::find($request->studyid);
+
+        if ($study->ownercompany != $this->idusercompany) {
+            return response()->json([
+                "success" => false,
+                "msg" => "This user does not have an associated company."
+            ], 400);
+
+        }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){           
+            $subject->study_id          = $request->studyid;
+            $subject->analysis_id       = $request->analysisid;
+            $subject->studyversion      = $request->studyversion;
+            $subject->subject_id        = $request->subject_id;
+            $subject->invalid           = $request->invalid;
+            $subject->filepath          = $request->filepath;
+            $subject->lastupdatedby     = Auth::user()->id;
+            $subject->ownercompany      = $request->ownercompany;
+            $subject->save();
+
+            return response()->json([
+                "success" => true,
+                "SubjectAnalysis" => $subject->id,
+                "msg" => "SubjectAnalysis updated successfully"
+            ], 200);
+        }else{
+            return response()->json([
+                "success" => false,
+                "SubjectAnalysis" => $subject->id,
+                "msg" => "This study not locked by this user."
+            ], 200);
+        }
     }
 
     /**

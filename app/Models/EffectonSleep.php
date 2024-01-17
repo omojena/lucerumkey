@@ -12,17 +12,22 @@ class EffectonSleep extends Model
     protected $fillable = [ 
         'name',
         'createdby',
-        'lastupdatedby'
+        'lastupdatedby',
+        'created_at',
+        'updated_at'
+
     ];
 
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
+        
     ];
 
     public function Users(){
         return $this->belongsTo(User::class,'createdby');
+    }
+    public function Compounds(){
+        return $this->hasMany(Compound::class,'effectonsleep_id');
     }
 
     

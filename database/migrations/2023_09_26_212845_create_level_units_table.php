@@ -11,18 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('species', function (Blueprint $table) {
+        Schema::create('level_units', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('description');
+            $table->string('name')->unique();
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-                    
-            $table->foreignId('ownercompany')->nullable()
-                    ->constrained('companies')->cascadeOnUpdate()
+            $table->foreignId('lastupdatedby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-            $table->foreignId('lastupdatedby')->nullable();
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
         });
@@ -33,6 +30,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('species');
+        Schema::dropIfExists('level_units');
     }
 };

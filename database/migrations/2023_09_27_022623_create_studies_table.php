@@ -6,47 +6,51 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-    public function up(): void 
-    {
-        Schema::create('studies', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('type_id')->nullable()
-                    ->constrained('study_types')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
+/**
+ * Run the migrations.
+ */
+public function up(): void 
+{
+Schema::create('studies', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('type_id')->nullable()
+                ->constrained('study_types')->cascadeOnUpdate()
+                ->cascadeOnDelete();
+        $table->foreignId('design_id ')->nullable()
+                ->constrained('study_designs')->cascadeOnUpdate()
+                ->cascadeOnDelete();
+        $table->string('name')->unique();
+        $table->string('uid')->nullable()->unique();
+        $table->boolean('channeltype');
+        $table->integer('version')->default(0);
+        $table->enum('state',["Design completed","Data entered","Requested","Verified","Verified required"
+                        ,"Analysis in progress","Analysis Completed"]);
+        $table->string('datacollectionf');
+        $table->boolean('locked')->default(false);
+        $table->foreignId('lockedby')->nullable()
+                ->constrained('users')->cascadeOnUpdate()
+                ->cascadeOnDelete();
+        $table->timestamp('lockedmoment')->nullable();
+        $table->boolean('valid')->default(true);
+        $table->foreignId('ownercompany')->nullable()
+                ->constrained('companies')->cascadeOnUpdate()
+                ->cascadeOnDelete();
+        $table->foreignId('createdby')->nullable()
+                ->constrained('users')->cascadeOnUpdate()
+                ->cascadeOnDelete();
+        $table->foreignId('lastupdatedby')->nullable()
+                ->constrained('users')->cascadeOnUpdate()
+                ->cascadeOnDelete();
+        $table->boolean('is_deleted')->default(false);
+        $table->timestamps();
+});
+}
 
-            $table->integer('version')->default(0);
-            $table->enum('state',["Design completed","Data entered","Requested","Verified"
-                                ,"Analysis in progress","Analysis Completed"]);
-            $table->boolean('locked')->default(false);
-
-            $table->foreignId('locked_by')->nullable()
-                    ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-
-            $table->timestamp('locked_moment')->nullable();
-            $table->string('name')->unique()->nullable();
-            $table->boolean('channeltype')->nullable();
-            $table->boolean('valid')->default(true);
-            $table->foreignId('createdby')->nullable()
-                    ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->foreignId('ownercompany')->nullable()
-                    ->constrained('companies')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            $table->foreignId('lastupdatedby')->nullable();
-            $table->boolean('is_deleted')->default(false);
-            $table->timestamps();
-        });
-    }
-
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        Schema::dropIfExists('studies');
-    }
+/**
+ * Reverse the migrations.
+ */
+public function down(): void
+{
+Schema::dropIfExists('studies');
+}
 };

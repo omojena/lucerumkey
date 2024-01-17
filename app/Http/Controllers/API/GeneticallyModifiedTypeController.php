@@ -5,7 +5,9 @@ use App\Http\Controllers\Controller;
 use App\Models\GeneticallyModifiedType;
 use App\Http\Requests\StoreGeneticallyModifiedTypeRequest;
 use App\Http\Requests\UpdateGeneticallyModifiedTypeRequest;
+use App\Http\Resources\GeneticallyResource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class GeneticallyModifiedTypeController extends Controller
 {
@@ -15,7 +17,7 @@ class GeneticallyModifiedTypeController extends Controller
     public function index()
     {
         $genetically = GeneticallyModifiedType::all();
-        return $genetically;
+        return GeneticallyResource::collection($genetically);
     }
 
     /**
@@ -24,7 +26,9 @@ class GeneticallyModifiedTypeController extends Controller
     public function store(Request $request)
     {
         $genetically = new GeneticallyModifiedType();
-        $genetically->name = $request->name;
+        $genetically->name            = $request->name;
+        $genetically->createdby       = Auth::user()->id;
+        $genetically->lastupdatedby   = Auth::user()->id;
         $genetically->save();
 
         return response()->json([
@@ -37,9 +41,10 @@ class GeneticallyModifiedTypeController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(GeneticallyModifiedType $geneticallyModifiedType)
+    public function show(GeneticallyModifiedType $genetically)
     {
-        //
+        $genetically = GeneticallyModifiedType::Where('id',$genetically->id)->get();
+        return GeneticallyResource::collection($genetically);
     }
 
     
@@ -49,7 +54,8 @@ class GeneticallyModifiedTypeController extends Controller
     public function update(Request $request)
     {
         $genetically = GeneticallyModifiedType::findorfail($request->genetically);
-        $genetically->name = $request->name;
+        $genetically->name            = $request->name;
+        $genetically->lastupdatedby   = Auth::user()->id;
         $genetically->save();
 
         return response()->json([

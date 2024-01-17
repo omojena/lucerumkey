@@ -16,6 +16,12 @@ return new class extends Migration
             $table->foreignId('user_id')
                     ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();
+            $table->foreignId('createdby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
+            $table->foreignId('lastupdatedby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
         });

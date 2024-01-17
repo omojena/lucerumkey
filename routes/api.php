@@ -18,6 +18,7 @@ use App\Http\Controllers\API\ResultFilesController;
 use App\Http\Controllers\API\SpecieController;
 use App\Http\Controllers\API\StrainController;
 use App\Http\Controllers\API\StudyController;
+use App\Http\Controllers\API\StudyTypeController;
 use App\Http\Controllers\API\SubjectAnalysisController;
 use App\Http\Controllers\API\SubjectController;
 use App\Http\Controllers\API\TargetClassController;
@@ -44,23 +45,18 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
-Route::group(['middleware' => ['jwt.verify']], function() {
+Route::group(['middleware' => ['jwt.verify'],'prefix'=>'v1'], function() {
     // Route::get('v1/user',[UserController::class,'getAuthenticatedUser'])->middleware('role:admin');
     Route::post('v1/logout',[AutenticateController::class,'Logout']);
-});
 
-Route::group(['prefix'=>'v1'],function(){
-
-    Route::post('register', [AutenticateController::class,'register']);
-    Route::post('login', [AutenticateController::class,'authenticate']);
-
-    /**Code verified */
-    Route::post('sendexpirytcode',[EmailController::class,'SendExpirytCode']);
-    Route::post('verifycode',[EmailController::class,'VerifyEmailCode']);
-
+    //Rutas
     /**Company */
     Route::resource('company', CompanyController::class);
     Route::put('company_delete/{company}',[CompanyController::class,'destroy']);
+
+    /**Subject */
+    Route::resource('subject',SubjectController::class);
+    Route::put('subject_delete/{subject}',[SubjectController::class,'destroy']);
 
     /**TimePoint */
     Route::resource('timepoint',TimePointController::class);
@@ -73,6 +69,11 @@ Route::group(['prefix'=>'v1'],function(){
     /**Study */
     Route::resource('study',StudyController::class);
     Route::put('study_delete/{study}',[StudyController::class,'destroy']);
+    Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
+    Route::post('locked_study',[StudyController::class,'lockedStudy']);
+
+    /**Study Type */
+    Route::resource('studytype',StudyTypeController::class);
 
     /**Compound Class */
     Route::resource('compoundclass',CompoundClassController::class);
@@ -116,7 +117,7 @@ Route::group(['prefix'=>'v1'],function(){
 
     /**Result files */
     Route::resource('resultfiles',ResultFilesController::class);
-    Route::put('resultfiles_delete/{resultfiles}',[ResultFilesController::class,'destroy']);
+    Route::put('resultfiles_delete/{resultfile}',[ResultFilesController::class,'destroy']);
 
     /**Specie  */
     Route::resource('specie',SpecieController::class);
@@ -128,15 +129,11 @@ Route::group(['prefix'=>'v1'],function(){
 
     /**Target Class  */
     Route::resource('targetclass',TargetClassController::class);
-    Route::put('targetclass_delete/{target}',[TargetClassController::class,'destroy']);
+    Route::put('targetclass_delete/{targetclass}',[TargetClassController::class,'destroy']);
 
     /**Target */
     Route::resource('target',TargetController::class);
     Route::put('target_delete/{target}',[TargetController::class,'destroy']);
-
-    /**Subject */
-    Route::resource('subject',SubjectController::class);
-    Route::put('subject_delete/{subject}',[SubjectController::class,'destroy']);
 
     /**Subject Analysis */
     Route::resource('subjectanalysis',SubjectAnalysisController::class);
@@ -144,7 +141,21 @@ Route::group(['prefix'=>'v1'],function(){
 
     /**Analysis Request */
     Route::resource('analysisrequest',AnalysisRequestController::class);
-    Route::put('analysisrequest_delete/{analysis}',[AnalysisRequestController::class,'destroy']);
+    Route::put('analysisrequest_delete/{analysisrequest}',[AnalysisRequestController::class,'destroy']);
+});
+
+Route::group(['prefix'=>'v1'],function(){
+
+    Route::post('register', [AutenticateController::class,'register']);
+    Route::post('login', [AutenticateController::class,'authenticate']);
+
+    /**Code verified */
+    Route::post('sendexpirytcode',[EmailController::class,'SendExpirytCode']);
+    Route::post('verifycode',[EmailController::class,'VerifyEmailCode']);
+
+    
+
+    
 
     /**File Test */
     Route::post('upload_filestudy',[FileTestController::class,'upLoad_file']);

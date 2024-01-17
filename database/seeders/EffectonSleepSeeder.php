@@ -14,8 +14,16 @@ class EffectonSleepSeeder extends Seeder
     public function run(): void
     {
         DB::table('effecton_sleeps')->insert([
-            'name' => 'effecton_sleeps',
-            'createdby' => 1,
+            [
+                'name' => 'REM',
+                'createdby' => 1,
+            ],[
+                'name' => 'NREM',
+                'createdby' => 1,
+            ],[
+                'name' => 'wakefulness',
+                'createdby' => 1,
+            ]
         ]);
     }
 }

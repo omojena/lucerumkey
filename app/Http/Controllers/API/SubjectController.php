@@ -6,17 +6,37 @@ use App\Http\Controllers\Controller;
 use App\Models\Subject;
 use App\Http\Requests\StoreSubjectRequest;
 use App\Http\Requests\UpdateSubjectRequest;
+use App\Http\Resources\SubjectResources;
+use App\Models\Study;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class SubjectController extends Controller
 {
+    private  $idusercompany; //variable que tiene como valor el company del usuario
+ 
+    public function __construct()
+    {
+        $this->idusercompany = Auth::user()->company_id;
+    }
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $subject = Subject::all();
-        return $subject;
+        
+        $subject = Subject::where('ownercompany', $this->idusercompany)->with('Study', 'Specie', 'Strain')->get();
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'This user does not have an associated company.';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return SubjectResources::collection($subject);
+        }        
     }
 
     
@@ -25,12 +45,35 @@ class SubjectController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'uid'               => 'required|string',
+            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+            'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
+            'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
+            'groupid'           => ['required','integer',Rule::exists('groups', 'id')],
+            'geneticmodtype'    => 'required|integer',
+            'sex'               => 'required|in:M,F,O',
+            'age'               => 'required|integer|min:1',
+            'ageunit'           => 'nullable|in:Y,M,W,D',
+            'acclimationlengthUnit'  => 'nullable|in:W,D',
+            'acclimationlength' => 'nullable|integer',
+            'clinicalstatus'    => 'nullable|string|min:4',
+            'createdby'         => 'nullable',
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        
         $subject = new Subject();
-        $subject->study_id           = $request->studyid;
-        $subject->species_id         = $request->speciesid;
-        $subject->strain_id          = $request->strainid;
+        $subject->study_id          = $request->studyid;
+        $subject->species_id        = $request->speciesid;
+        $subject->strain_id         = $request->strainid;
         $subject->geneticmodtype    = $request->geneticmodtype;
-        $subject->group_id           = $request->groupid;
+        $subject->group_id          = $request->groupid;
         $subject->sex               = $request->sex;
         $subject->age               = $request->age;
         $subject->ageunit           = $request->ageunit;
@@ -39,6 +82,9 @@ class SubjectController extends Controller
         $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
         $subject->clinicalstatus        = $request->clinicalstatus;
         $subject->active                = $request->active;
+        $subject->createdby             = Auth::user()->id;
+        $subject->lastupdatedby         = Auth::user()->id;
+        $subject->ownercompany          = $request->ownercompany;
         $subject->save();
 
         return response()->json([
@@ -53,7 +99,15 @@ class SubjectController extends Controller
      */
     public function show(Subject $subject)
     {
-        //
+        $subject = Subject::where('ownercompany', $this->idusercompany)->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->get();
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'This user does not have an associated company.';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return SubjectResources::collection($subject);
+        } 
     }
 
     /**
@@ -62,26 +116,68 @@ class SubjectController extends Controller
     public function update(Request $request)
     {
         $subject = Subject::findorfail($request->subject);
-        $subject->study_id           = $request->studyid;
-        $subject->species_id         = $request->speciesid;
-        $subject->strain_id          = $request->strainid;
-        $subject->geneticmodtype    = $request->geneticmodtype;
-        $subject->group_id           = $request->groupid;
-        $subject->sex               = $request->sex;
-        $subject->age               = $request->age;
-        $subject->ageunit           = $request->ageunit;
-        $subject->dob               = $request->dob;
-        $subject->acclimationlength   = $request->acclimationlength;
-        $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
-        $subject->clinicalstatus        = $request->clinicalstatus;
-        $subject->active                = $request->active;
-        $subject->save();
+        $study = Study::find($request->studyid);
 
-        return response()->json([
-            "success" => true,
-            "subject" => $subject->id,
-            "msg" => "Update successfully"
-        ], 200);
+        $validator = Validator::make($request->all(), [
+            'uid'               => 'required|string',
+            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+            'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
+            'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
+            'groupid'           => ['required','integer',Rule::exists('groups', 'id')],
+            'geneticmodtype'    => 'required|integer',
+            'sex'               => 'required|in:M,F,O',
+            'age'               => 'required|integer|min:1',
+            'ageunit'           => 'nullable|in:Y,M,W,D',
+            'acclimationlengthUnit'  => 'nullable|in:W,D', 
+            'acclimationlength' => 'nullable|integer',
+            'clinicalstatus'    => 'nullable|string|min:4',
+            'lastupdatedby'     => 'nullable',
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        if ($study->ownercompany != $this->idusercompany) {
+            return response()->json([
+                "success" => false,
+                "msg" => "This user does not have an associated company."
+            ], 400);
+
+        }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){             
+            $subject->study_id          = $request->studyid;
+            $study->version++;            
+            $subject->species_id        = $request->speciesid;
+            $subject->strain_id         = $request->strainid;
+            $subject->geneticmodtype    = $request->geneticmodtype;
+            $subject->group_id          = $request->groupid;
+            $subject->sex               = $request->sex;
+            $subject->age               = $request->age;
+            $subject->ageunit           = $request->ageunit;
+            $subject->dob               = $request->dob;
+            $subject->acclimationlength   = $request->acclimationlength;
+            $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
+            $subject->clinicalstatus        = $request->clinicalstatus;
+            $subject->active                = $request->active;
+            $subject->lastupdatedby         = Auth::user()->id;
+            $subject->ownercompany          = $request->ownercompany;
+            $subject->save();
+            $study->save();
+
+            return response()->json([
+                "success" => true,
+                "subject" => $subject->id,
+                "msg" => "Update successfully"
+            ], 200);
+        }else{
+            return response()->json([
+                "success" => false,
+                "msg" => "This study not locked by this user."
+            ], 400);
+        }
+        
     }
 
     /**

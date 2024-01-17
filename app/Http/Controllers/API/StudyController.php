@@ -3,19 +3,35 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\StudyResource;
 use App\Models\Study;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class StudyController extends Controller
 {
+    private $idusercompany;
+    public function __construct()
+    {
+        $this->idusercompany = Auth::user()->company_id;
+    }
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        // $study = Study::with('StudyType')->get();
-        $study = Study::get();
-        return $study;
+        $study = Study::Where('ownercompany', $this->idusercompany)->get();
+        if ($study->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'This user does not have an associated company.';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return StudyResource::collection($study);
+        }
     }
 
     /**
@@ -23,12 +39,37 @@ class StudyController extends Controller
      * @Request
      */
     public function store(Request $request)
-    {
+    { 
+        $validator = Validator::make($request->all(), [
+            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            'uid'               => 'required|max:255,|string',
+            'name'              => 'required|min:4|max:255,|string',
+            'channeltype'       => 'required',
+            'state'           => 'required|in:"Design completed","Data entered","Requested","Verified","Verified required"
+                                                    ,"Analysis in progress","Analysis Completed"',
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
         $study = new Study();
-        $study->type_id      = $request->typeid;
-        $study->name        = $request->name;
-        $study->channeltype = $request->channeltype;
-        $study->valid       = $request->valid;
+        $study->type_id         = $request->typeid;
+        $study->uid             = $request->uid;
+        $study->name            = $request->name;
+        $study->channeltype     = $request->channeltype;
+        $study->state           = $request->state;
+        // $study->locked          = $request->locked;
+        // $study->lockedby        = $request->lockedby;
+        // $study->lockedmoment    = $request->lockedmoment;
+        $study->datacollectionf    = $request->datacollectionf;
+        $study->createdby       = Auth::user()->id;
+        $study->lastupdatedby   = Auth::user()->id;
+        $study->ownercompany    = $request->ownercompany;
         $study->save();
 
         return response()->json([
@@ -43,7 +84,15 @@ class StudyController extends Controller
      */
     public function show(Study $study)
     {
-        //
+        $study = Study::Where('ownercompany', $this->idusercompany)->Where('id',$study->id)->get();
+        if ($study->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'This user does not have an associated company.';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return StudyResource::collection($study);
+        }
     }
 
     
@@ -53,17 +102,55 @@ class StudyController extends Controller
     public function update(Request $request)
     {
         $study = Study::findorfail($request->study);
-        $study->type_id      = $request->typeid;
-        $study->name        = $request->name;
-        $study->channeltype = $request->channeltype;
-        $study->valid       = $request->valid;
-        $study->save();
+        $validator = Validator::make($request->all(), [
+            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            'uid'               => 'required|max:255,|string|unique:studies,uid,'.$study->id,
+            'name'              => 'required|max:255,|string|unique:studies,name,'.$study->id,
+            'channeltype'       => 'required',
+            'state'           => 'required|in:"Design completed","Data entered","Requested","Verified"
+                                                    ,"Analysis in progress","Analysis Completed"',
+            'locked'            => 'nullable|boolean',
+            'lockedby'          => ['nullable','integer',Rule::exists('users', 'id')],
+            'lockedmoment'      => 'nullable',
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        if ($study->ownercompany != $this->idusercompany) {
+            return response()->json([
+                "success" => false,
+                "msg" => "This user does not have an associated company."
+            ], 400);
 
-        return response()->json([
-            "success" => true,
-            "study" => $study->id,
-            "msg"   => "Created successfully"
-        ], 200);
+        }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
+            $study->type_id         = $request->typeid;
+            $study->uid             = $request->uid;
+            $study->name            = $request->name;
+            $study->channeltype     = $request->channeltype;
+            $study->datacollectionf    = $request->datacollectionf;
+            $study->state           = $request->state;
+            $study->version++;
+            $study->ownercompany    = $request->ownercompany;
+            $study->lastupdatedby   = Auth::user()->id;
+            $study->save();
+
+            return response()->json([
+                "success" => true,
+                "study" => $study->id,
+                "msg"   => "Update successfully"
+            ], 200);
+        }else{
+            return response()->json([
+                "success" => false,
+                "msg" => "This study not locked by this user."
+            ], 400);
+        }
     }
 
     /**
@@ -80,5 +167,42 @@ class StudyController extends Controller
             "study" => $study->id,
             "msg"   => "Deleted successfully"
         ], 200);
+    }
+
+    public function unlockedStudy(){
+        $study = Study::all();
+        $time = Carbon::now();
+        //$min  = $time->diffInMinutes($study->lockedmoment);
+        // if ($min > 10 ){
+            
+        // }
+        foreach ($study as $studies) {
+            $min  = $time->diffInMinutes($studies->lockedmoment);
+            //if ($studies->locked == true && $min > 10) {
+            if ($studies->locked == true) {
+                $studies->locked = false;
+            }
+            $studies->save();
+            
+        }
+        return response()->json([
+            "studio" => $study,
+            //"minutos" =>$min
+        ]);
+    }
+
+    public function lockedStudy(Request $request){
+        $study = Study::find($request->study);
+        $study->locked          = true;
+        $study->lockedby        = Auth::user()->id;
+        $study->lockedmoment    = Carbon::now();
+        $study->save();
+
+        return response()->json([
+            "success" => true,
+            "study" => $study->id,
+            "msg"   => "locked successfully"
+        ], 200);
+
     }
 }

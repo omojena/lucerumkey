@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\ExperimentalCondition;
 use App\Http\Requests\StoreExperimentalConditionRequest;
 use App\Http\Requests\UpdateExperimentalConditionRequest;
+use App\Http\Resources\ExperimentalConditionResource;
+use App\Models\Study;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ExperimentalConditionController extends Controller
 {
@@ -16,20 +19,21 @@ class ExperimentalConditionController extends Controller
     public function index()
     {
         $experimental = ExperimentalCondition::all();
-        return $experimental;
+        return ExperimentalConditionResource::collection($experimental);
     }
 
     
     /**
      * Store a newly created resource in storage.
-     */
+     */ 
     public function store(Request $request)
     {
         $experimental  = new ExperimentalCondition();
         $experimental->dosage_id    = $request->dosageid;
         $experimental->study_id     = $request->studyid;
         $experimental->timepoint_id = $request->timepointid;
-        $experimental->group_id     = $request->groupid;
+        $experimental->group_id     = $request->groupid; 
+        $experimental->lastupdatedby    = Auth::user()->id;
         $experimental->save();
 
         return response()->json([
@@ -43,9 +47,10 @@ class ExperimentalConditionController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(ExperimentalCondition $experimentalCondition)
+    public function show(ExperimentalCondition $experimental)
     {
-        //
+        $experimental = ExperimentalCondition::Where('id',$experimental->id)->get();
+        return ExperimentalConditionResource::collection($experimental);
     }
 
     /**
@@ -54,10 +59,16 @@ class ExperimentalConditionController extends Controller
     public function update(Request $request)
     {
         $experimental  = ExperimentalCondition::findorfail($request->experimental);
-        $experimental->dosage_id    = $request->dosageid;
-        $experimental->study_id     = $request->studyid;
-        $experimental->timepoint_id = $request->timepointid;
-        $experimental->group_id     = $request->groupid;
+        $study = Study::find($request->studyid);
+
+        if( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
+        $experimental->dosage_id        = $request->dosageid;        
+        $experimental->study_id    = $request->studyid;
+        $study->version++;
+        $experimental->timepoint_id     = $request->timepointid;
+        $experimental->group_id         = $request->groupid;
+        $experimental->lastupdatedby    = Auth::user()->id;
+        $study->save();
         $experimental->save();
 
         return response()->json([
@@ -65,7 +76,13 @@ class ExperimentalConditionController extends Controller
             "experimental" => $experimental->id,
             "msg"           => "Update successfully"
         ], 200);
+    }else{
+        return response()->json([
+            "success" => false,
+            "msg" => "This study not locked by this user."
+        ], 400);
     }
+}
 
     /**
      * Remove the specified resource from storage.

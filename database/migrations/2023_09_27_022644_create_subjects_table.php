@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-    public function up(): void
-    {
+        /**
+         * Run the migrations.
+         */
+        public function up(): void
+        {
         Schema::create('subjects', function (Blueprint $table) {
                 $table->id();
                 $table->string('uid');
@@ -29,7 +29,7 @@ return new class extends Migration
                 $table->foreignId('group_id')
                         ->constrained('groups')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->enum('sex',["male","femenine"]);
+                $table->enum('sex',["M","F","O"]);
                 $table->integer('age')->nullable();
                 $table->enum('ageunit',["Y","M","W","D"])->default("Y");
                 $table->dateTime('dob')->nullable();
@@ -41,20 +41,23 @@ return new class extends Migration
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
                         ->cascadeOnDelete();
+                $table->foreignId('lastupdatedby')->nullable()
+                        ->constrained('users')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
                 $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->foreignId('lastupdatedby')->nullable();
+                
                 $table->boolean('is_deleted')->default(false);
                 $table->timestamps();
         });
-    }
+        }
 
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
+        /**
+         * Reverse the migrations.
+         */
+        public function down(): void
+        {
         Schema::dropIfExists('subjects');
-    }
+        }
 };

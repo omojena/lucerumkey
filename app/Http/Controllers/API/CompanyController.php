@@ -3,20 +3,24 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CompanyResource;
 use App\Models\Company;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
 class CompanyController extends Controller
 {
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
         $company = Company::with('Users')->get();
-        return $company;
+        return CompanyResource::collection($company); 
     }
 
     /**
@@ -29,6 +33,9 @@ class CompanyController extends Controller
         'countryoforigin'   => 'required|max:255,|string',
         'address'           => 'required|max:255,|string|unique:companies,address',
         'registeringcode'   => 'required',
+        'codecreationdate'  => 'nullable',
+        'expirydate'        => 'nullable',
+        'createdby'         => 'nullable',
     ]);
 
     if ($validator->fails()) {
@@ -43,6 +50,10 @@ class CompanyController extends Controller
         $company->countryoforigin   = $request->get('countryoforigin');
         $company->address           = $request->get('address');
         $company->registeringcode   = Hash::make($request->get('registeringcode'));
+        $company->codecreationdate  = Carbon::now();
+        $company->expirydate        = $request->get('expirydate');
+        $company->createdby         = Auth::user()->id;
+        $company->lastupdatedby     = Auth::user()->id;
         $company->save();
         
         return response()->json([
@@ -56,9 +67,8 @@ class CompanyController extends Controller
      */
     public function show(Company $company)
     {
-        return response()->json([
-            "data" => $company
-        ]);
+        $company = Company::Where('id',$company->id)->with('Users')->get();
+        return CompanyResource::collection($company); 
     }
 
     
@@ -67,11 +77,15 @@ class CompanyController extends Controller
      */
     public function update(Request $request)
     {
+        $company = Company::findorfail($request->company);
         $validator = Validator::make($request->all(), [
-            'companyname'       => 'required|max:255,|string|unique:companies,companyname',
+            'companyname'       => 'required|max:255,|string|unique:companies,companyname,'.$company->id,
             'countryoforigin'   => 'required|max:255,|string',
-            'address'           => 'required|max:255,|string|unique:companies,address',
+            'address'           => 'required|max:255,|string|unique:companies,address,'.$company->id,
             'registeringcode'   => 'required',
+            'codecreationdate'  => 'nullable',
+            'expirydate'        => 'nullable',
+            'createdby'         => 'nullable',
         ]);
 
         if ($validator->fails()) {
@@ -81,26 +95,28 @@ class CompanyController extends Controller
                 ], 422); // Código de estado 422: Entidad no procesable
         }
 
-        $company = Company::findorfail($request->company);
         if (!$company) {
             return response()->json([
                 "res" => "error",
                 "msg" => "Company not found",
             ], 404);
         }else{
-            $company->companyname       = $request->get('companyname');
-            $company->uid               = Hash::make($request->get('companyname'));
-            $company->countryoforigin   = $request->get('countryoforigin');
-            $company->address           = $request->get('address');
-            $company->createdby         = 1;
-            $company->registeringcode   = Hash::make($request->get('registeringcode'));
-            $company->save();
+        $company->companyname       = $request->get('companyname');
+        $company->uid               = Hash::make($request->get('companyname'));
+        $company->countryoforigin   = $request->get('countryoforigin');
+        $company->address           = $request->get('address');
+        $company->registeringcode   = Hash::make($request->get('registeringcode'));
+        $company->codecreationdate  = Carbon::now();
+        $company->expirydate        = $request->get('expirydate');
+        $company->lastupdatedby     = Auth::user()->id;
+        $company->save();
             
             return response()->json([
             "success" => true,
             'msg' => "Company update correctly"
             ], 200);
         }
+        
     }
 
     /**

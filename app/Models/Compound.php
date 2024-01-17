@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
 
 class Compound extends Model
 {
@@ -28,31 +29,36 @@ class Compound extends Model
         'createdby',
         'ownerCompany',
         'lastUpdatedBy',
+        'created_at',
+        'updated_at'
     ];
     
     protected $hidden = [
         'is_deleted',
-        'created_at',
-        'updated_at'
+        
     ];
 
     public function Users(){
-        return $this->hasOne(Users::class);
+        return $this->hasOne(User::class,'id');
     }
 
     public function CompoundClass(){
-        return $this->hasOne(CompoundClass::class,'compoundclass_id');    
+        return $this->belongsTo(CompoundClass::class,'compoundclass_id');    
     }
 
     public function CompoundSubClass(){
-        return $this->hasOne(CompoundSubclass::class,'compoundsubclass_id');    
+        return $this->belongsTo(CompoundSubclass::class,'compoundsubclass_id');    
     }
 
     public function Target(){
-        return $this->hasOne(Target::class,'target_id');
+        return $this->belongsTo(Target::class,'target_id');
     }
 
     public function Company(){
         return $this->hasOne(Company::class,'ownercompany');
+    }
+
+    public function EfectonSleep(){
+        return $this->belongsTo(EffectonSleep::class,'effectonsleep_id');
     }
 }

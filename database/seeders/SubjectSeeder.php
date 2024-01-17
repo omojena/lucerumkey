@@ -22,7 +22,7 @@ class SubjectSeeder extends Seeder
             'strain_id' => 1,
             'geneticmodtype' => 1,
             'group_id' => 1,
-            'sex' => 'male'
+            'sex' => 'M'
         ]);
     }
 }

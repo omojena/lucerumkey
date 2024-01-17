@@ -4,7 +4,9 @@ namespace App\Http\Controllers\API;
 use  App\Http\Controllers\Controller;
 use App\Models\StudyType;
 use App\Http\Requests\UpdateStudyTypeRequest;
+use App\Http\Resources\StudyTypeResource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class StudyTypeController extends Controller
 {
@@ -14,7 +16,7 @@ class StudyTypeController extends Controller
     public function index()
     {
         $studyType = StudyType::all();
-        return $studyType;
+        return StudyTypeResource::collection($studyType);
     }
 
     /**
@@ -23,7 +25,9 @@ class StudyTypeController extends Controller
     public function store(Request $request)
     {
         $studyType = new StudyType();
-        $studyType->name = $request->name;
+        $studyType->name            = $request->name;
+        $studyType->createdby       = Auth::user()->id;
+        $studyType->lastupdatedby   = Auth::user()->id;
         $studyType->save();
 
         return response()->json([
@@ -36,9 +40,10 @@ class StudyTypeController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(StudyType $studyType)
+    public function show(StudyType $studytype)
     {
-        //
+        $studyType = StudyType::Where('id',$studytype->id)->get();
+        return StudyTypeResource::collection($studyType);
     }
 
     /**
@@ -47,7 +52,8 @@ class StudyTypeController extends Controller
     public function update(Request $request)
     {
         $studyType = StudyType::findorfail($request->studytype);
-        $studyType->name = $request->name;
+        $studyType->name            = $request->name;
+        $studyType->lastupdatedby   = Auth::user()->id;
         $studyType->save();
 
         return response()->json([

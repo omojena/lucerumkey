@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\StrainResource;
 use App\Models\Strain;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class StrainController extends Controller
 {
@@ -13,7 +15,7 @@ class StrainController extends Controller
     public function index()
     {
         $strain = Strain::all();
-        return $strain;
+        return StrainResource::colection($strain);
     }
 
     /**
@@ -22,7 +24,9 @@ class StrainController extends Controller
     public function store(Request $request)
     {
         $strain = new Strain();
-        $strain->name        = $request->name;
+        $strain->name           = $request->name;
+        $strain->createdby      = Auth::user()->id;
+        $strain->lastupdatedby  = Auth::user()->id;
         $strain->save();
 
         return response()->json([
@@ -37,7 +41,8 @@ class StrainController extends Controller
      */
     public function show(Strain $strain)
     {
-        //
+        $strain = Strain::Where('id',$strain->id)->get();
+        return StrainResource::colection($strain);
     }
 
     /**
@@ -46,7 +51,8 @@ class StrainController extends Controller
     public function update(Request $request)
     {
         $strain = Strain::findorfail($request->strain);
-        $strain->name        = $request->name;
+        $strain->name           = $request->name;
+        $strain->lastupdatedby  = Auth::user()->id;
         $strain->save();
 
         return response()->json([
