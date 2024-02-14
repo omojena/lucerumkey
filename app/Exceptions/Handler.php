@@ -4,11 +4,12 @@ namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
-use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Exceptions\UnauthorizedException;
 use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\Routing\Exception\RouteNotFoundException;
+use Tymon\JWTAuth\Exceptions\TokenExpiredException;
 
 class Handler extends ExceptionHandler
 {
@@ -34,6 +35,17 @@ class Handler extends ExceptionHandler
     }
 
     public function render($request, Throwable $exception){
+
+        //Exceptions para rutas que no existen 
+        if ($exception instanceof NotFoundHttpException) {
+            return response()->json(['error' => 'Esta ruta no existe'], Response::HTTP_NOT_FOUND);
+        }
+
+        // Manejo del error de token JWT expirado
+        if ($exception instanceof TokenExpiredException) {
+            return response()->json(['error' => 'Token JWT expirado'], Response::HTTP_UNAUTHORIZED);
+        }
+
         if($exception instanceof UnauthorizedException){
             return response()->json([
                 "res" => "false",
@@ -46,6 +58,11 @@ class Handler extends ExceptionHandler
                 "res" => "false",
                 "error" => "File not found"
             ], 404);
+        }
+
+        // Manejo del error de token no válido
+        if ($exception instanceof UnauthorizedHttpException) {
+            return response()->json(['error' => 'Token no válido'], 401);
         }
         
         return parent::render($request,$exception);

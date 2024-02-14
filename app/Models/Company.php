@@ -19,7 +19,6 @@ class Company extends Model
         'codecreationdate',
         'expirydate',
         'createdby',
-        'ownercompany',
         'lastupdatedby',
         'created_at',
         'updated_at'
@@ -43,5 +42,12 @@ class Company extends Model
         return $this->hasMany(Group::class,'id');
     }
 
+    public function Subject() {
+        return $this->hasMany(Subject::class,'id');
+    }
+
+    public function StudySubjectFile() {
+        return $this->belongsTo(StudySubjectFile::class,'id');
+    }
     
 }

@@ -6,20 +6,17 @@ use App\Http\Resources\TargetClassResource;
 use App\Models\TargetClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class TargetClassController extends Controller
 {
-    private $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $targetClass = TargetClass::Where('ownercompany', $this->idusercompany)->get();
+        $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($targetClass->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -36,6 +33,17 @@ class TargetClassController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255|min:3',
+            'ownercompany' => 'required|integer',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
         $targetClass = new TargetClass();
         $targetClass->name            = $request->name;
         $targetClass->createdby       = Auth::user()->id;
@@ -55,7 +63,7 @@ class TargetClassController extends Controller
      */
     public function show(TargetClass $targetclass)
     {
-        $targetClass = TargetClass::Where('ownercompany', $this->idusercompany)->Where('id',$targetclass->id)->get();
+        $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$targetclass->id)->get();
         if ($targetClass->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -72,7 +80,18 @@ class TargetClassController extends Controller
     public function update(Request $request)
     {
         $targetClass = TargetClass::findorfail($request->targetclass);
-        if($targetClass->ownercompany == $this->idusercompany){
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255|min:3',
+            'ownercompany' => 'required|integer',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        if($targetClass->ownercompany == Auth::user()->company_id){
             $targetClass->name              = $request->name;
             $targetClass->lastupdatedby     = Auth::user()->id;
             $targetClass->ownercompany      = $request->ownercompany;

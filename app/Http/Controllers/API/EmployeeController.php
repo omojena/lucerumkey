@@ -15,7 +15,7 @@ class EmployeeController extends Controller
      */
     public function index()
     {
-        $employee = Employee::With('Users')->get();
+        $employee = Employee::Where('is_deleted',false)->With('Users')->get();
         return $employee;
     }
 
@@ -57,7 +57,7 @@ class EmployeeController extends Controller
      */
     public function update(Request $request)
     {
-        $employee = Employee::find($request->employee);
+        $employee = Employee::Where('is_deleted',false)->find($request->employee);
         if(!$employee){
             return response()->json([
                 "error" => true,

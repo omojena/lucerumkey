@@ -23,9 +23,7 @@ return new class extends Migration
                 $table->foreignId('experimentalcondition_id')->nullable()
                         ->constrained('experimental_conditions')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->string('filepath');            
-                $table->string('lastanalysiserror');            
-                $table->enum('analysisstate',["Available","Error","Not","Computed","Not Computed"])->default("Not Computed");            
+                $table->string('filepath')->nullable();                        
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
                         ->cascadeOnDelete();

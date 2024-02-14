@@ -14,10 +14,11 @@ class TimePointSeeder extends Seeder
     public function run(): void
     {
         DB::table('time_points')->insert([
-            'name' => 'time_points',
-            'createdby' => 1,
-            'ownercompany' => 1,
-            'study_id' => 1
+            'name'          => 'time_points',
+            "index"         => 1,
+            'createdby'     => 1,
+            'ownercompany'  => 1,
+            'study_id'      => 1
         ]);
     }
 }

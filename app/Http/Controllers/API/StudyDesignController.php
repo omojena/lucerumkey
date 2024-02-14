@@ -6,6 +6,10 @@ use  App\Http\Controllers\Controller;
 use App\Models\StudyDesign;
 use App\Http\Requests\StoreStudyDesignRequest;
 use App\Http\Requests\UpdateStudyDesignRequest;
+use App\Http\Resources\StudyDesignResource;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class StudyDesignController extends Controller
 {
@@ -14,38 +18,93 @@ class StudyDesignController extends Controller
      */
     public function index()
     {
-        //
+        $design = StudyDesign::Where('is_deleted',false)->get();
+        return StudyDesignResource::collection($design);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreStudyDesignRequest $request)
+    public function store(Request $request)
     {
-        //
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required|string|max:255|min:3',
+            'ownercompany'  => 'required',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        
+        $design = new StudyDesign();
+        $design->name             = $request->name;
+        $design->createdby        = Auth::user()->id;
+        $design->ownercompany     = $request->ownercompany;
+        $design->lastupdatedby    = Auth::user()->id;
+        $design->save();
+
+        return response()->json([
+            "success" => true,
+            "Study Design" => $design->id,
+            "msg" => "Study Design created correctly"
+        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(StudyDesign $studyDesign)
+    public function show(Request $request)
     {
-        //
+        $design = StudyDesign::Where('is_deleted',false)->findorfail($request->studydesign)->get();
+        return StudyDesignResource::collection($design);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateStudyDesignRequest $request, StudyDesign $studyDesign)
+    public function update(Request $request)
     {
-        //
+        $design = StudyDesign::findorfail($request->studydesign);
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required|string|max:255|min:3',
+            'ownercompany'  => 'required',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        $design->name             = $request->name;
+        $design->createdby        = Auth::user()->id;
+        $design->ownercompany     = $request->ownercompany;
+        $design->lastupdatedby    = Auth::user()->id;
+        $design->save();
+
+        return response()->json([
+            "success" => true,
+            "Study Design" => $design->id,
+            "msg" => "Study Design Updated correctly"
+        ], 201);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(StudyDesign $studyDesign)
+    public function destroy(Request $request)
     {
-        //
+        $design = StudyDesign::findorfail($request->studydesign);
+        $design->is_deleted        = true;
+        $design->save();
+
+        return response()->json([
+            "success" => true,
+            "Study Design" => $design->id,
+            "msg"   => "Deleted successfully"
+        ], 200);
     }
 }

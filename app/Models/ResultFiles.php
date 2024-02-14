@@ -10,7 +10,8 @@ class ResultFiles extends Model
     use HasFactory;
 
     protected $fillable =[
-        'study_id','studyversion',
+        'study_id',
+        'studyversion',
         'filepath',
         'analysis_id',
         'createdby',
@@ -36,7 +37,7 @@ class ResultFiles extends Model
         return $this->hasOne(Study::class,'study_id');
     }
 
-    // public function AnalysisRequest() {
-    //     return $this->hasOne(AnalysisRequest::class,'study_id');
-    // }
+    public function Analysis() {
+        return $this->hasOne(Analysis::class,'analysis_id');
+    }
 }

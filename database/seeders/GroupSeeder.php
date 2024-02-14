@@ -14,10 +14,19 @@ class GroupSeeder extends Seeder
     public function run(): void
     {
         DB::table('groups')->insert([
-            'name' => 'groups',
-            'createdby' => 1,
-            'ownercompany' => 1,
-            //'timepoints' => 'text',
+        [
+            'name'          => 'groups',
+            "study_id"      => 1,
+            "index"         => 1,
+            'createdby'     => 1,
+            'ownercompany'  => 1,
+        ],[
+            'name'          => 'groups2',
+            "study_id"      => 1,
+            "index"         => 1,
+            'createdby'     => 1,
+            'ownercompany'  => 1,
+        ]
         ]);
     }
 }

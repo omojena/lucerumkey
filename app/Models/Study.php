@@ -11,15 +11,18 @@ class Study extends Model
 
     protected $fillable =[
         'type_id',
-        'version',
+        'design_id',
+        'name',
         'uid',
+        'channeltype',
+        'version',
+        'state',
+        'datacollectionf',
         'locked',
         'lockedby',
         'lockedmoment',
-        'name',
+        'manualsubjects',
         'valid',
-        'channeltype',
-        'datacollectionf',
         'createdby',
         'ownercompany',
         'lastupdatedby',
@@ -51,6 +54,10 @@ class Study extends Model
 
     public function FileTest(){
         return $this->hasMany(FileTest::class);
+    }
+
+    public function StudySubjectFile() {
+        return $this->belongsTo(StudySubjectFile::class,'study_id');
     }
 
     

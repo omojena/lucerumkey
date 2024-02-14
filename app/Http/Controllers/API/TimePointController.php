@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TimePointResource;
+use App\Models\ExperimentalCondition;
 use App\Models\Study;
 use App\Models\TimePoint;
 use Illuminate\Http\Request;
@@ -13,17 +14,12 @@ use Illuminate\Validation\Rule;
 
 class TimePointController extends Controller
 {
-    private $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index() 
     {
-        $timePoint = TimePoint::Where('ownercompany', $this->idusercompany)->get();
+        $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($timePoint->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -45,7 +41,13 @@ class TimePointController extends Controller
             'name'              => 'required|min:3|max:255,|string|unique:time_points,name',
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
+            'index'             => [
+                'required',
+                'integer',
+                Rule::unique('time_points')->where(function ($query) use ($request) {
+                    return $query->where('study_id', $request->studyid);
+                }),
+            ],
         ]);
     
         if ($validator->fails()) {
@@ -56,6 +58,7 @@ class TimePointController extends Controller
         }else{
             $timePoint = new TimePoint();
             $timePoint->name            = $request->name;
+            $timePoint->index           = $request->index;
             $timePoint->study_id        = $request->studyid;
             $timePoint->ownercompany    = $request->ownercompany;
             $timePoint->createdby       = Auth::user()->id;
@@ -75,7 +78,7 @@ class TimePointController extends Controller
      */
     public function show(TimePoint $timepoint)
     {
-        $timePoint = TimePoint::Where('ownercompany', $this->idusercompany)->Where('id',$timepoint->id)->get();
+        $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$timepoint->id)->get();
         if ($timePoint->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -100,7 +103,6 @@ class TimePointController extends Controller
             'name'              => 'required|min:3|max:255,|string|unique:time_points,name,'.$timePoint->id,
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'lastupdatedby'     => ['nullable','integer',Rule::exists('users', 'id')],
         ]);
     
         if ($validator->fails()) {
@@ -110,7 +112,7 @@ class TimePointController extends Controller
             ], 422); // Código de estado 422: Entidad no procesable
         }
         
-        if ($study->ownercompany != $this->idusercompany) {
+        if ($study->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
@@ -118,6 +120,7 @@ class TimePointController extends Controller
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){   
             $timePoint->name            = $request->name;
+            $timePoint->index           = $request->index;
             $timePoint->study_id        = $request->studyid;
             $study->version++;
             $timePoint->ownercompany    = $request->ownercompany;
@@ -147,8 +150,68 @@ class TimePointController extends Controller
         $timePoint->is_deleted = true;
         $timePoint->save();
 
+        $experimentals = ExperimentalCondition::where('timepoint_id',$request->timepoint)->get();
+        foreach($experimentals as $experimental){
+            $experimental->is_deleted = true;
+            $experimental->save();
+        }
+
         return response()->json([
-            "id"        => $timePoint->id,
+            "id"  => $timePoint->id,
         ], 200);
+    }
+
+    public function getBy_StudyId(Request $request){
+        $timePoint = TimePoint::Where('is_deleted',false)
+                    ->Where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id',$request->studyid)
+                    ->get();
+        if ($timePoint->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            return response()->json(['mensaje' => 'not found records']);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return TimePointResource::collection($timePoint);
+        } 
+    }
+
+    public function getAll_StudyId(){
+        $timePoint = TimePoint::Where('is_deleted',false)
+                    ->Where('ownercompany', Auth::user()->company_id)
+                    ->whereNotNull('study_id')
+                    ->get();
+        if ($timePoint->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            return response()->json(['mensaje' => 'not found records']);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return TimePointResource::collection($timePoint);
+        }
+    }
+
+    /**
+     * Obtener el TimePoint por id de studio siempre que sea falso el manual subject 
+     */
+    public function TimepointByStudyId(Request $request){
+        $study = Study::Where('is_deleted', false)->find($request->studyid);
+
+        if (!$study) {
+            return response()->json(['mensaje' => 'Not Found']);
+        }
+
+        if ($study->manualsubjects) {
+            return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
+        }
+
+        $timePoints = TimePoint::where('is_deleted', false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id', $request->studyid)
+                    ->get();
+
+        if ($timePoints->isEmpty()) {
+            return response()->json(['mensaje' => 'This user does not have an associated company.']);
+        }
+
+        return TimePointResource::collection($timePoints);
     }
 }

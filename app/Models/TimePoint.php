@@ -11,6 +11,7 @@ class TimePoint extends Model
     protected $fillable =[
         'name',
         'study_id',
+        'index',
         'createdby',
         'ownercompany',
         'lastupdatedby',

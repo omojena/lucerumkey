@@ -10,7 +10,8 @@ class Group extends Model
     use HasFactory;
     protected $fillable =[
         'name',
-        //'timepoints',
+        'study_id',
+        'index',
         'createdby',
         'ownercompany',
         'lastupdatedby',
@@ -29,6 +30,14 @@ class Group extends Model
 
     public function Company(){
         return $this->hasOne(Company::class,'ownercompany');
+    }
+
+    public function Experimental(){
+        return $this->belongsTo(ExperimentalCondition::class,'group_id');
+    }
+    
+    public function Subject() {
+        return $this->hasMany(Subject::class,'id');
     }
 
 }

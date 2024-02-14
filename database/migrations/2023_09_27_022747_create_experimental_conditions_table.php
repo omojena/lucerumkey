@@ -13,7 +13,7 @@ return new class extends Migration
         {
         Schema::create('experimental_conditions', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('dosage_id')->nullable()
+                $table->foreignId('dosage_id')
                         ->constrained('dosages')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->foreignId('study_id')->nullable()

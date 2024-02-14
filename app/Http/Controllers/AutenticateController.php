@@ -46,7 +46,6 @@ class AutenticateController extends Controller
             'firstname' => 'required|string|max:255',
             'lastname'  => 'required|string|max:255',
             'role'      => 'nullable|integer',
-            'dob'       => 'nullable',
             'password'  => 'required|string|min:6|confirmed', 
             'createdby' => 'nullable|integer', 
             'company_id'=> 'required|integer', 
@@ -66,7 +65,6 @@ class AutenticateController extends Controller
         $user->uid          = Crypt::encryptString($request->get('name').$request->get('firstname').$request->get('lastname'));
         $user->role         = $request->get('role');
         $user->company_id   = $request->get('company_id');
-        $user->dob          = $request->get('dob');
         $user->createdby    = $request->get('createdby');
         $user->save();
 

@@ -23,6 +23,9 @@ return new class extends Migration
                 $table->foreignId('subject_id')->nullable()
                         ->constrained('subjects')->cascadeOnUpdate()
                         ->cascadeOnDelete();
+                $table->foreignId('eeg_id')->nullable()
+                        ->constrained('e_e_g_s')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
                 $table->boolean('invalid')->default('false');
                 $table->string('filepath')->unique();
                 $table->foreignId('createdby')->nullable()

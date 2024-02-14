@@ -17,12 +17,14 @@ class TimePointResource extends JsonResource
         return [
             "id"    => $this->id,
             "name"  => $this->name,
+            "index" => $this->index,
             "studyid" => $this->study_id,
             "createdby" => $this->createdby,
             "lastupdatedby" => $this->lastupdatedby,
             "ownercompany"  => $this->ownercompany,
             "created_at"    => $this->created_at,
             "updated_at"    => $this->updated_at
-        ];
+        ]; 
     }
+
 }

@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Subject;
 use App\Http\Requests\StoreSubjectRequest;
 use App\Http\Requests\UpdateSubjectRequest;
+use App\Http\Resources\StudyIDSubjectResource;
 use App\Http\Resources\SubjectResources;
+use App\Models\EEG;
 use App\Models\Study;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -16,19 +18,13 @@ use Illuminate\Validation\Rule;
 
 class SubjectController extends Controller
 {
-    private  $idusercompany; //variable que tiene como valor el company del usuario
- 
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
         
-        $subject = Subject::where('ownercompany', $this->idusercompany)->with('Study', 'Specie', 'Strain')->get();
+        $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->with('Study', 'Specie', 'Strain')->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -99,7 +95,7 @@ class SubjectController extends Controller
      */
     public function show(Subject $subject)
     {
-        $subject = Subject::where('ownercompany', $this->idusercompany)->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->get();
+        $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -140,7 +136,7 @@ class SubjectController extends Controller
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
-        if ($study->ownercompany != $this->idusercompany) {
+        if ($study->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
@@ -189,10 +185,86 @@ class SubjectController extends Controller
         $subject->is_deleted = true;
         $subject->save();
 
+        /**Delete all EEG by Subject */
+        $eegs = EEG::Where('subject_id',$request->subject)->get();
+        foreach($eegs as $eeg){
+            $eeg->is_deleted = true;
+            $eeg->save();
+        }
+
         return response()->json([
             "success" => true,
             "subject" => $subject->id,
             "msg" => "Deleted successfully"
         ], 201);
+    }
+
+    public function getBy_StudyId(Request $request){
+        $subject = Subject::Where('is_deleted',false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id',$request->studyid)
+                    ->get();
+
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            return response()->json(['mensaje' => 'This user does not have an associated company.']);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return StudyIDSubjectResource::collection($subject);
+        }   
+    }
+
+    public function getAll_StudyId(){
+        $subject = Subject::Where('is_deleted',false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->whereNotNull('study_id')
+                    ->get();
+
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            return response()->json(['mensaje' => 'This user does not have an associated company.']);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return StudyIDSubjectResource::collection($subject);
+        }   
+    }
+
+    /**
+     * Obtener el Subject por id de studio siempre que sea falso el manual subject 
+     */
+    public function SubjectByStudyId(Request $request){
+        $study = Study::Where('is_deleted', false)->find($request->studyid);
+
+        if (!$study) {
+            return response()->json(['mensaje' => 'Not Found']);
+        }
+
+        if ($study->manualsubjects) {
+            return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
+        }
+
+        $subjects = Subject::where('is_deleted', false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id', $request->studyid)
+                    ->get();
+
+        if ($subjects->isEmpty()) {
+            return response()->json(['mensaje' => 'This user does not have an associated company.']);
+        }
+
+        return StudyIDSubjectResource::collection($subjects);
+    }
+
+    public function Deleted_by_list(Request $request){
+        $data = $request->json()->all();
+        $list = [];
+        foreach ($data['subject'] as $key){
+            $subjects = Subject::Where('is_deleted',false)->Where('id',$key)->get();
+            foreach($subjects as $keys){
+                $keys->is_deleted = true;    
+                $keys->save();
+            }
+        }
+        return response()->json(["msg" => "Listado eliminado con exito"], 200);
     }
 }

@@ -9,50 +9,62 @@ use App\Models\EEG;
 use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class EEGController extends Controller
 {
-    private $idusercompany;
-
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
-
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $eeg = EEG::Where('ownercompany', $this->idusercompany)->get();
+        $eeg = EEG::where('is_deleted', false)
+            ->where('ownercompany', Auth::user()->company_id)
+            ->get();
+
         if ($eeg->isEmpty()) {
-            // El registro está vacío, muestra un mensaje 
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
             return EEGResource::collection($eeg);
         }
-
     }
 
-    
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name'                  => 'required',
+            'subjectid'             => 'required',
+            'studyid'               => 'required',
+            'experimentalconditionid' => 'required',
+            'analysisstate'         => 'required',
+            'lastanalysiserror'     => 'required',
+            'filepath' => 'required',
+            'ownercompany'          => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422);
+        }
+
         $eeg = new EEG();
-        $eeg->name                  = $request->name;
-        $eeg->subject_id            = $request->subjectid;
-        $eeg->study_id              = $request->studyid;
+        $eeg->name              = $request->name;
+        $eeg->subject_id        = $request->subjectid;
+        $eeg->study_id          = $request->studyid;
         $eeg->experimentalcondition_id = $request->experimentalconditionid;
-        $eeg->analysisstate         = $request->analysisstate;
-        $eeg->lastanalysiserror     = $request->lastanalysiserror;
-        $eeg->filepath              = $request->filepath;
-        $eeg->createdby             = Auth::user()->id;
-        $eeg->lastupdatedby         = Auth::user()->id;
-        $eeg->ownercompany          = $request->ownercompany;        
+        $eeg->analysisstate     = $request->analysisstate;
+        $eeg->lastanalysiserror = $request->lastanalysiserror;
+        $eeg->filepath          = $request->filepath;
+        $eeg->createdby         = Auth::user()->id;
+        $eeg->lastupdatedby     = Auth::user()->id;
+        $eeg->ownercompany      = $request->ownercompany;
         $eeg->save();
 
         return response()->json([
@@ -67,42 +79,60 @@ class EEGController extends Controller
      */
     public function show(Request $request)
     {
-        $eeg = EEG::Where('ownercompany', $this->idusercompany)->Where('id',$request->eeg)->get();
+        $eeg = EEG::where('is_deleted', false)
+            ->where('ownercompany', Auth::user()->company_id)
+            ->where('id', $request->eeg)
+            ->get();
+
         if ($eeg->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
             return EEGResource::collection($eeg);
         }
     }
 
-    
     /**
      * Update the specified resource in storage.
      */
     public function update(Request $request)
     {
-        $eeg = EEG::findorfail($request->eeg);
+        $eeg = EEG::findOrFail($request->eeg);
         $study = Study::find($request->studyid);
 
-        if ($study->ownercompany != $this->idusercompany) {
+        $validator = Validator::make($request->all(), [
+            'name'              => 'required',
+            'studyid'           => 'required',
+            'experimentalconditionid' => 'required',
+            'analysisstate'     => 'required',
+            'lastanalysiserror' => 'required',
+            'filepath'          => 'required',
+            'ownercompany'      => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422);
+        }
+
+        if ($study->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
             ], 400);
-
-        }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
-            $eeg->name                  = $request->name;            
-            $eeg->study_id              = $request->studyid;
-            $study->version++;           
-            $eeg->experimentalcondition_id = $request->experimentalconditionid;
-            $eeg->analysisstate         = $request->analysisstate;
-            $eeg->lastanalysiserror     = $request->lastanalysiserror;
-            $eeg->filepath              = $request->filepath;
-            $eeg->lastupdatedby         = Auth::user()->id;
-            $eeg->ownercompany          = $request->ownercompany;
+        } elseif (!$study->locked || ($study->locked && $study->lockedby == Auth::user()->id)) {
+            $eeg->name                      = $request->name;
+            $eeg->study_id                  = $request->studyid;
+            $study->version++;
+            $eeg->experimentalcondition_id  = $request->experimentalconditionid;
+            $eeg->subject_id                = $request->subjectid;
+            $eeg->analysisstate             = $request->analysisstate;
+            $eeg->lastanalysiserror         = $request->lastanalysiserror;
+            $eeg->filepath                  = $request->filepath;
+            $eeg->lastupdatedby             = Auth::user()->id;
+            $eeg->ownercompany              = $request->ownercompany;
             $study->save();
             $eeg->save();
 
@@ -111,10 +141,10 @@ class EEGController extends Controller
                 "eeg" => $eeg->id,
                 "msg" => "Update successfully"
             ], 200);
-        }else{
+        } else {
             return response()->json([
                 "success" => false,
-                "msg" => "This study not locked by this user."
+                "msg" => "This study is not locked by this user."
             ], 400);
         }
     }
@@ -124,8 +154,8 @@ class EEGController extends Controller
      */
     public function destroy(Request $request)
     {
-        $eeg = EEG::findorfail($request->eeg);
-        $eeg->is_deleted      = true;
+        $eeg = EEG::findOrFail($request->eeg);
+        $eeg->is_deleted = true;
         $eeg->save();
 
         return response()->json([
@@ -134,4 +164,48 @@ class EEGController extends Controller
             "msg" => "Deleted successfully"
         ]);
     }
+
+    public function getBy_StudyId(Request $request){
+        $eeg = EEG::Where('is_deleted',false)
+                    ->Where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id',$request->studyid)
+                    ->get();
+        if ($eeg->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return EEGResource::collection($eeg);
+        } 
+    }
+
+    public function getAll_StudyId(){
+        $eeg = EEG::Where('is_deleted',false)
+                    ->Where('ownercompany', Auth::user()->company_id)
+                    ->whereNotNull('study_id')
+                    ->get();
+        if ($eeg->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return EEGResource::collection($eeg);
+        }
+    }
+
+    public function Deleted_by_list(Request $request){
+        $data = $request->json()->all();
+        $list = [];
+        foreach ($data['eeg'] as $key){
+            $eegs = EEG::Where('is_deleted',false)->Where('id',$key)->get();
+            foreach($eegs as $keys){
+                $keys->is_deleted = true;    
+                $keys->save();
+            }
+        }
+        return response()->json(["msg" => "Listado eliminado con exito"], 200);
+    }
+    
 }

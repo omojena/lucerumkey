@@ -5,6 +5,8 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompoundResources;
 use App\Models\Compound;
+use App\Models\Dosage;
+use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -13,17 +15,13 @@ use Illuminate\Validation\Rule;
 
 class CompoundController extends Controller
 {
-    private  $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $compound = Compound::Where('ownercompany', $this->idusercompany)->with('EfectonSleep')->get();
+        $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('EfectonSleep')->get();
         if ($compound->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -100,7 +98,7 @@ class CompoundController extends Controller
      */
     public function show(Compound $compound)
     {
-        $compound = Compound::Where('ownercompany', $this->idusercompany)->Where('id',$compound->id)->with('EfectonSleep')->get();
+        $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$compound->id)->with('EfectonSleep')->get();
         if ($compound->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -141,7 +139,7 @@ class CompoundController extends Controller
                 'error' => 'Error de validación',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
-        }elseif($compound->ownercompany == $this->idusercompany){
+        }elseif($compound->ownercompany == Auth::user()->company_id){
             $compound->name                 = $request->name;
             $compound->uid                  = Hash::make($request->name);
             $compound->effectonsleep_id     = $request->effectonsleepid;
@@ -189,4 +187,91 @@ class CompoundController extends Controller
             "msg"       => "Deleted successfully"
         ]);
     }
+
+
+    /**
+     * Obtener estudios realcionados a los compound mediante los dosages como referencia
+     */
+    public function study_by_listcompound(Request $request){
+        $data = $request->json()->all();
+        $studyMap = [];
+        $list_study = [];
+
+        foreach ($data['compounds'] as $compound) {
+            $dosages = Dosage::where('compound_id', $compound)->where('is_deleted', false)->get();
+    
+            foreach ($dosages as $dosage) {
+                $study = Study::where('is_deleted', false)->find($dosage->study_id);
+    
+                if ($study) {
+                    $studyMap[$study->id] = [
+                        "id"                => $study->id,
+                        "typeid"            => $study->type_id,
+                        "design_id"         => $study->design_id,
+                        "name"              => $study->name,
+                        "uid"               => $study->uid,
+                        "channeltype"       => $study->channeltype,
+                        "version"           => $study->version,
+                        "state"             => $study->state,
+                        "datacollectionf"   => $study->datacollectionf,
+                        "locked"            => $study->locked,
+                        "lockedby"          => $study->lockedby,
+                        "lockedmoment"      => $study->lockedmoment,
+                        "manualsubjects"    => $study->manualsubjects,
+                        "valid"         => $study->valid,
+                        "ownercompany"  => $study->ownercompany,
+                        "createdby"     => $study->createdby,
+                        "lastupdatedby" => $study->lastupdatedby,
+                        "created_at"    => $study->created_at,
+                        "updated_at"    => $study->updated_at,
+                    ];
+                }
+            }
+        }
+        
+        $list_study = array_values($studyMap);
+
+        return $list_study;
+    }
+
+    /**
+     * Se requiere un endpoint tal que a partir de una lista de id de Compound, obtener todos los compounds.
+     */
+    public function list_compound_by_id(Request $request){
+        $data = $request->json()->all();
+        $list_compound = [];
+        $studyMap = [];
+        foreach ($data['compounds'] as $compound) {
+            $compounds = Compound::where('is_deleted', false)->find($compound);
+
+            if($compounds){
+                $studyMap[$compounds->id] = [
+                    "id" => $compounds->id,
+                    "uid" => $compounds->uid,
+                    "effectonsleep_id" => $compounds->effectonsleep_id,
+                    "compoundclass_id" => $compounds->compoundclass_id,
+                    "compoundsubclass_id" => $compounds->compoundsubclass_id,
+                    "target_id"     => $compounds->target_id,
+                    "targetselectivity" => $compounds->targetselectivity,
+                    "name"          => $compounds->name,
+                    "synonyms"      => $compounds->synonyms,
+                    "tradenames"    => $compounds->tradenames,
+                    "chemicalstructure" => $compounds->chemicalstructure,
+                    "casregistrynumber" => $compounds->casregistrynumber,
+                    "indication"    => $compounds->indication,
+                    "description"   => $compounds->description,
+                    "bioactivity"   => $compounds->bioactivity,
+                    "abusepotential"=> $compounds->abusepotential,
+                    "createdby"     => $compounds->createdby,
+                    "ownercompany"  => $compounds->ownercompany,
+                    "lastupdatedby" => $compounds->lastupdatedby,
+                    "created_at"    =>  $compounds->created_at,
+                    "updated_at"    => $compounds->updated_at
+                ];
+            }
+        }
+        $list_compound = array_values($studyMap);
+        return $list_compound;
+    }
+    
 }

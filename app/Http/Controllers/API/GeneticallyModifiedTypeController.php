@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateGeneticallyModifiedTypeRequest;
 use App\Http\Resources\GeneticallyResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class GeneticallyModifiedTypeController extends Controller
 {
@@ -16,7 +17,7 @@ class GeneticallyModifiedTypeController extends Controller
      */
     public function index()
     {
-        $genetically = GeneticallyModifiedType::all();
+        $genetically = GeneticallyModifiedType::Where('is_deleted',false)->get();
         return GeneticallyResource::collection($genetically);
     }
 
@@ -25,6 +26,17 @@ class GeneticallyModifiedTypeController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string'
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+
         $genetically = new GeneticallyModifiedType();
         $genetically->name            = $request->name;
         $genetically->createdby       = Auth::user()->id;
@@ -43,7 +55,7 @@ class GeneticallyModifiedTypeController extends Controller
      */
     public function show(GeneticallyModifiedType $genetically)
     {
-        $genetically = GeneticallyModifiedType::Where('id',$genetically->id)->get();
+        $genetically = GeneticallyModifiedType::Where('is_deleted',false)->Where('id',$genetically->id)->get();
         return GeneticallyResource::collection($genetically);
     }
 
@@ -54,6 +66,16 @@ class GeneticallyModifiedTypeController extends Controller
     public function update(Request $request)
     {
         $genetically = GeneticallyModifiedType::findorfail($request->genetically);
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string',
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
         $genetically->name            = $request->name;
         $genetically->lastupdatedby   = Auth::user()->id;
         $genetically->save();

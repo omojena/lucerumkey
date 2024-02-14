@@ -7,6 +7,7 @@ use App\Http\Resources\SpecieResource;
 use App\Models\Specie;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class SpecieController extends Controller
 {
@@ -15,7 +16,7 @@ class SpecieController extends Controller
      */
     public function index()
     {
-        $specie = Specie::all();
+        $specie = Specie::Where('is_deleted',false)->get();
         return SpecieResource::collection($specie);
     }
 
@@ -25,6 +26,17 @@ class SpecieController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255|min:3',
+            'description' => 'required|string|max:255|min:3',
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
         $specie =  new Specie();
         $specie->name           = $request->name;
         $specie->description    = $request->description;
@@ -44,7 +56,7 @@ class SpecieController extends Controller
      */
     public function show(Specie $specie)
     {
-        $specie = Specie::Where('id',$specie->id)->get();
+        $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->get();
         return SpecieResource::collection($specie);
     }
 
@@ -54,6 +66,18 @@ class SpecieController extends Controller
     public function update(Request $request)
     {
         $specie =  Specie::findorfail($request->spacie);
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255|min:3',
+            'description' => 'required|string|max:255|min:3',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        
         $specie->name           = $request->name;
         $specie->description    = $request->description;
         $specie->lastupdatedby  = Auth::user()->id;

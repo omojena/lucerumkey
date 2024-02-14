@@ -13,17 +13,13 @@ use Illuminate\Validation\Rule;
 
 class DosageController extends Controller
 {
-    private  $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $dosage = Dosage::Where('ownercompany', $this->idusercompany)->with('DoseRoute')->get();
+        $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute')->get();
         if ($dosage->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -48,7 +44,6 @@ class DosageController extends Controller
             'compoundid'    => ['required','integer',Rule::exists('compounds', 'id')],
             'level'         => 'nullable',
             'levelunit'     => 'nullable',
-            'createdby'     => ['required','integer',Rule::exists('users', 'id')],
             'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
         ]);
     
@@ -83,7 +78,7 @@ class DosageController extends Controller
      */
     public function show(Request $request)
     {
-        $dosage = Dosage::Where('ownercompany', $this->idusercompany)->Where('id',$request->dosage)->with('DoseRoute')->get();
+        $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosage)->with('DoseRoute')->get();
         if ($dosage->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -110,7 +105,6 @@ class DosageController extends Controller
             'compoundid'    => ['required','integer',Rule::exists('compounds', 'id')],
             'level'         => 'nullable',
             'levelunit'     => 'nullable',
-            'createdby'     => ['required','integer',Rule::exists('users', 'id')],
             'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
         ]);
     
@@ -120,7 +114,7 @@ class DosageController extends Controller
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
-        if ($study->ownercompany != $this->idusercompany) {
+        if ($study->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
@@ -165,6 +159,76 @@ class DosageController extends Controller
             "success" => true,
             "dosage" => $dosage->id,
             "msg"   => "Deleted successfully"
+        ] , 200);
+    }
+
+    public function getBy_StudyId(Request $request){
+        $dosage = Dosage::Where('is_deleted',false)
+                    ->Where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id',$request->studyid)
+                    ->get();
+        if ($dosage->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return DosageResources::collection($dosage);
+        } 
+    }
+
+    public function getAll_StudyId(){
+        $dosage = Dosage::Where('is_deleted',false)
+                    ->Where('ownercompany', Auth::user()->company_id)
+                    ->whereNotNull('study_id')
+                    ->get();
+        if ($dosage->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return DosageResources::collection($dosage);
+        }
+    }
+
+    /**
+     * Obtener el Group por id de studio siempre que sea falso el manual subject 
+     */
+    public function DosageByStudyId(Request $request){
+        $study = Study::Where('is_deleted', false)->find($request->studyid);
+
+        if (!$study) {
+            return response()->json(['mensaje' => 'Not Found']);
+        }
+
+        if ($study->manualsubjects) {
+            return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
+        }
+
+        $dosages = Dosage::where('is_deleted', false)
+                    ->where('study_id', $request->studyid)
+                    ->get();
+
+        if ($dosages->isEmpty()) {
+            return response()->json(['mensaje' => 'Not Found']);
+        }
+
+        return DosageResources::collection($dosages);
+    }
+
+    /***
+     * Delete dosage by study and compound ID
+     */
+    public function DeleteDosage(Request $request){
+        $dosages = Dosage::where('compound_id',$request->compound)->where('study_id',$request->study)->get();
+        foreach($dosages as $dosage) {
+            $dosage->is_deleted = true;
+            $dosage->save();
+        }
+        return response()->json([
+            "success" => true,
+            "msg"   => "Dosages Deleted successfully"
         ] , 200);
     }
 }

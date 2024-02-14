@@ -14,7 +14,7 @@ class EEG extends Model
         'subject_id',
         'study_id',
         'experimentalconditionid',
-        'filepath','analysisstate','lastanalysiserror',
+        'filepath',
         'createdby',
         'ownercompany',
         'lastupdatedby',
@@ -23,10 +23,9 @@ class EEG extends Model
     ];
     protected $hidden = [
         'is_deleted',
-    ];
+    ]; 
 
     /**Relations */
-
     public function Users(){
         return $this->belongsTo(User::class,'createdby');
     }
@@ -35,11 +34,9 @@ class EEG extends Model
         return $this->hasOne(Company::class,'ownercompany');
     }
     
-    public function TargetClass() {
-        return $this->hasOne(TargetClass::class,'targetclass_id');
-    }
-
-    
+    //public function TargetClass() {
+    //    return $this->hasOne(TargetClass::class,'targetclass_id');
+    //}  
 
     public function Subject() {
         return $this->hasOne(Subject::class,'subject_id');

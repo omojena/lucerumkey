@@ -31,4 +31,5 @@ class DosageResources extends JsonResource
             "levelunit"         => $this->LevelUnit,
         ];
     }
+    
 }

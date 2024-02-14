@@ -21,13 +21,17 @@ class GeneticallyModifiedType extends Model
         'is_deleted',
         
     ];
-
+    /**Relations */
     public function Users(){
         return $this->belongsTo(User::class,'createdby');
     }
 
     public function Company() {
         return $this->hasOne(Company::class,'ownercompany');
+    }
+
+    public function Subject() {
+        return $this->hasMany(Subject::class,'id');
     }
 }
 

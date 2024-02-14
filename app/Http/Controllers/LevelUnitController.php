@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LevelUnit;
 use App\Http\Requests\StoreLevelUnitRequest;
 use App\Http\Requests\UpdateLevelUnitRequest;
+use Illuminate\Http\Request;
 
 class LevelUnitController extends Controller
 {
@@ -19,7 +20,7 @@ class LevelUnitController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreLevelUnitRequest $request)
+    public function store(Request $request)
     {
         //
     }
@@ -35,7 +36,7 @@ class LevelUnitController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateLevelUnitRequest $request, LevelUnit $levelUnit)
+    public function update(Request $request, LevelUnit $levelUnit)
     {
         //
     }

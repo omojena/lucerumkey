@@ -7,6 +7,7 @@ use App\Http\Resources\EfectonSleepResource;
 use App\Models\EffectonSleep;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class EffectonSleepController extends Controller
 {
@@ -15,7 +16,7 @@ class EffectonSleepController extends Controller
      */
     public function index()
     {
-        $effectonSleep = EffectonSleep::all();
+        $effectonSleep = EffectonSleep::Where('is_deleted',false)->get();
         return EfectonSleepResource::collection($effectonSleep);
     }
 
@@ -25,6 +26,17 @@ class EffectonSleepController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name'  => 'required'
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        
         $effectonSleep = new EffectonSleep();
         $effectonSleep->name            = $request->name;
         $effectonSleep->createdby       = Auth::user()->id;
@@ -43,7 +55,7 @@ class EffectonSleepController extends Controller
      */
     public function show(Request $request)
     {
-        $effectonSleep = EffectonSleep::Where('id',$request->effectionsleep)->get();
+        $effectonSleep = EffectonSleep::Where('is_deleted',false)->Where('id',$request->effectionsleep)->get();
         return EfectonSleepResource::collection($effectonSleep);
     }
 
@@ -54,6 +66,17 @@ class EffectonSleepController extends Controller
     public function update(Request $request)
     {
         $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
+        $validator = Validator::make($request->all(), [
+            'name'  => 'required'
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+
         $effectonSleep->name            = $request->name;
         $effectonSleep->lastupdatedby   = Auth::user()->id;
         $effectonSleep->save();

@@ -8,50 +8,57 @@ use App\Models\CompoundClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 
 class CompoundClassController extends Controller
 {
-    private  $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $compound = CompoundClass::Where('ownercompany', $this->idusercompany)->get();
+        $compound = CompoundClass::where('is_deleted', false)
+            ->where('ownercompany', Auth::user()->company_id)
+            ->get();
+
         if ($compound->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
-            return CompoundClassResource::collection($compound); 
+            return CompoundClassResource::collection($compound);
         }
-
-        
     }
 
-    
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required',
+            'ownercompany'  => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422);
+        }
+
         $compound = new CompoundClass();
         $compound->name             = $request->name;
         $compound->uid              = Hash::make($request->name);
-        $compound->createdby        = Auth::user()->id;   
-        $compound->lastupdatedby    = Auth::user()->id; 
-        $compound->ownercompany     = $request->ownercompany;             
+        $compound->createdby        = Auth::user()->id;
+        $compound->lastupdatedby    = Auth::user()->id;
+        $compound->ownercompany     = $request->ownercompany;
         $compound->save();
 
         return response()->json([
             "success" => true,
             "compound" => $compound->id,
-            "msg"       => "Created Successfully"
+            "msg" => "Created Successfully"
         ]);
     }
 
@@ -60,14 +67,16 @@ class CompoundClassController extends Controller
      */
     public function show(CompoundClass $compoundclass)
     {
-        $compound = CompoundClass::Where('ownercompany', $this->idusercompany)->Where('id',$compoundclass->id)->get();
+        $compound = CompoundClass::where('is_deleted', false)
+            ->where('ownercompany', Auth::user()->company_id)
+            ->where('id', $compoundclass->id)
+            ->get();
+
         if ($compound->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
-            return CompoundClassResource::collection($compound); 
+            return CompoundClassResource::collection($compound);
         }
     }
 
@@ -76,21 +85,33 @@ class CompoundClassController extends Controller
      */
     public function update(Request $request)
     {
-        $compound = CompoundClass::findorfail($request->compoundClass);
-        if ($compound->ownercompany == $this->idusercompany)
-        {
+        $compound = CompoundClass::findOrFail($request->compoundClass);
+
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required',
+            'ownercompany'  => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422);
+        }
+
+        if ($compound->ownercompany == Auth::user()->company_id) {
             $compound->name             = $request->name;
-            $compound->uid              = Hash::make($request->name);    
-            $compound->lastupdatedby    = Auth::user()->id; 
-            $compound->ownercompany     = $request->ownercompany;                     
+            $compound->uid              = Hash::make($request->name);
+            $compound->lastupdatedby    = Auth::user()->id;
+            $compound->ownercompany     = $request->ownercompany;
             $compound->save();
 
             return response()->json([
                 "success" => true,
                 "compound" => $compound->id,
-                "msg"       => "Update Successfully"
+                "msg" => "Update Successfully"
             ], 200);
-        }else{
+        } else {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
@@ -103,14 +124,14 @@ class CompoundClassController extends Controller
      */
     public function destroy(Request $request)
     {
-        $compound = CompoundClass::findorfail($request->compoundClass);
+        $compound = CompoundClass::findOrFail($request->compoundClass);
         $compound->is_deleted = true;
         $compound->save();
 
         return response()->json([
             "success" => true,
             "compound" => $compound->id,
-            "msg"       => "Deleted Successfully"
+            "msg" => "Deleted Successfully"
         ]);
     }
 }

@@ -9,20 +9,16 @@ use App\Http\Requests\UpdateTargetRequest;
 use App\Http\Resources\TargetResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class TargetController extends Controller
 {
-    private $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $target = Target::Where('ownercompany', $this->idusercompany)->get();
+        $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($target->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -40,6 +36,23 @@ class TargetController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required|string|max:255|min:3',
+            'accession'     => 'required',
+            'targetclassid' => 'required',
+            'swissprotid'   => 'required',
+            'organism'      => 'required',
+            'gene'          => 'required',
+            'ownercompany'  => 'required|integer',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        
         $target = new Target();
         $target->name            = $request->name;
         $target->accession       = $request->accession;
@@ -65,7 +78,7 @@ class TargetController extends Controller
      */
     public function show(Target $target)
     {
-        $target = Target::Where('ownercompany', $this->idusercompany)->Where('id',$target->id)->get();
+        $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$target->id)->get();
         if ($target->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -84,7 +97,23 @@ class TargetController extends Controller
     public function update(Request $request)
     {
         $target = Target::findorfail($request->target);
-        if ($target->ownercompany == $this->idusercompany) 
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required|string|max:255|min:3',
+            'accession'     => 'required',
+            'targetclassid' => 'required',
+            'swissprotid'   => 'required',
+            'organism'      => 'required',
+            'gene'          => 'required',
+            'ownercompany'  => 'required|integer',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        if ($target->ownercompany == Auth::user()->company_id) 
         {
             $target->name               = $request->name;
             $target->accession          = $request->accession;

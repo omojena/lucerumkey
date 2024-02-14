@@ -18,18 +18,20 @@ class AnalysisRequestController extends Controller
     {
         $this->idusercompany = Auth::user()->company_id;
     }
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     { 
-        $analysis = AnalysisRequest::Where('ownercompany', $this->idusercompany)->get();
+        $analysis = AnalysisRequest::where('is_deleted', false)
+            ->where('ownercompany', $this->idusercompany)
+            ->get();
+
         if ($analysis->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
             return AnalysisequestResource::collection($analysis);
         }
     }
@@ -40,24 +42,30 @@ class AnalysisRequestController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
+            'studyid'           => 'required',
+            'studyversion'      => 'required',
+            'countryoforigin'   => 'required',
+            'invalid'           => 'required',
+            'notes'             => 'required',
+            'ownercompany'      => 'required',
         ]);
-    
+
         if ($validator->fails()) {
             return response()->json([
                 'error' => 'Error de validación',
                 'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+            ], 422);
         }
         
         $analysis = new AnalysisRequest();
-        $analysis->study_id         = $request->studyid;
-        $analysis->studyversion     = $request->studyversion;
-        $analysis->countryoforigin  = $request->countryoforigin;
-        $analysis->invalid          = $request->invalid;
-        $analysis->notes            = $request->notes;
-        $analysis->createdby        = Auth::user()->id;
-        $analysis->ownercompany     = $request->ownercompany;
-        $analysis->lastupdatedby    = Auth::user()->id;
+        $analysis->study_id             = $request->studyid;
+        $analysis->studyversion         = $request->studyversion;
+        $analysis->countryoforigin      = $request->countryoforigin;
+        $analysis->invalid              = $request->invalid;
+        $analysis->notes                = $request->notes;
+        $analysis->createdby            = Auth::user()->id;
+        $analysis->ownercompany         = $request->ownercompany;
+        $analysis->lastupdatedby        = Auth::user()->id;
         $analysis->save();
 
         return response()->json([
@@ -72,17 +80,17 @@ class AnalysisRequestController extends Controller
      */
     public function show(Request $request)
     {
-        $analysis = AnalysisRequest::Where('ownercompany', $this->idusercompany)->Where('id',$request->analysisrequest)->get();
-        
+        $analysis = AnalysisRequest::where('is_deleted', false)
+            ->where('ownercompany', $this->idusercompany)
+            ->where('id', $request->analysisrequest)
+            ->get();
+
         if ($analysis->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
             return AnalysisequestResource::collection($analysis);
         }
-        
     }
 
     /**
@@ -90,26 +98,31 @@ class AnalysisRequestController extends Controller
      */
     public function update(Request $request)
     {
-        $analysis = AnalysisRequest::findorfail($request->analysisrequest);
+        $analysis = AnalysisRequest::findOrFail($request->analysisrequest);
         $study = Study::find($request->studyid);
 
         $validator = Validator::make($request->all(), [
+            'studyid'           => 'required',
+            'studyversion'      => 'required',
+            'countryoforigin'   => 'required',
+            'invalid'           => 'required',
+            'notes'             => 'required',
+            'ownercompany'      => 'required',
         ]);
-    
+
         if ($validator->fails()) {
             return response()->json([
                 'error' => 'Error de validación',
                 'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+            ], 422);
         }
-        if($analysis->ownercompany != $this->idusercompany) {
+
+        if ($analysis->ownercompany != $this->idusercompany) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
             ], 400);
-
-        }elseif($study->locked == false || $study->locked == true && $study->lockedby == Auth::user()->id)
-        {
+        } elseif ($study->locked == false || ($study->locked == true && $study->lockedby == Auth::user()->id)) {
             $analysis->study_id         = $request->studyid;
             $analysis->studyversion     = $request->studyversion;
             $analysis->countryoforigin  = $request->countryoforigin;
@@ -118,16 +131,16 @@ class AnalysisRequestController extends Controller
             $analysis->ownercompany     = $request->ownercompany;
             $analysis->lastupdatedby    = Auth::user()->id;
             $analysis->save();
-            
+
             return response()->json([
                 "success" => true,
                 "AnalysisRequest" => $analysis->id,
                 "msg" => "AnalysisRequest updated correctly"
             ], 200);
-        }else{
+        } else{
             return response()->json([
                 "success" => false,
-                "msg" => "This study not locked by this user."
+                "msg" => "This study is not locked by this user."
             ], 400);
         }
     }
@@ -137,14 +150,44 @@ class AnalysisRequestController extends Controller
      */
     public function destroy(Request $request)
     {
-        $analysis = AnalysisRequest::findorfail($request->analysisrequest);
-        $analysis->is_deleted        = true;
+        $analysis = AnalysisRequest::findOrFail($request->analysisrequest);
+        $analysis->is_deleted = true;
         $analysis->save();
 
         return response()->json([
             "success" => true,
             "AnalysisRequest" => $analysis->id,
-            "msg"   => "Deleted successfully"
+            "msg" => "Deleted successfully"
         ], 200);
+    }
+
+    public function getBy_StudyId(Request $request){
+        $analysis = AnalysisRequest::Where('is_deleted',false)
+                    ->Where('ownercompany', $this->idusercompany)
+                    ->where('study_id',$request->studyid)
+                    ->get();
+        if ($analysis->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return AnalysisequestResource::collection($analysis);
+        } 
+    }
+
+    public function getAll_StudyId(){
+        $analysis = AnalysisRequest::Where('is_deleted',false)
+                    ->Where('ownercompany', $this->idusercompany)
+                    ->whereNotNull('study_id')
+                    ->get();
+        if ($analysis->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return AnalysisequestResource::collection($analysis);
+        }
     }
 }

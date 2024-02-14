@@ -21,4 +21,9 @@ class DoseRoute extends Model
     protected $hidden = [
         'is_deleted',
     ];
+
+    /**Relations */
+    public function Dosage(){
+        return $this->hasMany(Dosage::class,'route_id');
+    }
 }

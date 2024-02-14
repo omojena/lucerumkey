@@ -25,7 +25,6 @@ return new class extends Migration
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
             $table->integer('role')->nullable();
-            $table->datetime('dob')->nullable();
             $table->boolean('verified')->default(false);
             $table->foreignId('createdby')->nullable();
             $table->boolean('is_deleted')->default(false);

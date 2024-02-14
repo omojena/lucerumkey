@@ -1,0 +1,41 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('e_e_g_analysisis', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('analysis_id')->nullable()
+                    ->constrained('analyses')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
+            $table->foreignId('eeg_id')->nullable()
+                    ->constrained('e_e_g_s')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
+            $table->string('lastanalysiserror')->nullable();            
+            $table->enum('analysisstate',["Available","Error","Not","Computed","Not Computed"])->default("Not Computed");            
+            $table->foreignId('createdby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
+            $table->foreignId('lastupdatedby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->cascadeOnDelete(); 
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('e_e_g_analysisis');
+    }
+};

@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FileTest;
-use App\Http\Requests\StoreFileTestRequest;
-use App\Http\Requests\UpdateFileTestRequest;
+use App\Models\EEG;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,13 +14,37 @@ class FileTestController extends Controller
      */
     public function upLoad_file(Request $request)
     {
-        $tp = new FileTest();
+        
+        $existingFile = FileTest::where('eeg_id', $request->eegid)->first();
 
-            $tp->study_id = $request->studyid;
-            $tp->file = $request->file('file')->getClientOriginalName();
-            $tp->path = $request->file('file')->storeAs('Files',  $tp->file, 'public');
-            $tp->save();
-            return response()->json(['path' => $tp->file,"msg"   => "archivo subido correctamente" ]);                               
+        $eeg = EEG::findOrFail($request->eegid);
+
+        if ($existingFile) {
+            // El registro existe
+            // Borra el archivo existente
+            Storage::delete('public/' . $existingFile->path);
+            
+            // Actualiza los datos del registro existente
+            $existingFile->file = $request->file('file')->getClientOriginalName();
+            $existingFile->path = $request->file('file')->storeAs('Files', $existingFile->file, 'public');
+            $eeg->filepath = $existingFile->path;
+            $existingFile->save();
+            $eeg->save();
+            
+            return response()->json(["msg" => "El archivo existente ha sido actualizado"]);
+        } else {
+            // El registro no existe, crea uno nuevo
+            $newFile = new FileTest();
+            $newFile->eeg_id = $request->eegid;
+            $newFile->file   = $request->file('file')->getClientOriginalName();
+            $newFile->path   = $request->file('file')->storeAs('Files', $newFile->file, 'public');
+                        
+            $eeg->filepath = $newFile->path;
+            $eeg->save();
+            $newFile->save();
+            
+            return response()->json(['path' => $newFile->file, "msg" => "Archivo subido correctamente"]);
+        }    
     }
 
     /**

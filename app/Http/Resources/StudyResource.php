@@ -16,7 +16,8 @@ class StudyResource extends JsonResource
     {
         return [
             "id"        => $this->id,
-            "type_id"   => $this->type_id,
+            "typeid"    => $this->type_id,
+            "designid"  => $this->design_id,
             "name"      => $this->name,
             "uid"       => $this->uid,
             "channeltype"   => $this->channeltype,
@@ -25,10 +26,11 @@ class StudyResource extends JsonResource
             "locked"        => $this->locked,
             "lockedby"      => $this->lockedby,
             "lockedmoment"  => $this->lockedmoment,
-            "valid"         => $this->valid,
-            "ownercompany"  => $this->ownercompany,
             "datacollectionf" => $this->datacollectionf,
+            "manualsubjects"  => $this->manualsubjects,
+            "valid"         => $this->valid,
             "createdby"     => $this->createdby,
+            "ownercompany"  => $this->ownercompany,
             "lastupdatedby" => $this->lastupdatedby,
             "created_at"    => $this->created_at,
             "updated_at"    => $this->updated_at

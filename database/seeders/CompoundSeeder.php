@@ -14,15 +14,27 @@ class CompoundSeeder extends Seeder
     public function run(): void
     {
         DB::table('compounds')->insert([
-            'name' => 'compound',
-            'uid' => 'compounduid',
-            'createdby' => 1,
-            'ownercompany' => 1,
-            'effectonsleep_id' => 1,
-            'compoundclass_id' => 1,
-            'compoundsubclass_id' => 1,
-            'target_id' => 1,
-            'targetselectivity' => 'text'
+            [
+                'name' => 'compound1',
+                'uid' => 'compounduid1',
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'effectonsleep_id' => 1,
+                'compoundclass_id' => 1,
+                'compoundsubclass_id' => 1,
+                'target_id' => 1,
+                'targetselectivity' => 'text'
+            ],[
+                'name' => 'compound2',
+                'uid' => 'compounduid2',
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'effectonsleep_id' => 1,
+                'compoundclass_id' => 1,
+                'compoundsubclass_id' => 1,
+                'target_id' => 1,
+                'targetselectivity' => 'text'
+            ]
         ]);
     }
 }

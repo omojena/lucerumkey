@@ -19,7 +19,7 @@ class CompanyController extends Controller
      */
     public function index()
     {
-        $company = Company::with('Users')->get();
+        $company = Company::Where('is_deleted',false)->with('Users')->get();
         return CompanyResource::collection($company); 
     }
 
@@ -67,7 +67,7 @@ class CompanyController extends Controller
      */
     public function show(Company $company)
     {
-        $company = Company::Where('id',$company->id)->with('Users')->get();
+        $company = Company::Where('is_deleted',false)->Where('id',$company->id)->with('Users')->get();
         return CompanyResource::collection($company); 
     }
 

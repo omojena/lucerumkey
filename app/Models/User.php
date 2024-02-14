@@ -28,7 +28,6 @@ class User extends Authenticatable implements JWTSubject
         'uid',
         'role',
         'password',
-        'dob',
         'verified',
         'createdby'
     ];

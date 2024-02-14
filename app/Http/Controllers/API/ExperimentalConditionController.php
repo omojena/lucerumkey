@@ -10,6 +10,7 @@ use App\Http\Resources\ExperimentalConditionResource;
 use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class ExperimentalConditionController extends Controller
 {
@@ -18,30 +19,42 @@ class ExperimentalConditionController extends Controller
      */
     public function index()
     {
-        $experimental = ExperimentalCondition::all();
-        return ExperimentalConditionResource::collection($experimental);
+        $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->get();
+        return ExperimentalConditionResource::collection($experimentalConditions);
     }
 
-    
     /**
      * Store a newly created resource in storage.
-     */ 
+     */
     public function store(Request $request)
     {
-        $experimental  = new ExperimentalCondition();
-        $experimental->dosage_id    = $request->dosageid;
-        $experimental->study_id     = $request->studyid;
-        $experimental->timepoint_id = $request->timepointid;
-        $experimental->group_id     = $request->groupid; 
-        $experimental->lastupdatedby    = Auth::user()->id;
-        $experimental->save();
+        $validator = Validator::make($request->all(), [
+            'dosageid'      => 'required',
+            'studyid'       => 'required',
+            'timepointid'   => 'required',
+            'groupid'       => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422);
+        }
+
+        $experimentalCondition   = new ExperimentalCondition();
+        $experimentalCondition->dosage_id       = $request->dosageid;
+        $experimentalCondition->study_id        = $request->studyid;
+        $experimentalCondition->timepoint_id    = $request->timepointid;
+        $experimentalCondition->group_id        = $request->groupid;
+        $experimentalCondition->lastupdatedby   = Auth::id();
+        $experimentalCondition->save();
 
         return response()->json([
-            "success"       => true,
-            "experimental" => $experimental->id,
-            "msg"           => "Created successfully"
+            "success" => true,
+            "experimental" => $experimentalCondition->id,
+            "msg" => "Created successfully"
         ], 201);
-
     }
 
     /**
@@ -49,8 +62,11 @@ class ExperimentalConditionController extends Controller
      */
     public function show(ExperimentalCondition $experimental)
     {
-        $experimental = ExperimentalCondition::Where('id',$experimental->id)->get();
-        return ExperimentalConditionResource::collection($experimental);
+        $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
+            ->where('id', $experimental->id)
+            ->get();
+
+        return ExperimentalConditionResource::collection($experimentalConditions);
     }
 
     /**
@@ -58,45 +74,129 @@ class ExperimentalConditionController extends Controller
      */
     public function update(Request $request)
     {
-        $experimental  = ExperimentalCondition::findorfail($request->experimental);
+        $experimentalCondition = ExperimentalCondition::findOrFail($request->experimental);
         $study = Study::find($request->studyid);
 
-        if( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
-        $experimental->dosage_id        = $request->dosageid;        
-        $experimental->study_id    = $request->studyid;
-        $study->version++;
-        $experimental->timepoint_id     = $request->timepointid;
-        $experimental->group_id         = $request->groupid;
-        $experimental->lastupdatedby    = Auth::user()->id;
-        $study->save();
-        $experimental->save();
+        $validator = Validator::make($request->all(), [
+            'dosageid'      => 'required',
+            'studyid'       => 'required',
+            'timepointid'   => 'required',
+            'groupid'       => 'required',
+        ]);
 
-        return response()->json([
-            "success"       => true,
-            "experimental" => $experimental->id,
-            "msg"           => "Update successfully"
-        ], 200);
-    }else{
-        return response()->json([
-            "success" => false,
-            "msg" => "This study not locked by this user."
-        ], 400);
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422);
+        }
+
+        if (!$study->locked || ($study->locked && $study->lockedby == Auth::id())) {
+            $experimentalCondition->dosage_id       = $request->dosageid;
+            $experimentalCondition->study_id        = $request->studyid;
+            $study->version++;
+            $experimentalCondition->timepoint_id    = $request->timepointid;
+            $experimentalCondition->group_id        = $request->groupid;
+            $experimentalCondition->lastupdatedby   = Auth::id();
+            $study->save();
+            $experimentalCondition->save();
+
+            return response()->json([
+                "success" => true,
+                "experimental" => $experimentalCondition->id,
+                "msg" => "Updated successfully"
+            ], 200);
+        } else {
+            return response()->json([
+                "success" => false,
+                "msg" => "This study is not locked by this user."
+            ], 400);
+        }
     }
-}
 
     /**
      * Remove the specified resource from storage.
      */
     public function destroy(Request $request)
     {
-        $experimental  = ExperimentalCondition::findorfail($request->experimental);
-        $experimental->is_deleted = true;
-        $experimental->save();
+        $experimentalCondition = ExperimentalCondition::findOrFail($request->experimental);
+        $experimentalCondition->is_deleted = true;
+        $experimentalCondition->save();
 
         return response()->json([
-            "success"       => true,
-            "experimental" => $experimental->id,
-            "msg"           => "Deleted successfully"
+            "success" => true,
+            "experimental" => $experimentalCondition->id,
+            "msg" => "Deleted successfully"
         ], 200);
     }
+
+    public function getBy_StudyId(Request $request){
+        $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
+                    ->where('study_id',$request->studyid)
+                    ->get();
+        if ($experimentalCondition->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return ExperimentalConditionResource::collection($experimentalCondition);
+        } 
+    }
+
+    public function getAll_StudyId(){
+        $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
+                    ->whereNotNull('study_id')
+                    ->get();
+        if ($experimentalCondition->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return ExperimentalConditionResource::collection($experimentalCondition);
+        }
+    }
+
+    /**
+     * Obtener el ExperimentalCondition por id de studio siempre que sea falso el manual subject 
+     */
+    public function ExperimentalByStudyId(Request $request){
+        $study = Study::Where('is_deleted', false)->find($request->studyid);
+
+        if (!$study) {
+            return response()->json(['mensaje' => 'Not Found']);
+        }
+
+        if ($study->manualsubjects) {
+            return response()->json(['mensaje' => 'This studio has the subjects manual in true'], 200);
+        }
+
+        $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
+                    ->where('study_id', $request->studyid)
+                    ->get();
+
+        if ($experimentalConditions->isEmpty()) {
+            return response()->json(['mensaje' => 'Not Found']);
+        }
+
+        return ExperimentalConditionResource::collection($experimentalConditions);
+    }
+
+    /**
+     * Delete experimental condition by list IDs(eliminar varios experimental condition dado una lista).
+     */
+    public function Deleted_by_list(Request $request) {
+        $data = $request->json()->all();
+        $list = [];
+        foreach ($data['experimental'] as $experimental){
+            $experimentals = ExperimentalCondition::Where('is_deleted',false)->Where('id',$experimental)->get();
+            foreach($experimentals as $exper){
+                $exper->is_deleted = true;
+                $exper->save();
+            }
+        }
+        return response()->json(["msg" => "Listado eliminado con exito"], 200);
+    }
+
 }

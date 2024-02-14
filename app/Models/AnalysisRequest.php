@@ -12,7 +12,7 @@ class AnalysisRequest extends Model
     protected $fillable =[
         'study_id',
         'studyversion', 
-        'countryoforigin',
+        'configuration',
         'invalid',
         'notes',
         'createdby',
@@ -35,7 +35,11 @@ class AnalysisRequest extends Model
     }
 
     public function Study() {
-        return $this->hasOne(Study::class,'study_id');
+        return $this->hasOne(Study::class,'study_id'); 
+    }
+
+    public function Analysis() {
+        return $this->belongsTo(Analysis::class,'request_id');
     }
 
 }

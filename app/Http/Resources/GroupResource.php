@@ -15,14 +15,15 @@ class GroupResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id" => $this->id,
-            "name" => $this->name,
-            "studyid" => $this->study_id,
-            "createdby" => $this->createdby,
+            "id"            => $this->id,
+            "name"          => $this->name,
+            "studyid"       => $this->study_id,
+            "index"         => $this->index,
+            "createdby"     => $this->createdby,
             "lastupdatedby" => $this->lastupdatedby,
-            "ownercompany" => $this->ownercompany,
-            "created_at" => $this->created_at,
-            "updated_at" => $this->updated_at
+            "ownercompany"  => $this->ownercompany,
+            "created_at"    => $this->created_at,
+            "updated_at"    => $this->updated_at
         ];
     }
 }

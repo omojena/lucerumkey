@@ -10,20 +10,17 @@ use App\Http\Resources\SubjectAnalysisResource;
 use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class SubjectAnalysisController extends Controller
 {
-    private  $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     { 
-        $subject = SubjectAnalysis::Where('ownercompany', $this->idusercompany)->get();
+        $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -40,6 +37,22 @@ class SubjectAnalysisController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'studyid'           => 'required',
+            'analysisid'        => 'required',
+            'studyversion'      => 'required',
+            'subjectid'         => 'required',
+            'invalid'           => 'required',
+            'filepath'          => 'required',
+            'ownercompany'      => 'required',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
         $subject = new SubjectAnalysis();
         $subject->study_id          = $request->studyid;
         $subject->analysis_id       = $request->analysisid;
@@ -62,7 +75,7 @@ class SubjectAnalysisController extends Controller
      */
     public function show(Request $request)
     {
-        $subject = SubjectAnalysis::Where('ownercompany', $this->idusercompany)->Where('id',$request->subjectanalysi)->get();
+        $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->subjectanalysi)->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -80,8 +93,24 @@ class SubjectAnalysisController extends Controller
     {
         $subject = new SubjectAnalysis($request->subjectanalysi);
         $study = Study::find($request->studyid);
+        $validator = Validator::make($request->all(), [
+            'studyid'           => 'required',
+            'analysisid'        => 'required',
+            'studyversion'      => 'required',
+            'subjectid'         => 'required',
+            'invalid'           => 'required',
+            'filepath'          => 'required',
+            'ownercompany'      => 'required',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
 
-        if ($study->ownercompany != $this->idusercompany) {
+        if ($study->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
@@ -91,7 +120,7 @@ class SubjectAnalysisController extends Controller
             $subject->study_id          = $request->studyid;
             $subject->analysis_id       = $request->analysisid;
             $subject->studyversion      = $request->studyversion;
-            $subject->subject_id        = $request->subject_id;
+            $subject->subject_id        = $request->subjectid;
             $subject->invalid           = $request->invalid;
             $subject->filepath          = $request->filepath;
             $subject->lastupdatedby     = Auth::user()->id;
@@ -128,4 +157,33 @@ class SubjectAnalysisController extends Controller
         ], 200);
     }
     
+    public function getBy_StudyId(Request $request){
+        $subject = SubjectAnalysis::Where('is_deleted',false)
+                    ->Where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id',$request->studyid)
+                    ->get();
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return SubjectAnalysisResource::collection($subject);
+        } 
+    }
+
+    public function getAll_StudyId(){
+        $subject = SubjectAnalysis::Where('is_deleted',false)
+                    ->Where('ownercompany', Auth::user()->company_id)
+                    ->whereNotNull('study_id')
+                    ->get();
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            $mensaje = 'not found records';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return SubjectAnalysisResource::collection($subject);
+        }
+    }
 }

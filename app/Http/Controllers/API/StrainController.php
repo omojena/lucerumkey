@@ -6,6 +6,7 @@ use App\Http\Resources\StrainResource;
 use App\Models\Strain;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class StrainController extends Controller
 {
@@ -14,7 +15,7 @@ class StrainController extends Controller
      */
     public function index()
     {
-        $strain = Strain::all();
+        $strain = Strain::Where('is_deleted',false)->get();
         return StrainResource::colection($strain);
     }
 
@@ -23,6 +24,16 @@ class StrainController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255|min:3',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
         $strain = new Strain();
         $strain->name           = $request->name;
         $strain->createdby      = Auth::user()->id;
@@ -41,7 +52,7 @@ class StrainController extends Controller
      */
     public function show(Strain $strain)
     {
-        $strain = Strain::Where('id',$strain->id)->get();
+        $strain = Strain::Where('is_deleted',false)->Where('id',$strain->id)->get();
         return StrainResource::colection($strain);
     }
 
@@ -51,6 +62,17 @@ class StrainController extends Controller
     public function update(Request $request)
     {
         $strain = Strain::findorfail($request->strain);
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255|min:3',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+
         $strain->name           = $request->name;
         $strain->lastupdatedby  = Auth::user()->id;
         $strain->save();
@@ -68,7 +90,7 @@ class StrainController extends Controller
     public function destroy(Request $request)
     {
         $strain = Strain::findorfail($request->strain);
-        $strain->is_deleted        =true;
+        $strain->is_deleted   = true;
         $strain->save();
 
         return response()->json([

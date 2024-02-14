@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('file_tests', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('study_id')->constrained('studies')
+            $table->foreignId('eeg_id')->constrained('e_e_g_s')
                     ->cascadeOnUpdate()->cascadeOnDelete();
             $table->string('file');
             $table->string('path');

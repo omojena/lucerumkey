@@ -10,19 +10,17 @@ class Dosage extends Model
     use HasFactory;
 
     protected $fillable =[
+        'study_id',
+        'route_id',
+        'compound_id',
         'name',
-        'uid',
+        'level',
+        'levelunit_id',
         'createdby',
         'ownercompany',
         'lastupdatedby',
-        'route_id',
-        'compound_id',
-        'levelunit_id',
-        'level',
-        'study_id',
         'created_at',
         'updated_at'
-
     ];
 
     protected $hidden = [
@@ -53,4 +51,6 @@ class Dosage extends Model
     public function Company(){
         return $this->hasOne(Company::class,'ownercompany');
     }
+
+    
 }

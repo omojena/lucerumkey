@@ -11,17 +11,13 @@ use Illuminate\Validation\Rule;
 
 class DoseRouteController extends Controller
 {
-    private  $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $doseRoute = DoseRoute::Where('ownercompany', $this->idusercompany)->get();
+        $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         return DosageRouteResource::collection($doseRoute);
     }
 
@@ -33,7 +29,6 @@ class DoseRouteController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name'          => 'required|max:255,|string|unique:dose_routes,name',
-            'createdby'     => ['required','integer',Rule::exists('users', 'id')],
             'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
         ]);
     
@@ -64,7 +59,7 @@ class DoseRouteController extends Controller
      */
     public function show(Request $request)
     {
-        $doseRoute = DoseRoute::Where('ownercompany', $this->idusercompany)->Where('id',$request->dosageroute)->get();
+        $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosageroute)->get();
         return DosageRouteResource::collection($doseRoute);
     }
 
@@ -87,7 +82,7 @@ class DoseRouteController extends Controller
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
-        if($doseRoute->ownercompany == $this->idusercompany) {
+        if($doseRoute->ownercompany == Auth::user()->company_id) {
             $doseRoute->name            = $request->name;
             $doseRoute->lastupdatedby   = Auth::user()->id;
             $doseRoute->ownercompany    = $request->ownercompany;

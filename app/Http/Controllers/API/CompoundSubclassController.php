@@ -9,37 +9,45 @@ use App\Models\CompoundSubclass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 
 class CompoundSubclassController extends Controller
 {
-    private  $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $compoundSubclass = CompoundSubclass::Where('ownercompany', $this->idusercompany)->get();
+        $compoundSubclass = CompoundSubclass::where('is_deleted', false)
+            ->where('ownercompany', Auth::user()->company_id)
+            ->get();
+
         if ($compoundSubclass->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
             return CompoundSubClassResource::collection($compoundSubclass);
         }
-    
     }
 
-    
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required',
+            'ownercompany'  => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422);
+        }
+
         $compoundSubclass = new CompoundSubclass();
         $compoundSubclass->name             = $request->name;
         $compoundSubclass->uid              = Hash::make($request->name);
@@ -49,9 +57,9 @@ class CompoundSubclassController extends Controller
         $compoundSubclass->save();
 
         return response()->json([
-            "success"   => true,
-            "compound"  => $compoundSubclass->id,
-            "msg"       => "Created successfully"
+            "success" => true,
+            "compound" => $compoundSubclass->id,
+            "msg" => "Created successfully"
         ], 201);
     }
 
@@ -60,26 +68,39 @@ class CompoundSubclassController extends Controller
      */
     public function show(Request $request)
     {
-        $compoundSubclass = CompoundSubclass::Where('ownercompany', $this->idusercompany)->Where('id',$request->compoundsubclass)->get();
+        $compoundSubclass = CompoundSubclass::where('is_deleted', false)
+            ->where('ownercompany', Auth::user()->company_id)
+            ->where('id', $request->compoundsubclass)
+            ->get();
+
         if ($compoundSubclass->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
             return CompoundSubClassResource::collection($compoundSubclass);
         }
-        
     }
 
-    
     /**
      * Update the specified resource in storage.
      */
     public function update(Request $request)
     {
-        $compoundSubclass = CompoundSubclass::findorfail($request->compoundsubclass);
-        if ($compoundSubclass->ownercompany == $this->idusercompany) {
+        $compoundSubclass = CompoundSubclass::findOrFail($request->compoundsubclass);
+
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required',
+            'ownercompany'  => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422);
+        }
+
+        if ($compoundSubclass->ownercompany == Auth::user()->company_id) {
             $compoundSubclass->name             = $request->name;
             $compoundSubclass->uid              = Hash::make($request->name);
             $compoundSubclass->lastupdatedby    = Auth::user()->id;
@@ -87,17 +108,16 @@ class CompoundSubclassController extends Controller
             $compoundSubclass->save();
 
             return response()->json([
-                "success"   => true,
-                "compound"  => $compoundSubclass->id,
-                "msg"       => "Update successfully"
+                "success" => true,
+                "compound" => $compoundSubclass->id,
+                "msg" => "Update successfully"
             ], 200);
-        }else{
+        } else {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
             ], 400);
         }
-        
     }
 
     /**
@@ -105,14 +125,14 @@ class CompoundSubclassController extends Controller
      */
     public function destroy(Request $request)
     {
-        $compoundSubclass = CompoundSubclass::findorfail($request->compoundsubclass);
+        $compoundSubclass = CompoundSubclass::findOrFail($request->compoundsubclass);
         $compoundSubclass->is_deleted = true;
         $compoundSubclass->save();
 
         return response()->json([
-            "success"   => true,
-            "compound"  => $compoundSubclass->id,
-            "msg"       => "Deleted successfully"
+            "success" => true,
+            "compound" => $compoundSubclass->id,
+            "msg" => "Deleted successfully"
         ], 200);
     }
 }

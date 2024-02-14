@@ -25,12 +25,13 @@ Schema::create('studies', function (Blueprint $table) {
         $table->integer('version')->default(0);
         $table->enum('state',["Design completed","Data entered","Requested","Verified","Verified required"
                         ,"Analysis in progress","Analysis Completed"]);
-        $table->string('datacollectionf');
+        $table->string('datacollectionf')->nullable();
         $table->boolean('locked')->default(false);
         $table->foreignId('lockedby')->nullable()
                 ->constrained('users')->cascadeOnUpdate()
                 ->cascadeOnDelete();
         $table->timestamp('lockedmoment')->nullable();
+        $table->boolean('manualsubjects')->default(true);
         $table->boolean('valid')->default(true);
         $table->foreignId('ownercompany')->nullable()
                 ->constrained('companies')->cascadeOnUpdate()

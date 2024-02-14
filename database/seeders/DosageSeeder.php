@@ -14,13 +14,23 @@ class DosageSeeder extends Seeder
     public function run(): void
     {
         DB::table('dosages')->insert([
-            'name' => 'compound',
-            'study_id' => 1,
-            'createdby' => 1,
-            'ownercompany' => 1,
-            'route_id' => 1,
-            'compound_id' => 1,
-            'level' => "text",
+            [
+                'name' => 'compound',
+                'study_id' => 1,
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'route_id' => 1,
+                'compound_id' => 1,
+                'level' => "text",
+            ],[
+                'name' => 'compound2',
+                'study_id' => 1,
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'route_id' => 1,
+                'compound_id' => 1,
+                'level' => "text",
+            ]
         ]);
     }
 }

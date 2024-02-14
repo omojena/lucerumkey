@@ -13,17 +13,13 @@ use Illuminate\Validation\Rule;
 
 class StudyController extends Controller
 {
-    private $idusercompany;
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
+    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $study = Study::Where('ownercompany', $this->idusercompany)->get();
+        $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($study->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -59,6 +55,7 @@ class StudyController extends Controller
         }
         $study = new Study();
         $study->type_id         = $request->typeid;
+        $study->design_id       = $request->designid;
         $study->uid             = $request->uid;
         $study->name            = $request->name;
         $study->channeltype     = $request->channeltype;
@@ -67,6 +64,8 @@ class StudyController extends Controller
         // $study->lockedby        = $request->lockedby;
         // $study->lockedmoment    = $request->lockedmoment;
         $study->datacollectionf    = $request->datacollectionf;
+        $study->manualsubjects     = $request->manualsubjects;
+        $study->valid              = $request->valid;
         $study->createdby       = Auth::user()->id;
         $study->lastupdatedby   = Auth::user()->id;
         $study->ownercompany    = $request->ownercompany;
@@ -84,7 +83,7 @@ class StudyController extends Controller
      */
     public function show(Study $study)
     {
-        $study = Study::Where('ownercompany', $this->idusercompany)->Where('id',$study->id)->get();
+        $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$study->id)->get();
         if ($study->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
@@ -122,22 +121,29 @@ class StudyController extends Controller
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
-        if ($study->ownercompany != $this->idusercompany) {
+        if ($study->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
             ], 400);
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
-            $study->type_id         = $request->typeid;
-            $study->uid             = $request->uid;
-            $study->name            = $request->name;
-            $study->channeltype     = $request->channeltype;
-            $study->datacollectionf    = $request->datacollectionf;
-            $study->state           = $request->state;
+            $study->type_id             = $request->typeid;
+            $study->design_id           = $request->designid;
+            $study->uid                 = $request->uid;
+            $study->name                = $request->name;
+            $study->channeltype         = $request->channeltype;
+            $study->datacollectionf     = $request->datacollectionf;
+            $study->state               = $request->state;
             $study->version++;
-            $study->ownercompany    = $request->ownercompany;
-            $study->lastupdatedby   = Auth::user()->id;
+            // $study->locked           = $request->locked;
+            // $study->lockedby         = $request->lockedby;
+            // $study->lockedmoment     = $request->lockedmoment;
+            $study->datacollectionf     = $request->datacollectionf;
+            $study->manualsubjects      = $request->manualsubjects;
+            $study->valid               = $request->valid;
+            $study->ownercompany        = $request->ownercompany;
+            $study->lastupdatedby       = Auth::user()->id;
             $study->save();
 
             return response()->json([

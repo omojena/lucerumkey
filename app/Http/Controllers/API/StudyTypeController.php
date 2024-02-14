@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateStudyTypeRequest;
 use App\Http\Resources\StudyTypeResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class StudyTypeController extends Controller
 {
@@ -15,7 +16,7 @@ class StudyTypeController extends Controller
      */
     public function index()
     {
-        $studyType = StudyType::all();
+        $studyType = StudyType::Where('is_deleted',false)->get();
         return StudyTypeResource::collection($studyType);
     }
 
@@ -24,6 +25,16 @@ class StudyTypeController extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required|string|max:255|min:3',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
         $studyType = new StudyType();
         $studyType->name            = $request->name;
         $studyType->createdby       = Auth::user()->id;
@@ -42,7 +53,7 @@ class StudyTypeController extends Controller
      */
     public function show(StudyType $studytype)
     {
-        $studyType = StudyType::Where('id',$studytype->id)->get();
+        $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)->get();
         return StudyTypeResource::collection($studyType);
     }
 
@@ -52,6 +63,16 @@ class StudyTypeController extends Controller
     public function update(Request $request)
     {
         $studyType = StudyType::findorfail($request->studytype);
+        $validator = Validator::make($request->all(), [
+            'name'          => 'required|string|max:255|min:3',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
         $studyType->name            = $request->name;
         $studyType->lastupdatedby   = Auth::user()->id;
         $studyType->save();
