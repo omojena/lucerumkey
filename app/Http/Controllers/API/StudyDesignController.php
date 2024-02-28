@@ -28,7 +28,7 @@ class StudyDesignController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3',
+            'name'          => 'required|string|max:255|min:3|unique:study_designs,name',
             'ownercompany'  => 'required',
         ]);
         
@@ -69,7 +69,7 @@ class StudyDesignController extends Controller
     {
         $design = StudyDesign::findorfail($request->studydesign);
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3',
+            'name'          => 'required|string|max:255|min:3|unique:study_designs,name'.$design->id,
             'ownercompany'  => 'required',
         ]);
         

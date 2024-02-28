@@ -12,12 +12,12 @@ return new class extends Migration
 public function up(): void 
 {
 Schema::create('studies', function (Blueprint $table) {
-        $table->id();
+        $table->id(); 
         $table->foreignId('type_id')->nullable()
                 ->constrained('study_types')->cascadeOnUpdate()
                 ->cascadeOnDelete();
-        $table->foreignId('design_id ')->nullable()
-                ->constrained('study_designs')->cascadeOnUpdate()
+        $table->foreignId('design_id')->nullable()
+                ->constrained('study_designs')->cascadeOnUpdate() 
                 ->cascadeOnDelete();
         $table->string('name')->unique();
         $table->string('uid')->nullable()->unique();

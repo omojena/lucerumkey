@@ -25,7 +25,7 @@ class StrainController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|min:3',
+            'name' => 'required|string|max:255|min:3|unique:strains,name',
         ]);
         
         if ($validator->fails()) {
@@ -63,7 +63,7 @@ class StrainController extends Controller
     {
         $strain = Strain::findorfail($request->strain);
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|min:3',
+            'name' => 'required|string|max:255|min:3|unique:strains,name'.$strain->id,
         ]);
         
         if ($validator->fails()) {

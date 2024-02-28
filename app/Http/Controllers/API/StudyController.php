@@ -38,12 +38,13 @@ class StudyController extends Controller
     { 
         $validator = Validator::make($request->all(), [
             'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
-            'uid'               => 'required|max:255,|string',
-            'name'              => 'required|min:4|max:255,|string',
+            'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
+            'uid'               => 'nullable|max:255,|string',
+            'name'              => 'required|min:4|max:255,|string|unique:studies,name',
             'channeltype'       => 'required',
-            'state'           => 'required|in:"Design completed","Data entered","Requested","Verified","Verified required"
+            'state'             => 'required|in:"Design completed","Data entered","Requested","Verified","Verified required"
                                                     ,"Analysis in progress","Analysis Completed"',
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'ownercompany'      => ['required','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
         ]);
     
@@ -64,8 +65,8 @@ class StudyController extends Controller
         // $study->lockedby        = $request->lockedby;
         // $study->lockedmoment    = $request->lockedmoment;
         $study->datacollectionf    = $request->datacollectionf;
-        $study->manualsubjects     = $request->manualsubjects;
-        $study->valid              = $request->valid;
+        $study->manualsubjects     = $request->has('manualsubjects') ? $request->manualsubjects :true;
+        $study->valid              = $request->has('valid') ? $request->valid : true;
         $study->createdby       = Auth::user()->id;
         $study->lastupdatedby   = Auth::user()->id;
         $study->ownercompany    = $request->ownercompany;
@@ -103,16 +104,18 @@ class StudyController extends Controller
         $study = Study::findorfail($request->study);
         $validator = Validator::make($request->all(), [
             'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
-            'uid'               => 'required|max:255,|string|unique:studies,uid,'.$study->id,
+            'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
+            'uid'               => 'nullable|max:255,|string|unique:studies,uid,'.$study->id,
             'name'              => 'required|max:255,|string|unique:studies,name,'.$study->id,
             'channeltype'       => 'required',
-            'state'           => 'required|in:"Design completed","Data entered","Requested","Verified"
+            'state'             => 'required|in:"Design completed","Data entered","Requested","Verified"
                                                     ,"Analysis in progress","Analysis Completed"',
             'locked'            => 'nullable|boolean',
             'lockedby'          => ['nullable','integer',Rule::exists('users', 'id')],
             'lockedmoment'      => 'nullable',
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'ownercompany'      => ['required','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
+            
         ]);
     
         if ($validator->fails()) {
@@ -140,8 +143,8 @@ class StudyController extends Controller
             // $study->lockedby         = $request->lockedby;
             // $study->lockedmoment     = $request->lockedmoment;
             $study->datacollectionf     = $request->datacollectionf;
-            $study->manualsubjects      = $request->manualsubjects;
-            $study->valid               = $request->valid;
+            $study->manualsubjects     = $request->has('manualsubjects') ? $request->manualsubjects :true;
+            $study->valid              = $request->has('valid') ? $request->valid : true;
             $study->ownercompany        = $request->ownercompany;
             $study->lastupdatedby       = Auth::user()->id;
             $study->save();
@@ -175,6 +178,7 @@ class StudyController extends Controller
         ], 200);
     }
 
+    
     public function unlockedStudy(){
         $study = Study::all();
         $time = Carbon::now();
@@ -210,5 +214,11 @@ class StudyController extends Controller
             "msg"   => "locked successfully"
         ], 200);
 
+    }
+
+    public function GetallStudyId(Request $request){
+        $study = Study::find($request->study);
+
+        return $study;
     }
 }

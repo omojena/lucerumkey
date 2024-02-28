@@ -27,7 +27,7 @@ class EffectonSleepController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'  => 'required'
+            'name'  => 'required|unique:effecton_sleeps,name'
         ]);
     
         if ($validator->fails()) {
@@ -67,7 +67,7 @@ class EffectonSleepController extends Controller
     {
         $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
         $validator = Validator::make($request->all(), [
-            'name'  => 'required'
+            'name'  => 'required|unique:effecton_sleeps,name'.$effectonSleep->id,
         ]);
     
         if ($validator->fails()) {

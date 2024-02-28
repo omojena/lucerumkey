@@ -8,8 +8,12 @@ use App\Http\Requests\StoreSubjectRequest;
 use App\Http\Requests\UpdateSubjectRequest;
 use App\Http\Resources\StudyIDSubjectResource;
 use App\Http\Resources\SubjectResources;
+use App\Models\Dosage;
 use App\Models\EEG;
+use App\Models\ExperimentalCondition;
+use App\Models\Group;
 use App\Models\Study;
+use App\Models\TimePoint;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -77,7 +81,7 @@ class SubjectController extends Controller
         $subject->acclimationlength   = $request->acclimationlength;
         $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
         $subject->clinicalstatus        = $request->clinicalstatus;
-        $subject->active                = $request->active;
+        $subject->active                = $request->has('active') ? $request->active : true;
         $subject->createdby             = Auth::user()->id;
         $subject->lastupdatedby         = Auth::user()->id;
         $subject->ownercompany          = $request->ownercompany;
@@ -156,7 +160,7 @@ class SubjectController extends Controller
             $subject->acclimationlength   = $request->acclimationlength;
             $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
             $subject->clinicalstatus        = $request->clinicalstatus;
-            $subject->active                = $request->active;
+            $subject->active                = $request->has('active') ? $request->active : true;
             $subject->lastupdatedby         = Auth::user()->id;
             $subject->ownercompany          = $request->ownercompany;
             $subject->save();
@@ -229,9 +233,54 @@ class SubjectController extends Controller
         }   
     }
 
+    
     /**
      * Obtener el Subject por id de studio siempre que sea falso el manual subject 
      */
+    public function GetallStudyId(Request $request){
+        $study = Study::Where('is_deleted',false)->find($request->study);
+        if (!$study) {
+            return response()->json(['mensaje' => 'Not Found']);
+        }
+        
+        if ($study->manualsubjects) {
+            return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
+        }
+        
+        $subjects = Subject::where('is_deleted', false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id', $study->id)
+                    ->get();
+        $dosages = Dosage::where('is_deleted', false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id', $study->id)
+                    ->get();
+        $groups = Group::where('is_deleted', false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id', $study->id)
+                    ->get();
+        $experimentals = ExperimentalCondition::where('is_deleted', false)
+                        ->where('study_id', $study->id)
+                        ->get();
+        $timepoints = TimePoint::where('is_deleted', false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id', $study->id)
+                    ->get();
+
+        /*if ($subjects->isEmpty()) {
+            return response()->json(['mensaje' => 'This user does not have an associated company.']);
+        }*/
+
+        return response()->json([
+            "subject"                   => $subjects,
+            "dosages"                   => $dosages,
+            "timepoint"                 => $timepoints,
+            "group"                     => $groups,
+            "experimental condition"    => $experimentals
+        ]);
+        
+    }
+
     public function SubjectByStudyId(Request $request){
         $study = Study::Where('is_deleted', false)->find($request->studyid);
 

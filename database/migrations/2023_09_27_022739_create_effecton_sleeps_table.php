@@ -15,7 +15,7 @@ return new class extends Migration
     {
         Schema::create('effecton_sleeps', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->string('name')->unique();
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();

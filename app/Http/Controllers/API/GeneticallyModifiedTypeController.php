@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\GeneticallyModifiedType;
-use App\Http\Requests\StoreGeneticallyModifiedTypeRequest;
-use App\Http\Requests\UpdateGeneticallyModifiedTypeRequest;
 use App\Http\Resources\GeneticallyResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +25,7 @@ class GeneticallyModifiedTypeController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string'
+            'name' => 'required|string|unique:genetically_modified_types,name'
         ]);
     
         if ($validator->fails()) {
@@ -67,7 +65,7 @@ class GeneticallyModifiedTypeController extends Controller
     {
         $genetically = GeneticallyModifiedType::findorfail($request->genetically);
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string',
+            'name' => 'required|string|unique:genetically_modified_types,name'.$genetically->id
         ]);
     
         if ($validator->fails()) {

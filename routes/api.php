@@ -79,6 +79,7 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
 
     /**Study Type */
     Route::resource('studytype',StudyTypeController::class);
+    Route::put('studytype_delete/{studytype}',[StudyTypeController::class,'destroy']);
 
     /**Compound Class */
     Route::resource('compoundclass',CompoundClassController::class);
@@ -103,7 +104,7 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     /**EEG */
     Route::resource('eeg',EEGController::class);
     Route::put('eeg_delete/{eeg}',[EEGController::class,'destroy']);
-    Route::post('uploadfileegg',[EEGController::class,'destroy']);
+    //Route::post('uploadfileegg',[EEGController::class,'destroy']);
 
     /**Effecton Sleep */
     Route::resource('effectionsleep',EffectonSleepController::class);
@@ -120,6 +121,8 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     /**Group */
     Route::resource('group',GroupController::class);
     Route::put('group_delete/{group}',[GroupController::class,'destroy']);
+    Route::get('is_deleted',[GroupController::class,'index_is_deleted']);
+    
 
     /**Result files */
     Route::resource('resultfiles',ResultFilesController::class);
@@ -186,17 +189,23 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     Route::get('resultfiles_bystudy/{studyid}',[ResultFilesController::class,'getBy_StudyId']);
 
     /**File Test */
-    Route::post('upload_files_eeg',[FileTestController::class,'upLoad_file']);
+    Route::post('upload_files_eeg',[FileTestController::class,'upLoad_file_eegId']);
 
     // ----------------------------------------------------------------//
     //Rutas cambio 3DB
     /**rutas */
-    Route::get('subject_by_studyID/{studyid}',[SubjectController::class,'SubjectByStudyId']);
     Route::get('timepoint_by_studyID/{studyid}',[TimePointController::class,'TimepointByStudyId']);
     Route::get('experimental_by_studyID/{studyid}',[ExperimentalConditionController::class,'ExperimentalByStudyId']);
     Route::get('group_by_studyID/{studyid}',[GroupController::class,'GroupByStudyId']);
     Route::get('dosage_by_studyID/{studyid}',[DosageController::class,'DosageByStudyId']);
 
+    /**
+     * Se requiere un endpoint tal que a partir del id de un estudio se puedan obtener los 
+     * timepoints, groups, experimental conditions, dosages y subjects(si el estudio tiene el campo manualSubjects en falso)
+     *  que lo conforman(que tienen ese id que se envia como study id).
+     */
+
+    Route::get('getall/{study}',[SubjectController::class,'GetallStudyId']);
     /**
      * Se requiere un endpoint tal que a partir de una lista de id de Compound, obtener todos los estudios relacionados.
      */

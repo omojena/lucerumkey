@@ -35,7 +35,7 @@ return new class extends Migration
                 $table->string('indication')->nullable();
                 $table->string('description')->nullable();
                 $table->string('bioactivity')->nullable();
-                $table->boolean('abusepotential')->default(false);
+                $table->boolean('abusepotential')->default(false); 
 
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()

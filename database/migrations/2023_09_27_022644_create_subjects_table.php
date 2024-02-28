@@ -29,7 +29,7 @@ return new class extends Migration
                 $table->foreignId('group_id')
                         ->constrained('groups')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->enum('sex',["M","F","O"]);
+                $table->enum('sex',["M","F","O"]); 
                 $table->integer('age')->nullable();
                 $table->enum('ageunit',["Y","M","W","D"])->default("Y");
                 $table->dateTime('dob')->nullable();

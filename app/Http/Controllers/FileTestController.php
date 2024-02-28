@@ -12,7 +12,7 @@ class FileTestController extends Controller
     /**
      * UpLoad files Dicoms
      */
-    public function upLoad_file(Request $request)
+    public function upLoad_file_eegId(Request $request)
     {
         
         $existingFile = FileTest::where('eeg_id', $request->eegid)->first();

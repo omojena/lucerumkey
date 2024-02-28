@@ -71,7 +71,7 @@ class DoseRouteController extends Controller
     {
         $doseRoute = DoseRoute::find($request->dosageroute);
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|max:255,|string|unique:dose_routes,name',
+            'name'          => 'required|max:255,|string|unique:dose_routes,name'.$doseRoute->id,
             'lastupdatedby' => ['required','integer',Rule::exists('users', 'id')],
             'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
         ]);

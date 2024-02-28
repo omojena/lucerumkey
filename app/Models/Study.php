@@ -37,7 +37,7 @@ class Study extends Model
 
      /**Relations */
     public function Subject() {
-        return $this->hasMany(Subject::class,'id');
+        return $this->belongsTo(Subject::class,'study_id');
     }
 
     public function StudyType() {
@@ -58,6 +58,10 @@ class Study extends Model
 
     public function StudySubjectFile() {
         return $this->belongsTo(StudySubjectFile::class,'study_id');
+    }
+
+    public function StudyDesign() {
+        $this->belongsTo(StudyDesign::class,'design_id');
     }
 
     

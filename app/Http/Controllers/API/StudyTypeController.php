@@ -26,7 +26,7 @@ class StudyTypeController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3',
+            'name'          => 'required|string|max:255|min:3|unique:study_types,name',
         ]);
         
         if ($validator->fails()) {
@@ -64,7 +64,7 @@ class StudyTypeController extends Controller
     {
         $studyType = StudyType::findorfail($request->studytype);
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3',
+            'name'          => 'required|string|max:255|min:3|unique:study_types,name'.$studyType->id,
         ]);
         
         if ($validator->fails()) {

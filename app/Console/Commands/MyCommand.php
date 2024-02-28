@@ -24,7 +24,7 @@ class MyCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Este comando ejecutara una peticion get a una ruta dentro de 10minutos';
+    protected $description = 'Este comando ejecutara una peticion get dentro de 10minutos habilitando todos los studios bloqueados ';
 
     /**
      * Execute the console command.

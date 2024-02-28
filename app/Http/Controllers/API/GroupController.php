@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use PhpParser\Node\Stmt\While_;
 
 class GroupController extends Controller
 {
@@ -32,6 +33,15 @@ class GroupController extends Controller
         
     }
 
+    public function index_is_deleted()
+    {
+        $group = Group::Where('is_deleted',true)->get();
+        if($group->empty()){
+            return response()->json(["message" => "No hay registro está vacío"]);
+        }
+            return GroupResource::collection($group);
+    }
+
     
     /**
      * Store a newly created resource in storage.
@@ -39,9 +49,8 @@ class GroupController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'              => 'required|min:3|max:255,|string|unique:groups,name,',
+            'name'                => 'required|min:3|max:255,|string',
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'index'             => ['required','integer'],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             
         ]);
@@ -51,11 +60,13 @@ class GroupController extends Controller
                 'error' => 'Error de validación',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
-        }else{    
+        }else{
+            
             $group = new Group();
             $group->name            = $request->name;
-            $group->index           = $request->index;
             $group->study_id        = $request->studyid;
+            $last_index             = Group::where('study_id',$request->studyid)->latest('index')->pluck('index')->first();    
+            $group->index           = $last_index + 1;
             $group->ownercompany    = $request->ownercompany;
             $group->createdby       = Auth::user()->id;
             $group->lastupdatedby   = Auth::user()->id;
@@ -115,25 +126,34 @@ class GroupController extends Controller
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $group->name        = $request->name;
-            $group->index       = $request->index;            
-            $group->study_id    = $request->studyid;
-            $study->version++;            
+            $group->study_id    = $request->studyid;  
+            $study->version++; 
             $group->ownercompany  = $request->ownercompany;
             $group->lastupdatedby = Auth::user()->id;
+            $ultimoIndexGuardado = Group::where('study_id', $request->studyid)->latest('index')->pluck('index')->first();
+            if($request->index > $ultimoIndexGuardado){
+                $group->index = $ultimoIndexGuardado + 1; //ultimo index guardado, es el ultimo elemento de la lista de index 
+            }
+            $old_index = Group::where('study_id',$request->studyid)->where('index',$group->index)->pluck('index')->first();
+            /**reubicando index pocision */
+            $this->reubicar_index_modified($request->studyid, $request->index, $old_index);
+            $group->index       = $request->index; 
             $group->save();
             $study->save();
+            
 
-        return response()->json([
-            "success" => true,
-            "group" => $group->id,
-            "msg"  => "Update successfully"
-        ], 200);
-        }else{
             return response()->json([
-                "success" => false,
-                "msg" => "This study not locked by this user."
-            ], 400);
-        }
+                "success"   => true,
+                "group"     => $group->id,
+                "old_index"     => $old_index,
+                "msg"  => "Update successfully"
+            ], 200);
+            }else{
+                return response()->json([
+                    "success" => false,
+                    "msg" => "This study not locked by this user."
+                ], 400);
+            }
     }
 
     /**
@@ -143,8 +163,13 @@ class GroupController extends Controller
     {
         $group = Group::findorfail($request->group);
         $group->is_deleted = true;
+        $studyid = $group->study_id;
+        $indiceEliminado = $group->index;
         $group->save(); 
-        
+
+        /**reubicando index pocision */
+        $this->reubicar_index_deleted($studyid,$indiceEliminado);
+
         /**Delete all experimentals by group */
         $experimentals = ExperimentalCondition::where('group_id',$request->group)->get();
         foreach($experimentals as $experimental){
@@ -166,6 +191,31 @@ class GroupController extends Controller
         ], 200);
     }
 
+
+    /**
+     * Reeubicar index
+     */
+    public function reubicar_index_deleted( $study, $index){
+        Group::where('study_id',$study)
+                ->where('index', '>', $index)
+                ->decrement('index');
+    }
+
+    public function reubicar_index_modified( $study, $index, $old_index){
+        $query = Group::where('study_id', $study);
+
+        if ($old_index < $index) {
+            $query->whereBetween('index', [$old_index + 1, $index])
+                ->decrement('index');
+        } else {
+            $query->whereBetween('index', [$index, $old_index - 1])
+                ->increment('index');
+        } 
+    }
+
+    /**
+     * Create a new
+     */
     public function getBy_StudyId(Request $request){
         $group = Group::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
@@ -217,7 +267,6 @@ class GroupController extends Controller
         if ($groups->isEmpty()) {
             return response()->json(['mensaje' => 'Not Found']);
         }
-
-        return GroupResource::collection($groups);
+            return GroupResource::collection($groups);
     }
 }

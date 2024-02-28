@@ -37,7 +37,7 @@ class TargetController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3',
+            'name'          => 'required|string|max:255|min:3|unique:targets,name',
             'accession'     => 'required',
             'targetclassid' => 'required',
             'swissprotid'   => 'required',
@@ -98,10 +98,10 @@ class TargetController extends Controller
     {
         $target = Target::findorfail($request->target);
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3',
+            'name'          => 'required|string|max:255|min:3|unique:targets,name'.$target->id,
             'accession'     => 'required',
             'targetclassid' => 'required',
-            'swissprotid'   => 'required',
+            'swissprotid'   => 'required|unique:targets,swissprotid'.$target->id,
             'organism'      => 'required',
             'gene'          => 'required',
             'ownercompany'  => 'required|integer',

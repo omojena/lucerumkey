@@ -79,7 +79,7 @@ class CompoundController extends Controller
             $compound->indication           = $request->indication;
             $compound->description          = $request->description;
             $compound->bioactivity          = $request->bioactivity;
-            $compound->abusepotential       = $request->abusepotential;
+            $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
             $compound->createdby            = Auth::user()->id;
             $compound->lastupdatedby        = Auth::user()->id;
             $compound->ownercompany         = $request->ownercompany;
@@ -154,7 +154,7 @@ class CompoundController extends Controller
             $compound->indication           = $request->indication;
             $compound->description          = $request->description;
             $compound->bioactivity          = $request->bioactivity;
-            $compound->abusepotential       = $request->abusepotential;
+            $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
             $compound->lastupdatedby        = Auth::user()->id;
             $compound->ownercompany         = $request->ownercompany;
             $compound->save();

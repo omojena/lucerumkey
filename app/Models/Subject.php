@@ -38,7 +38,7 @@ class Subject extends Model
 
     /**Relations */
     public function Study() {
-        return $this->belongsTo(Study::class,'study_id');
+        return $this->hasMany(Study::class,'study_id');
     }
 
     public function Specie() { 
