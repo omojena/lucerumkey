@@ -61,8 +61,10 @@ class SubjectAnalysisController extends Controller
         $subject->invalid           = $request->invalid;
         $subject->filepath          = $request->filepath; 
         $subject->createdby         = Auth::user()->id;
-        $subject->ownercompany      = $request->ownercompany;
+        $subject->ownercompany      = Auth::user()->id;
+        $subject->lastupdatedby     = Auth::user()->id;
         $subject->save();
+        
         return response()->json([
             "success" => true,
             "SubjectAnalysis" => $subject->id,
@@ -124,7 +126,7 @@ class SubjectAnalysisController extends Controller
             $subject->invalid           = $request->invalid;
             $subject->filepath          = $request->filepath;
             $subject->lastupdatedby     = Auth::user()->id;
-            $subject->ownercompany      = $request->ownercompany;
+            $subject->ownercompany      = Auth::user()->id;
             $subject->save();
 
             return response()->json([

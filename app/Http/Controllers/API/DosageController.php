@@ -61,7 +61,7 @@ class DosageController extends Controller
             $dosage->level          = $request->level;
             $dosage->levelunit      = $request->levelunit;
             $dosage->createdby      = Auth::user()->id;
-            $dosage->ownercompany   = $request->ownercompany;
+            $dosage->ownercompany   = Auth::user()->id;
             $dosage->lastupdatedby  = Auth::user()->id;
             $dosage->save();
 
@@ -129,7 +129,7 @@ class DosageController extends Controller
             $dosage->level          = $request->level;
             $dosage->levelunit      = $request->levelunit;
             $dosage->lastupdatedby  = Auth::user()->id;
-            $dosage->ownercompany   = $request->ownercompany;
+            $dosage->ownercompany   = Auth::user()->id;
             $study->save();
             $dosage->save();
 

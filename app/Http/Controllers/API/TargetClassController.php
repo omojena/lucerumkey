@@ -48,7 +48,7 @@ class TargetClassController extends Controller
         $targetClass->name            = $request->name;
         $targetClass->createdby       = Auth::user()->id;
         $targetClass->lastupdatedby   = Auth::user()->id;
-        $targetClass->ownercompany    = $request->ownercompany;
+        $targetClass->ownercompany    = Auth::user()->id;
         $targetClass->save();
 
         return response()->json([
@@ -94,7 +94,7 @@ class TargetClassController extends Controller
         if($targetClass->ownercompany == Auth::user()->company_id){
             $targetClass->name              = $request->name;
             $targetClass->lastupdatedby     = Auth::user()->id;
-            $targetClass->ownercompany      = $request->ownercompany;
+            $targetClass->ownercompany      = Auth::user()->id;
             $targetClass->save();
 
             return response()->json([

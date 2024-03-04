@@ -69,7 +69,7 @@ class StudyController extends Controller
         $study->valid              = $request->has('valid') ? $request->valid : true;
         $study->createdby       = Auth::user()->id;
         $study->lastupdatedby   = Auth::user()->id;
-        $study->ownercompany    = $request->ownercompany;
+        $study->ownercompany    = Auth::user()->id;
         $study->save();
 
         return response()->json([
@@ -145,7 +145,7 @@ class StudyController extends Controller
             $study->datacollectionf     = $request->datacollectionf;
             $study->manualsubjects     = $request->has('manualsubjects') ? $request->manualsubjects :true;
             $study->valid              = $request->has('valid') ? $request->valid : true;
-            $study->ownercompany        = $request->ownercompany;
+            $study->ownercompany        = Auth::user()->id;
             $study->lastupdatedby       = Auth::user()->id;
             $study->save();
 

@@ -162,7 +162,7 @@ class SubjectController extends Controller
             $subject->clinicalstatus        = $request->clinicalstatus;
             $subject->active                = $request->has('active') ? $request->active : true;
             $subject->lastupdatedby         = Auth::user()->id;
-            $subject->ownercompany          = $request->ownercompany;
+            $subject->ownercompany          = Auth::user()->id;
             $subject->save();
             $study->save();
 
@@ -242,11 +242,7 @@ class SubjectController extends Controller
         if (!$study) {
             return response()->json(['mensaje' => 'Not Found']);
         }
-        
-        if ($study->manualsubjects) {
-            return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
-        }
-        
+                
         $subjects = Subject::where('is_deleted', false)
                     ->where('ownercompany', Auth::user()->company_id)
                     ->where('study_id', $study->id)

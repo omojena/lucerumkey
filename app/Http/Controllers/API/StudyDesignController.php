@@ -42,7 +42,7 @@ class StudyDesignController extends Controller
         $design = new StudyDesign();
         $design->name             = $request->name;
         $design->createdby        = Auth::user()->id;
-        $design->ownercompany     = $request->ownercompany;
+        $design->ownercompany     = Auth::user()->id;
         $design->lastupdatedby    = Auth::user()->id;
         $design->save();
 
@@ -80,8 +80,7 @@ class StudyDesignController extends Controller
             ], 422); // Código de estado 422: Entidad no procesable
         }
         $design->name             = $request->name;
-        $design->createdby        = Auth::user()->id;
-        $design->ownercompany     = $request->ownercompany;
+        $design->ownercompany     = Auth::user()->id;
         $design->lastupdatedby    = Auth::user()->id;
         $design->save();
 

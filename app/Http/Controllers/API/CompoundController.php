@@ -82,7 +82,7 @@ class CompoundController extends Controller
             $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
             $compound->createdby            = Auth::user()->id;
             $compound->lastupdatedby        = Auth::user()->id;
-            $compound->ownercompany         = $request->ownercompany;
+            $compound->ownercompany         = Auth::user()->id;
             $compound->save();
 
             return response()->json([
@@ -156,7 +156,7 @@ class CompoundController extends Controller
             $compound->bioactivity          = $request->bioactivity;
             $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
             $compound->lastupdatedby        = Auth::user()->id;
-            $compound->ownercompany         = $request->ownercompany;
+            $compound->ownercompany         = Auth::user()->id;
             $compound->save();
 
             return response()->json([

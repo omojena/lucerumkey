@@ -67,7 +67,7 @@ class GroupController extends Controller
             $group->study_id        = $request->studyid;
             $last_index             = Group::where('study_id',$request->studyid)->latest('index')->pluck('index')->first();    
             $group->index           = $last_index + 1;
-            $group->ownercompany    = $request->ownercompany;
+            $group->ownercompany    = Auth::user()->id;
             $group->createdby       = Auth::user()->id;
             $group->lastupdatedby   = Auth::user()->id;
             $group->save();
@@ -128,7 +128,7 @@ class GroupController extends Controller
             $group->name        = $request->name;
             $group->study_id    = $request->studyid;  
             $study->version++; 
-            $group->ownercompany  = $request->ownercompany;
+            $group->ownercompany  = Auth::user()->id;
             $group->lastupdatedby = Auth::user()->id;
             $ultimoIndexGuardado = Group::where('study_id', $request->studyid)->latest('index')->pluck('index')->first();
             if($request->index > $ultimoIndexGuardado){

@@ -47,7 +47,7 @@ class AnalysisController extends Controller
         $analysis->request_id       = $request->requestid;
         $analysis->state            = $request->state;
         $analysis->createdby        = Auth::user()->id;
-        $analysis->ownercompany     = $request->ownercompany;
+        $analysis->ownercompany     = Auth::user()->id;
         $analysis->lastupdatedby    = Auth::user()->id;
         $analysis->save();
 
@@ -89,7 +89,7 @@ class AnalysisController extends Controller
         $analysis->request_id       = $request->requestid;
         $analysis->state            = $request->state;
         $analysis->createdby        = Auth::user()->id;
-        $analysis->ownercompany     = $request->ownercompany;
+        $analysis->ownercompany     = Auth::user()->id;
         $analysis->lastupdatedby    = Auth::user()->id;
         $analysis->save();
 

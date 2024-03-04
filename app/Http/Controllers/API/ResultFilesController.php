@@ -57,7 +57,7 @@ class ResultFilesController extends Controller
         $resultFiles->filePath          = $request->filePath;
         $resultFiles->createdby         = Auth::user()->id;
         $resultFiles->lastupdatedby     = Auth::user()->id;
-        $resultFiles->ownercompany      = $request->ownercompany;
+        $resultFiles->ownercompany      = Auth::user()->id;;
         $resultFiles->save();
 
         return response()->json([
@@ -117,7 +117,7 @@ class ResultFilesController extends Controller
             $resultFiles->analysis_id   = $request->analysisid;
             $resultFiles->filePath      = $request->filePath;
             $resultFiles->lastupdatedby = Auth::user()->id;
-            $resultFiles->ownercompany  = $request->ownercompany;
+            $resultFiles->ownercompany  = Auth::user()->id;
             $resultFiles->save();
 
             return response()->json([

@@ -61,7 +61,7 @@ class TargetController extends Controller
         $target->organism        = $request->organism;
         $target->gene            = $request->gene;
         $target->createdby       = Auth::user()->id;
-        $target->ownercompany    = $request->ownercompany;
+        $target->ownercompany    = Auth::user()->id;
         $target->lastupdatedby   = Auth::user()->id;
         $target->save();
 
@@ -122,7 +122,7 @@ class TargetController extends Controller
             $target->organism           = $request->organism;
             $target->gene               = $request->gene;
             $target->lastupdatedby      = Auth::user()->id;
-            $target->ownercompany       = $request->ownercompany;        
+            $target->ownercompany       = Auth::user()->id;        
             $target->save();
     
             return response()->json([

@@ -12,20 +12,13 @@ use Illuminate\Support\Facades\Validator;
 
 class AnalysisRequestController extends Controller
 {
-    private $idusercompany;
-
-    public function __construct()
-    {
-        $this->idusercompany = Auth::user()->company_id;
-    }
-
     /**
      * Display a listing of the resource.
      */
     public function index()
     { 
         $analysis = AnalysisRequest::where('is_deleted', false)
-            ->where('ownercompany', $this->idusercompany)
+            ->where('ownercompany', Auth::user()->id)
             ->get();
 
         if ($analysis->isEmpty()) {
@@ -64,7 +57,7 @@ class AnalysisRequestController extends Controller
         $analysis->invalid              = $request->invalid;
         $analysis->notes                = $request->notes;
         $analysis->createdby            = Auth::user()->id;
-        $analysis->ownercompany         = $request->ownercompany;
+        $analysis->ownercompany         = Auth::user()->id;
         $analysis->lastupdatedby        = Auth::user()->id;
         $analysis->save();
 
@@ -81,7 +74,7 @@ class AnalysisRequestController extends Controller
     public function show(Request $request)
     {
         $analysis = AnalysisRequest::where('is_deleted', false)
-            ->where('ownercompany', $this->idusercompany)
+            ->where('ownercompany', Auth::user()->company_id)
             ->where('id', $request->analysisrequest)
             ->get();
 
@@ -117,7 +110,7 @@ class AnalysisRequestController extends Controller
             ], 422);
         }
 
-        if ($analysis->ownercompany != $this->idusercompany) {
+        if ($analysis->ownercompany != Auth::user()->id) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
@@ -128,7 +121,7 @@ class AnalysisRequestController extends Controller
             $analysis->countryoforigin  = $request->countryoforigin;
             $analysis->invalid          = $request->invalid;
             $analysis->notes            = $request->notes;
-            $analysis->ownercompany     = $request->ownercompany;
+            $analysis->ownercompany     = Auth::user()->id;
             $analysis->lastupdatedby    = Auth::user()->id;
             $analysis->save();
 
@@ -163,7 +156,7 @@ class AnalysisRequestController extends Controller
 
     public function getBy_StudyId(Request $request){
         $analysis = AnalysisRequest::Where('is_deleted',false)
-                    ->Where('ownercompany', $this->idusercompany)
+                    ->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
                     ->get();
         if ($analysis->isEmpty()) {
@@ -178,7 +171,7 @@ class AnalysisRequestController extends Controller
 
     public function getAll_StudyId(){
         $analysis = AnalysisRequest::Where('is_deleted',false)
-                    ->Where('ownercompany', $this->idusercompany)
+                    ->Where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')
                     ->get();
         if ($analysis->isEmpty()) {

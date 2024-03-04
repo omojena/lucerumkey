@@ -41,7 +41,7 @@ class DoseRouteController extends Controller
         $doseRoute = new DoseRoute();
         $doseRoute->name            = $request->name;
         $doseRoute->createdby       = Auth::user()->id;
-        $doseRoute->ownercompany    = $request->ownercompany;
+        $doseRoute->ownercompany    = Auth::user()->id;
         $doseRoute->lastupdatedby   = Auth::user()->id;
         $doseRoute->save();
 

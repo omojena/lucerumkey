@@ -52,7 +52,7 @@ class CompoundClassController extends Controller
         $compound->uid              = Hash::make($request->name);
         $compound->createdby        = Auth::user()->id;
         $compound->lastupdatedby    = Auth::user()->id;
-        $compound->ownercompany     = $request->ownercompany;
+        $compound->ownercompany     = Auth::user()->id;
         $compound->save();
 
         return response()->json([
@@ -103,7 +103,7 @@ class CompoundClassController extends Controller
             $compound->name             = $request->name;
             $compound->uid              = Hash::make($request->name);
             $compound->lastupdatedby    = Auth::user()->id;
-            $compound->ownercompany     = $request->ownercompany;
+            $compound->ownercompany     = Auth::user()->id;
             $compound->save();
 
             return response()->json([

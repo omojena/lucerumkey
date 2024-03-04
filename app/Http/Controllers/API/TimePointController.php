@@ -60,7 +60,7 @@ class TimePointController extends Controller
             $timePoint->name            = $request->name;
             $timePoint->index           = $request->index;
             $timePoint->study_id        = $request->studyid;
-            $timePoint->ownercompany    = $request->ownercompany;
+            $timePoint->ownercompany    = Auth::user()->id;
             $timePoint->createdby       = Auth::user()->id;
             $timePoint->lastupdatedby   = Auth::user()->id;
             $timePoint->save();
@@ -123,7 +123,7 @@ class TimePointController extends Controller
             $timePoint->index           = $request->index;
             $timePoint->study_id        = $request->studyid;
             $study->version++;
-            $timePoint->ownercompany    = $request->ownercompany;
+            $timePoint->ownercompany    = Auth::user()->id;
             $timePoint->lastupdatedby   = Auth::user()->id;
             $timePoint->save();
             $study->save();

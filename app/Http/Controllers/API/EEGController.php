@@ -64,7 +64,7 @@ class EEGController extends Controller
         $eeg->filepath          = $request->filepath;
         $eeg->createdby         = Auth::user()->id;
         $eeg->lastupdatedby     = Auth::user()->id;
-        $eeg->ownercompany      = $request->ownercompany;
+        $eeg->ownercompany      = Auth::user()->id;
         $eeg->save();
 
         return response()->json([
@@ -132,7 +132,7 @@ class EEGController extends Controller
             $eeg->lastanalysiserror         = $request->lastanalysiserror;
             $eeg->filepath                  = $request->filepath;
             $eeg->lastupdatedby             = Auth::user()->id;
-            $eeg->ownercompany              = $request->ownercompany;
+            $eeg->ownercompany              = Auth::user()->id;
             $study->save();
             $eeg->save();
 
