@@ -78,14 +78,15 @@ class DosageController extends Controller
      */
     public function show(Request $request)
     {
-        $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosage)->with('DoseRoute')->get();
-        if ($dosage->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+        $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosage)->with('DoseRoute')->first();
+        if (!$dosage) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
         } else {
             // El registro no está vacío, devolver los recursos
-            return DosageResources::collection($dosage);
+            return DosageResources::collection(collect([$dosage]));
         }
     }
 

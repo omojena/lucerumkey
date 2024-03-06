@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
 use Spatie\Permission\Exceptions\UnauthorizedException;
@@ -35,10 +36,14 @@ class Handler extends ExceptionHandler
     }
 
     public function render($request, Throwable $exception){
-
+         
         //Exceptions para rutas que no existen 
         if ($exception instanceof NotFoundHttpException) {
-            return response()->json(['error' => 'Esta ruta no existe'], Response::HTTP_NOT_FOUND);
+            return response()->json(['error' => 'This rute not found'], Response::HTTP_NOT_FOUND);
+        }
+
+        if ($exception instanceof ModelNotFoundException) {
+            return response()->json(['error' => 'This model not found'], Response::HTTP_NOT_FOUND);
         }
 
         // Manejo del error de token JWT expirado

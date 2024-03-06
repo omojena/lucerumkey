@@ -64,9 +64,17 @@ class ExperimentalConditionController extends Controller
     {
         $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
             ->where('id', $experimental->id)
-            ->get();
+            ->first();
+            if (!$experimentalConditions) {
+                return response()->json([
+                    "success" => false,
+                    'message' => "This model not found "
+                ], 404);
+            } else {
+                // El registro no está vacío, devolver los recursos
+                return ExperimentalConditionResource::collection(collect([$experimentalConditions]));
+            }
 
-        return ExperimentalConditionResource::collection($experimentalConditions);
     }
 
     /**

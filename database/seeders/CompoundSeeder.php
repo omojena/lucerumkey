@@ -23,7 +23,8 @@ class CompoundSeeder extends Seeder
                 'compoundclass_id' => 1,
                 'compoundsubclass_id' => 1,
                 'target_id' => 1,
-                'targetselectivity' => 'text'
+                'targetselectivity' => 'text',
+                'abusepotential' => false
             ],[
                 'name' => 'compound2',
                 'uid' => 'compounduid2',
@@ -33,7 +34,9 @@ class CompoundSeeder extends Seeder
                 'compoundclass_id' => 1,
                 'compoundsubclass_id' => 1,
                 'target_id' => 1,
-                'targetselectivity' => 'text'
+                'targetselectivity' => 'text',
+                'abusepotential' => false,
+
             ]
         ]);
     }

@@ -15,9 +15,9 @@ class AnalysisequestResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"    => $this->id,
-            "studyid" => $this->study_id,
-            "studyversion" => $this->studyversion,
+            "id"            => $this->id,
+            "studyid"       => $this->study_id,
+            "studyversion"  => $this->studyversion,
             "configuration" => $this->configuration,
             "invalid"       => $this->invalid,
             "notes"         => $this->notes,

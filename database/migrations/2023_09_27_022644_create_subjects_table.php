@@ -13,8 +13,7 @@ return new class extends Migration
         {
         Schema::create('subjects', function (Blueprint $table) {
                 $table->id();
-                $table->string('uid');
-                
+                $table->string('uid')->unique();                
                 $table->foreignId('study_id')
                         ->constrained('studies')->cascadeOnUpdate()
                         ->cascadeOnDelete();

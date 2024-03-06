@@ -63,14 +63,16 @@ class TargetClassController extends Controller
      */
     public function show(TargetClass $targetclass)
     {
-        $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$targetclass->id)->get();
-        if ($targetClass->isEmpty()) {
+        $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$targetclass->id)->first();
+        if (!$targetClass) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
         } else {
             // El registro no está vacío, devolver los recursos
-            return TargetClassResource::collection($targetClass);
+            return TargetClassResource::collection(collect([$targetClass]));
         }
     }
 

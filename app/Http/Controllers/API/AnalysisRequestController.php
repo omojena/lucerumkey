@@ -71,18 +71,20 @@ class AnalysisRequestController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Request $request)
+    public function show(AnalysisRequest $analysisrequest)
     {
         $analysis = AnalysisRequest::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $request->analysisrequest)
-            ->get();
+            ->where('id', $analysisrequest->id)
+            ->first();
 
-        if ($analysis->isEmpty()) {
-            $mensaje = 'This user does not have an associated company';
-            return response()->json(['mensaje' => $mensaje]);
+        if (!$analysis) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found"
+            ], 404);
         } else {
-            return AnalysisequestResource::collection($analysis);
+            return AnalysisequestResource::collection(collect([$analysis]));
         }
     }
 

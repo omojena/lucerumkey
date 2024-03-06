@@ -82,13 +82,16 @@ class EEGController extends Controller
         $eeg = EEG::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
             ->where('id', $request->eeg)
-            ->get();
+            ->first();
 
-        if ($eeg->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+        if (!$eeg) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
         } else {
-            return EEGResource::collection($eeg);
+            // El registro no está vacío, devolver los recursos
+            return EEGResource::collection(collect([$eeg]));
         }
     }
 

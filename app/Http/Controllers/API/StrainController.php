@@ -16,7 +16,8 @@ class StrainController extends Controller
     public function index()
     {
         $strain = Strain::Where('is_deleted',false)->get();
-        return StrainResource::colection($strain);
+        return StrainResource::collection($strain);
+        
     }
 
     /**
@@ -52,8 +53,17 @@ class StrainController extends Controller
      */
     public function show(Strain $strain)
     {
-        $strain = Strain::Where('is_deleted',false)->Where('id',$strain->id)->get();
-        return StrainResource::colection($strain);
+        $strain = Strain::Where('is_deleted',false)->Where('id',$strain->id)->first();
+
+        if (!$strain) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return StrainResource::collection(collect([$strain]));
+        }
     }
 
     /**

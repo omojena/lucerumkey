@@ -58,8 +58,16 @@ class StudyDesignController extends Controller
      */
     public function show(Request $request)
     {
-        $design = StudyDesign::Where('is_deleted',false)->findorfail($request->studydesign)->get();
-        return StudyDesignResource::collection($design);
+        $design = StudyDesign::Where('is_deleted',false)->findorfail($request->studydesign)->first();
+        if (!$design) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return StudyDesignResource::collection(collect([$design]));
+        }
     }
 
     /**

@@ -75,14 +75,17 @@ class ResultFilesController extends Controller
         $resultFiles = ResultFiles::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
             ->where('id', $resultfile->id)
-            ->get();
+            ->first();
 
-        if ($resultFiles->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
-        } else {
-            return ResultFilesResource::collection($resultFiles);
-        }
+            if (!$resultFiles) {
+                return response()->json([
+                    "success" => false,
+                    'message' => "This model not found "
+                ], 404);
+            } else {
+                // El registro no está vacío, devolver los recursos
+                return ResultFilesResource::collection(collect([$resultFiles]));
+            }
     }
 
     /**

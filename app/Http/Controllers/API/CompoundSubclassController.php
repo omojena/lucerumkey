@@ -71,13 +71,15 @@ class CompoundSubclassController extends Controller
         $compoundSubclass = CompoundSubclass::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
             ->where('id', $request->compoundsubclass)
-            ->get();
+            ->first();
 
-        if ($compoundSubclass->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+        if (!$compoundSubclass) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
         } else {
-            return CompoundSubClassResource::collection($compoundSubclass);
+            return CompoundSubClassResource::collection(collect([$compoundSubclass]));
         }
     }
 

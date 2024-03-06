@@ -13,7 +13,8 @@ return new class extends Migration
     {
         Schema::create('compounds', function (Blueprint $table) {
                 $table->id();
-                $table->string('uid'); 
+                $table->string('name')->unique();
+                $table->string('uid')->nullable(); 
                 $table->foreignId('effectonsleep_id')->nullable()
                         ->constrained('effecton_sleeps')->cascadeOnUpdate()
                         ->cascadeOnDelete();
@@ -27,7 +28,6 @@ return new class extends Migration
                         ->constrained('targets')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->text('targetselectivity')->nullable();
-                $table->string('name')->unique();
                 $table->string('synonyms')->nullable();
                 $table->string('tradenames')->nullable();
                 $table->string('chemicalstructure')->nullable();
@@ -35,7 +35,7 @@ return new class extends Migration
                 $table->string('indication')->nullable();
                 $table->string('description')->nullable();
                 $table->string('bioactivity')->nullable();
-                $table->boolean('abusepotential')->default(false); 
+                $table->boolean('abusepotential'); 
 
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()

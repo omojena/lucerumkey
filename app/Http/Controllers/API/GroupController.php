@@ -85,15 +85,16 @@ class GroupController extends Controller
      */
     public function show(Group $group)
     {
-        $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)->get();
+        $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)->first();
         
-        if ($group->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+        if (!$group) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
         } else {
             // El registro no está vacío, devolver los recursos
-            return GroupResource::collection($group);
+            return GroupResource::collection(collect([$group]));
         }
     }
 

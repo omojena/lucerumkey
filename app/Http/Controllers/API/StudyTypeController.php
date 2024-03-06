@@ -53,8 +53,17 @@ class StudyTypeController extends Controller
      */
     public function show(StudyType $studytype)
     {
-        $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)->get();
-        return StudyTypeResource::collection($studyType);
+        $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)->first();
+
+        if (!$studyType) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return StudyTypeResource::collection(collect([$studyType]));
+        }
     }
 
     /**

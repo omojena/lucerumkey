@@ -56,8 +56,17 @@ class SpecieController extends Controller
      */
     public function show(Specie $specie)
     {
-        $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->get();
-        return SpecieResource::collection($specie);
+        $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->first();
+
+        if (!$specie) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return SpecieResource::collection(collect([$specie]));
+        }
     }
 
     /**

@@ -70,13 +70,15 @@ class CompoundClassController extends Controller
         $compound = CompoundClass::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
             ->where('id', $compoundclass->id)
-            ->get();
+            ->first();
 
-        if ($compound->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+        if (!$compound) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found"
+            ], 404);
         } else {
-            return CompoundClassResource::collection($compound);
+            return CompoundClassResource::collection(collect([$compound]));
         }
     }
 

@@ -53,8 +53,16 @@ class GeneticallyModifiedTypeController extends Controller
      */
     public function show(GeneticallyModifiedType $genetically)
     {
-        $genetically = GeneticallyModifiedType::Where('is_deleted',false)->Where('id',$genetically->id)->get();
-        return GeneticallyResource::collection($genetically);
+        $genetically = GeneticallyModifiedType::Where('is_deleted',false)->Where('id',$genetically->id)->first();
+        if (!$genetically) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return GeneticallyResource::collection(collect([$genetically]));
+        }
     }
 
     

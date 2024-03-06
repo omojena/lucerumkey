@@ -46,7 +46,7 @@ class SubjectController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'uid'               => 'required|string',
+            'uid'               => 'required|string|unique:subjects,uid',
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
             'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
@@ -70,6 +70,7 @@ class SubjectController extends Controller
         
         $subject = new Subject();
         $subject->study_id          = $request->studyid;
+        $subject->uid               = $request->uid;
         $subject->species_id        = $request->speciesid;
         $subject->strain_id         = $request->strainid;
         $subject->geneticmodtype    = $request->geneticmodtype;
@@ -100,13 +101,15 @@ class SubjectController extends Controller
     public function show(Subject $subject)
     {
         $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->get();
-        if ($subject->isEmpty()) {
+        if (!$subject) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
         } else {
             // El registro no está vacío, devolver los recursos
-            return SubjectResources::collection($subject);
+            return SubjectResources::collection(collect([$subject]));
         } 
     }
 
@@ -148,7 +151,8 @@ class SubjectController extends Controller
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){             
             $subject->study_id          = $request->studyid;
-            $study->version++;            
+            $study->version++; 
+            $subject->uid               = $request->uid;           
             $subject->species_id        = $request->speciesid;
             $subject->strain_id         = $request->strainid;
             $subject->geneticmodtype    = $request->geneticmodtype;

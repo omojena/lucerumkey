@@ -17,7 +17,7 @@ class StrainResource extends JsonResource
         return [
             "id"        => $this->id,
             "name"      => $this->name,
-            "createdby" => $this->curl_reset,
+            "createdby" => $this->createdby,
             "lastupdatedby" =>$this->lastupdatedby,
             "ownercompany"  => $this->ownercompany,
             "created_at"    => $this->created_at,

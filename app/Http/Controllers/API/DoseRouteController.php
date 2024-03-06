@@ -59,8 +59,15 @@ class DoseRouteController extends Controller
      */
     public function show(Request $request)
     {
-        $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosageroute)->get();
-        return DosageRouteResource::collection($doseRoute);
+        $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosageroute)->first();
+        if (!$doseRoute) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } else {
+        return DosageRouteResource::collection(collect([$doseRoute]));
+        }
     }
 
     

@@ -55,8 +55,16 @@ class EffectonSleepController extends Controller
      */
     public function show(Request $request)
     {
-        $effectonSleep = EffectonSleep::Where('is_deleted',false)->Where('id',$request->effectionsleep)->get();
-        return EfectonSleepResource::collection($effectonSleep);
+        $effectonSleep = EffectonSleep::Where('is_deleted',false)->Where('id',$request->effectionsleep)->first();
+        if (!$effectonSleep) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return EfectonSleepResource::collection(collect([$effectonSleep]));
+        }
     }
 
     

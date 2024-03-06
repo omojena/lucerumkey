@@ -40,7 +40,7 @@ class CompoundController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'                  => 'required|min:3|max:255|unique:compounds,name,',
+            'name'                  => 'required|min:3|max:255|unique:compounds,name',
             'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
             'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
             'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
@@ -49,13 +49,11 @@ class CompoundController extends Controller
             'synonyms'              => 'nullable|min:1|string',
             'tradenames'            => 'nullable|min:1|string',
             'chemicalstructure'     => 'nullable|min:1|string',
-            'casregistrynumber'     => 'nullable|min:1|string',
+            'casregistrynumber'     => 'nullable|min:1|string', 
             'indication'            =>'nullable|min:1|string',
             'bioactivity'           =>'nullable|min:1|string',
             'description'           =>'nullable|min:1|string',
-            'abusepotential'        =>'nullable|boolean',
-            'createdby'             =>['required','integer',Rule::exists('users', 'id')],
-            'ownercompany'          =>['required','integer',Rule::exists('companies', 'id')],
+            'abusepotential'        =>'required|boolean',
         ]);
     
         if ($validator->fails()) {
@@ -87,7 +85,7 @@ class CompoundController extends Controller
 
             return response()->json([
                 "success"   => true,
-                "compound"  => $compound,
+                "id" => $compound->id,
                 "msg"       => "Created successfully"
             ]);
         }
@@ -98,14 +96,16 @@ class CompoundController extends Controller
      */
     public function show(Compound $compound)
     {
-        $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$compound->id)->with('EfectonSleep')->get();
-        if ($compound->isEmpty()) {
+        $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$compound->id)->with('EfectonSleep')->first();
+        if (!$compound) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
         } else {
             // El registro no está vacío, devolver los recursos
-            return CompoundResources::collection($compound);
+            return CompoundResources::collection(collect([$compound]));
         }
     }
 
@@ -116,7 +116,7 @@ class CompoundController extends Controller
     {
         $compound = Compound::findorfail($request->compound);
         $validator = Validator::make($request->all(), [
-            'name'                  => 'required|min:3|max:255|unique:compounds,name,'.$compound->id,
+            'name'                  => 'required|min:3|max:255|unique:compounds,name'.$compound->id,
             'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
             'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
             'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
@@ -125,13 +125,11 @@ class CompoundController extends Controller
             'synonyms'              => 'nullable|min:1|string',
             'tradenames'            => 'nullable|min:1|string',
             'chemicalstructure'     => 'nullable|min:1|string',
-            'casregistrynumber'     => 'nullable|min:1|string',
+            'casregistrynumber'     => 'nullable|min:1|string', 
             'indication'            =>'nullable|min:1|string',
             'bioactivity'           =>'nullable|min:1|string',
             'description'           =>'nullable|min:1|string',
-            'abusepotential'        =>'nullable|boolean',
-            'lastupdatedby'         => ['required','integer',Rule::exists('users', 'id')],
-            'ownercompany'          => ['required','integer',Rule::exists('companies', 'id')],
+            'abusepotential'        =>'required|boolean',
         ]);
     
         if ($validator->fails()) {
@@ -143,7 +141,7 @@ class CompoundController extends Controller
             $compound->name                 = $request->name;
             $compound->uid                  = Hash::make($request->name);
             $compound->effectonsleep_id     = $request->effectonsleepid;
-            $compound->compoundclass_id     = $request->compoundclassid; 
+            $compound->compoundclass_id     = $request->compoundclassid;
             $compound->compoundsubclass_id  = $request->compoundsubclassid;
             $compound->target_id            = $request->targetid;
             $compound->targetselectivity    = $request->targetselectivity;
@@ -155,6 +153,7 @@ class CompoundController extends Controller
             $compound->description          = $request->description;
             $compound->bioactivity          = $request->bioactivity;
             $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
+            $compound->createdby            = Auth::user()->id;
             $compound->lastupdatedby        = Auth::user()->id;
             $compound->ownercompany         = Auth::user()->id;
             $compound->save();
