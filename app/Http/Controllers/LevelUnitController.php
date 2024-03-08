@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\LevelUnit;
 use App\Http\Requests\StoreLevelUnitRequest;
 use App\Http\Requests\UpdateLevelUnitRequest;
+use App\Http\Resources\LevelUnitResources;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class LevelUnitController extends Controller
 {
@@ -14,7 +17,8 @@ class LevelUnitController extends Controller
      */
     public function index()
     {
-        //
+        $unit = LevelUnit::Where('is_deleted',false)->get();
+        return LevelUnitResources::collection($unit);
     }
 
     /**
@@ -22,30 +26,95 @@ class LevelUnitController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validator = Validator::make($request->all(), [
+            'name'              => 'required|min:4|max:255,|string|unique:level_units,name',
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        $unit = new LevelUnit();
+        $unit->name            = $request->name;
+        $unit->createdby       = Auth::user()->id;
+        $unit->lastupdatedby   = Auth::user()->id;
+        $unit->save();
+
+        return response()->json([
+            "success" => true,
+            "LevelUnit" => $unit->id,
+            "msg"   => "Created successfully"
+        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(LevelUnit $levelUnit)
+    public function show(LevelUnit $levelunit)
     {
-        //
+        $unit = LevelUnit::Where('is_deleted',false)->Where('id',$levelunit->id)->first();
+        if (!$unit) {
+            // El registro está vacío, muestra un mensaje
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } else {
+            // El registro no está vacío, devolver los recursos
+            return LevelUnitResources::collection(collect([$unit])); 
+            //return $unit;
+        }
+        
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, LevelUnit $levelUnit)
+    public function update(Request $request)
     {
-        //
+        $unit = LevelUnit::findorfail($request->levelunit);
+        $validator = Validator::make($request->all(), [
+            'name'              => 'required|min:4|max:255,|string|unique:level_units,name,'.$unit->id,
+        ]);
+    
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Error de validación',
+                'messages' => $validator->errors(),
+            ], 422); // Código de estado 422: Entidad no procesable
+        }
+        
+        $unit->name            = $request->name;
+        $unit->createdby       = Auth::user()->id;
+        $unit->lastupdatedby   = Auth::user()->id;
+        $unit->save();
+
+        return response()->json([
+            "success" => true,
+            "LevelUnit" => $unit->id,
+            "msg"   => "Update successfully"
+        ], 200);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(LevelUnit $levelUnit)
+    public function destroy(Request $request)
     {
-        //
+        $unit = LevelUnit::findorfail($request->levelunit);
+        $unit->is_deleted = true;
+        $unit->save();
+
+        return response()->json([
+            "success" => true,
+            "study" => $unit->id,
+            "msg"   => "Deleted successfully"
+        ], 200);
     }
+
+    /**
+     * 
+     */
 }

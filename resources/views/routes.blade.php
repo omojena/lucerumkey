@@ -362,6 +362,19 @@
                                     </p>
                                 </div>  
                             </div>
+                            <!-- /. LevelUnit -->
+                            <div class="scale-100 p-6 bg-white dark:bg-gray-800/50 dark:bg-gradient-to-bl from-gray-700/50 via-transparent dark:ring-1 dark:ring-inset dark:ring-white/5 rounded-lg shadow-2xl shadow-gray-500/20 dark:shadow-none flex motion-safe:hover:scale-[1.01] transition-all duration-250 focus:outline focus:outline-2 focus:outline-red-500">
+                                <div>
+                                    <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>LevelUnit</u></h2>
+                                    <p class="dark:text-white">
+                                        [get] levelunit                    ([obtener todas los levelunit ])<br/>
+                                        [post] levelunit                   ([crear nuevas levelunit ])<br/>
+                                        [get] levelunit/{levelunit}         ([obtener una levelunit por id])<br/>
+                                        [put] levelunit/{levelunit}         ([actualizar una levelunit por id])<br/>
+                                        [put] levelunit_delete/{levelunit}  ([Eliminar un levelunit por id])<br/>
+                                    </p>
+                                </div>  
+                            </div>
                             <!-- /. 2-1 -->
                             <div class="scale-100 p-6 bg-white dark:bg-gray-800/50 dark:bg-gradient-to-bl from-gray-700/50 via-transparent dark:ring-1 dark:ring-inset dark:ring-white/5 rounded-lg shadow-2xl shadow-gray-500/20 dark:shadow-none flex motion-safe:hover:scale-[1.01] transition-all duration-250 focus:outline focus:outline-2 focus:outline-red-500">
                                 <div>
@@ -467,6 +480,23 @@
                                         Delete EEG condition by list IDs(eliminar varios eeg condition dado una lista).
                                     </p>
                                     <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white">[post] delete_eeg_by_list</h2>
+                                    
+                                </div>  
+                            </div>
+                            <!-- /. tarea david -->
+                            <div class="scale-100 p-6 bg-white dark:bg-gray-800/50 dark:bg-gradient-to-bl from-gray-700/50 via-transparent dark:ring-1 dark:ring-inset dark:ring-white/5 rounded-lg shadow-2xl shadow-gray-500/20 dark:shadow-none flex motion-safe:hover:scale-[1.01] transition-all duration-250 focus:outline focus:outline-2 focus:outline-red-500">
+                                <div>
+                                    <p class="dark:text-white">
+                                        Obtener todos los LevelUnit de los dosages
+                                    </p>
+                                    <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white">[get] levelunit_by_dosage_all</h2>
+                                    
+                                </div>  
+                                <div>
+                                    <p class="dark:text-white">
+                                        Obtener todos los LevelUnit de los dosages por Dosages ID
+                                    </p>
+                                    <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white">[get] levelunit_by_dosage/{dosage}</h2>
                                     
                                 </div>  
                             </div>

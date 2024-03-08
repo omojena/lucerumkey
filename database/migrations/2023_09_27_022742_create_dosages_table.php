@@ -27,7 +27,6 @@ return new class extends Migration
                         ->constrained('level_units')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->string('level');            
-                $table->integer('levelunit')->nullable();            
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
                         ->cascadeOnDelete();

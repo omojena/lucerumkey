@@ -10,6 +10,7 @@ use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class EEGController extends Controller
 {
@@ -37,7 +38,6 @@ class EEGController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'                  => 'required',
             'subjectid'             => 'required',
             'studyid'               => 'required',
             'experimentalconditionid' => 'required',
@@ -45,6 +45,15 @@ class EEGController extends Controller
             'lastanalysiserror'     => 'required',
             'filepath' => 'required',
             'ownercompany'          => 'required',
+            'name'              => [
+                'required','string',
+                'min:3','max:255',
+                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                no se puede repetir ese nombre*/
+                Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
+                    return $query->where('study_id', $request->studyid);
+                }),
+            ], 
         ]);
 
         if ($validator->fails()) {
@@ -104,13 +113,21 @@ class EEGController extends Controller
         $study = Study::find($request->studyid);
 
         $validator = Validator::make($request->all(), [
-            'name'              => 'required',
             'studyid'           => 'required',
             'experimentalconditionid' => 'required',
             'analysisstate'     => 'required',
             'lastanalysiserror' => 'required',
             'filepath'          => 'required',
             'ownercompany'      => 'required',
+            'name'              => [
+                'required','string',
+                'min:3','max:255',
+                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                no se puede repetir ese nombre*/
+                Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
+                    return $query->where('study_id', $request->studyid);
+                }),
+            ], 
         ]);
 
         if ($validator->fails()) {

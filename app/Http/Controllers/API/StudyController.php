@@ -4,6 +4,8 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\StudyResource;
+use App\Models\Compound;
+use App\Models\Dosage;
 use App\Models\Study;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -20,13 +22,39 @@ class StudyController extends Controller
     public function index()
     {
         $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+        
+        $study_ids = Study::where('is_deleted', false)
+        ->where('ownercompany', Auth::user()->company_id)
+        ->pluck('id');
+
+        $list_name = [];
+
+        foreach ($study_ids as $study_id) {
+            $list_compounds_ids = Dosage::where('is_deleted', false)
+                ->where('ownercompany', Auth::user()->company_id)
+                ->where('study_id', $study_id)
+                ->pluck('compound_id');
+
+            foreach ($list_compounds_ids as $compound_id) {
+                $compound = Compound::where('is_deleted', false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('id', $compound_id)
+                    ->first();
+
+                $list_name[] = $compound->name;
+            }
+        }
+        
         if ($study->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
             // El registro no está vacío, devolver los recursos
-            return StudyResource::collection($study);
+            return response()->json([
+                "Study" => StudyResource::collection($study),
+                "Names_Compound" => $list_name
+            ]);
         }
     }
 
@@ -85,10 +113,19 @@ class StudyController extends Controller
     public function show(Study $study)
     {
         $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$study->id)->first();
-        
+        $list = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('study_id',$study->id)->pluck('compound_id')->all(); 
+        $list_name_compound = [];
+        foreach ($list as $key){
+            $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->where('id',$key)->first();
+            $list_name_compound[] = $compound->name;
+        }
+        $names = implode(', ', $list_name_compound);
         if ($study) {
             // El registro no está vacío, devolver los recursos
-            return StudyResource::collection(collect([$study]));
+            return response()->json([
+                "Study" => StudyResource::collection(collect([$study])),
+                "Names_Compound" => $names
+            ]); 
         } else {
             // El registro está vacío, muestra un mensaje
             return response()->json([

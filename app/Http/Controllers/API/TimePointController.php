@@ -38,7 +38,15 @@ class TimePointController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'              => 'required|min:3|max:255,|string|unique:time_points,name',
+            'name'              => [
+                'required','string',
+                'min:3','max:255',
+                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                no se puede repetir ese nombre*/
+                Rule::unique('time_points')->where(function ($query) use ($request) {
+                    return $query->where('study_id', $request->studyid);
+                }),
+            ],
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'index'             => [
@@ -102,9 +110,24 @@ class TimePointController extends Controller
         $study = Study::find($request->studyid);
 
         $validator = Validator::make($request->all(), [
-            'name'              => 'required|min:3|max:255,|string|unique:time_points,name,'.$timePoint->id,
+            'name'              => [
+                'required','string',
+                'min:3','max:255',
+                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                no se puede repetir ese nombre*/
+                Rule::unique('time_points')->where(function ($query) use ($request) {
+                    return $query->where('study_id', $request->studyid);
+                }),
+            ],
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'index'             => [
+                'required',
+                'integer',
+                Rule::unique('time_points')->where(function ($query) use ($request) {
+                    return $query->where('study_id', $request->studyid);
+                }),
+            ],
         ]);
     
         if ($validator->fails()) {

@@ -14,7 +14,7 @@
     <body class="antialiased">
         
         <div align="center" >
-            <img src="{{ asset('img/logo.png') }}">
+            <img src="{{ asset('img/logo.png') }}">v1
         </div>
         <footer>
             <div style="background-color: #9ca3af;" align="center">

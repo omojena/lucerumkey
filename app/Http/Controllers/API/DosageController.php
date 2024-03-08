@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DosageResources;
+use App\Http\Resources\LevelUnitbyDosageResources;
 use App\Models\Dosage;
 use App\Models\Study;
 use Illuminate\Http\Request;
@@ -38,13 +39,21 @@ class DosageController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|max:255,|string|unique:dosages,name',
             'studyid'       => ['required','integer',Rule::exists('studies', 'id')],
             'routeid'       => ['required','integer',Rule::exists('dose_routes', 'id')],
             'compoundid'    => ['required','integer',Rule::exists('compounds', 'id')],
             'level'         => 'nullable',
             'levelunit'     => 'nullable',
             'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
+            'name'              => [
+                'required','string',
+                'min:3','max:255',
+                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                no se puede repetir ese nombre*/
+                Rule::unique('dosages')->where(function ($query) use ($request) {
+                    return $query->where('study_id', $request->studyid);
+                }),
+            ],    
         ]);
     
         if ($validator->fails()) {
@@ -59,7 +68,7 @@ class DosageController extends Controller
             $dosage->route_id       = $request->routeid;
             $dosage->compound_id    = $request->compoundid;
             $dosage->level          = $request->level;
-            $dosage->levelunit      = $request->levelunit;
+            $dosage->levelunit_id      = $request->levelunit;
             $dosage->createdby      = Auth::user()->id;
             $dosage->ownercompany   = Auth::user()->id;
             $dosage->lastupdatedby  = Auth::user()->id;
@@ -100,13 +109,21 @@ class DosageController extends Controller
         $study = Study::find($request->studyid);
 
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|max:255,|string|unique:dosages,name,'.$dosage->id,
             'studyid'       => ['required','integer',Rule::exists('studies', 'id')],
             'routeid'       => ['required','integer',Rule::exists('dose_routes', 'id')],
             'compoundid'    => ['required','integer',Rule::exists('compounds', 'id')],
             'level'         => 'nullable',
             'levelunit'     => 'nullable',
             'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
+            'name'              => [
+                'required','string',
+                'min:3','max:255',
+                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                no se puede repetir ese nombre*/
+                Rule::unique('dosages')->where(function ($query) use ($request) {
+                    return $query->where('study_id', $request->studyid);
+                }),
+            ],    
         ]);
     
         if ($validator->fails()) {
@@ -128,7 +145,7 @@ class DosageController extends Controller
             $dosage->route_id       = $request->routeid;
             $dosage->compound_id    = $request->compoundid;
             $dosage->level          = $request->level;
-            $dosage->levelunit      = $request->levelunit;
+            $dosage->levelunit_id      = $request->levelunit;
             $dosage->lastupdatedby  = Auth::user()->id;
             $dosage->ownercompany   = Auth::user()->id;
             $study->save();
@@ -231,5 +248,14 @@ class DosageController extends Controller
             "success" => true,
             "msg"   => "Dosages Deleted successfully"
         ] , 200);
+    }
+
+    public function LevelUnitByDosage(Request $request){
+        $dosage = Dosage::Where('is_deleted', false)->where('id',$request->dosage)->with('LevelUnit')->get();
+        return LevelUnitbyDosageResources::collection($dosage);
+    }
+    public function LevelUnitByDosage_all(Request $request){
+        $dosage = Dosage::Where('is_deleted', false)->with('LevelUnit')->get();
+        return LevelUnitbyDosageResources::collection($dosage);
     }
 }

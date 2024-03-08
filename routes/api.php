@@ -28,6 +28,7 @@ use App\Http\Controllers\API\TimePointController;
 use App\Http\Controllers\API\TargetController;
 use App\Http\Controllers\AutenticateController;
 use App\Http\Controllers\FileTestController;
+use App\Http\Controllers\LevelUnitController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
@@ -159,6 +160,11 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     /** Analysis */
     Route::resource('analysis',AnalysisController::class);
     Route::put('analysis_delete/{analysi}',[AnalysisController::class,'destroy']);
+
+    Route::resource('levelunit',LevelUnitController::class);
+    Route::put('levelunit_delete/{levelunit}',[LevelUnitController::class,'destroy']);	
+    Route::get('levelunit_by_dosage/{dosage}',[DosageController::class,'LevelUnitByDosage']);
+    Route::get('levelunit_by_dosage_all',[DosageController::class,'LevelUnitByDosage_all']);
 
     /**GetBy y getAll StudyID */
     Route::get('subject_allstudy',[SubjectController::class,'getAll_StudyId']);
