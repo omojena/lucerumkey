@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
                 CompoundSubclassSeeder::class,
                 EffectonSleepSeeder::class,
                 CompoundSeeder::class,
+                LevelUnitSeeder::class,
                 DoseRouteSeeder::class,
                 DosageSeeder::class,
                 ExperimentalConditionSeeder::class,

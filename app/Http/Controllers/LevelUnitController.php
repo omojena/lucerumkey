@@ -27,7 +27,7 @@ class LevelUnitController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'              => 'required|min:4|max:255,|string|unique:level_units,name',
+            'name'              => 'required|min:1|max:255,|string|unique:level_units,name',
         ]);
     
         if ($validator->fails()) {
@@ -76,7 +76,7 @@ class LevelUnitController extends Controller
     {
         $unit = LevelUnit::findorfail($request->levelunit);
         $validator = Validator::make($request->all(), [
-            'name'              => 'required|min:4|max:255,|string|unique:level_units,name,'.$unit->id,
+            'name'              => 'required|min:1|max:255,|string|unique:level_units,name,'.$unit->id,
         ]);
     
         if ($validator->fails()) {

@@ -21,7 +21,7 @@ return new class extends Migration
                         ->constrained('dose_routes')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->foreignId('compound_id')->nullable()
-                        ->constrained('compounds')->cascadeOnUpdate()
+                        ->constrained('compounds')->cascadeOnUpdate() 
                         ->cascadeOnDelete();
                 $table->foreignId('levelunit_id')->nullable()
                         ->constrained('level_units')->cascadeOnUpdate()

@@ -21,41 +21,16 @@ class GroupSeeder extends Seeder
             'createdby'     => 1,
             'ownercompany'  => 1,
         ],[
-            'name'          => 'groups2',
+            'name'          => 'groups1',
             "study_id"      => 1,
             "index"         => 2,
             'createdby'     => 1,
             'ownercompany'  => 1,
         ],
         [
-            'name'          => 'groups',
+            'name'          => 'groups2',
             "study_id"      => 2,
             "index"         => 1,
-            'createdby'     => 1,
-            'ownercompany'  => 1,
-        ],[
-            'name'          => 'groups2',
-            "study_id"      => 2,
-            "index"         => 2,
-            'createdby'     => 1,
-            'ownercompany'  => 1,
-        ],
-        [
-            'name'          => 'groups',
-            "study_id"      => 2,
-            "index"         => 3,
-            'createdby'     => 1,
-            'ownercompany'  => 1,
-        ],[
-            'name'          => 'groups2',
-            "study_id"      => 2,
-            "index"         => 4,
-            'createdby'     => 1,
-            'ownercompany'  => 1,
-        ],[
-            'name'          => 'groups',
-            "study_id"      => 2,
-            "index"         => 5,
             'createdby'     => 1,
             'ownercompany'  => 1,
         ]
