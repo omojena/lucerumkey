@@ -29,7 +29,7 @@ class DoseRouteController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name'          => 'required|max:255,|string|unique:dose_routes,name',
-            'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
+            'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
     
         if ($validator->fails()) {
@@ -41,7 +41,7 @@ class DoseRouteController extends Controller
         $doseRoute = new DoseRoute();
         $doseRoute->name            = $request->name;
         $doseRoute->createdby       = Auth::user()->id;
-        $doseRoute->ownercompany    = Auth::user()->id;
+        $doseRoute->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $doseRoute->lastupdatedby   = Auth::user()->id;
         $doseRoute->save();
 
@@ -80,7 +80,7 @@ class DoseRouteController extends Controller
         $validator = Validator::make($request->all(), [
             'name'          => 'required|max:255,|string|unique:dose_routes,name'.$doseRoute->id,
             'lastupdatedby' => ['required','integer',Rule::exists('users', 'id')],
-            'ownercompany'  => ['required','integer',Rule::exists('companies', 'id')],
+            'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
     
         if ($validator->fails()) {
@@ -92,7 +92,7 @@ class DoseRouteController extends Controller
         if($doseRoute->ownercompany == Auth::user()->company_id) {
             $doseRoute->name            = $request->name;
             $doseRoute->lastupdatedby   = Auth::user()->id;
-            $doseRoute->ownercompany    = $request->ownercompany;
+            $doseRoute->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $doseRoute->save();
 
             return response()->json([

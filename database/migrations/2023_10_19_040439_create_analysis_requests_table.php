@@ -18,7 +18,7 @@ return new class extends Migration
                     ->cascadeOnDelete();
             $table->integer('studyversion');
             $table->text('configuration');
-            $table->boolean('invalid')->default('false');
+            $table->boolean('invalid');
             $table->text('notes')->nullable();
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()

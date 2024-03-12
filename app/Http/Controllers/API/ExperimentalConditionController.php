@@ -47,7 +47,7 @@ class ExperimentalConditionController extends Controller
         $experimentalCondition->study_id        = $request->studyid;
         $experimentalCondition->timepoint_id    = $request->timepointid;
         $experimentalCondition->group_id        = $request->groupid;
-        $experimentalCondition->lastupdatedby   = Auth::id();
+        $experimentalCondition->lastupdatedby   = Auth::user()->id;
         $experimentalCondition->save();
 
         return response()->json([
@@ -105,7 +105,7 @@ class ExperimentalConditionController extends Controller
             $study->version++;
             $experimentalCondition->timepoint_id    = $request->timepointid;
             $experimentalCondition->group_id        = $request->groupid;
-            $experimentalCondition->lastupdatedby   = Auth::id();
+            $experimentalCondition->lastupdatedby   = Auth::user()->id;
             $study->save();
             $experimentalCondition->save();
 

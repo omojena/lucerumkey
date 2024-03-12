@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class CompoundClassController extends Controller
 {
@@ -36,8 +37,8 @@ class CompoundClassController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required',
-            'ownercompany'  => 'required',
+            'name'          => 'required|string|min:3|max:255',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
 
         if ($validator->fails()) {
@@ -52,7 +53,7 @@ class CompoundClassController extends Controller
         $compound->uid              = Hash::make($request->name);
         $compound->createdby        = Auth::user()->id;
         $compound->lastupdatedby    = Auth::user()->id;
-        $compound->ownercompany     = Auth::user()->id;
+        $compound->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $compound->save();
 
         return response()->json([
@@ -87,11 +88,11 @@ class CompoundClassController extends Controller
      */
     public function update(Request $request)
     {
-        $compound = CompoundClass::findOrFail($request->compoundClass);
+        $compound = CompoundClass::findOrFail($request->compoundclass);
 
         $validator = Validator::make($request->all(), [
-            'name'          => 'required',
-            'ownercompany'  => 'required',
+            'name'          => 'required|string|min:3|max:255',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
 
         if ($validator->fails()) {
@@ -105,7 +106,7 @@ class CompoundClassController extends Controller
             $compound->name             = $request->name;
             $compound->uid              = Hash::make($request->name);
             $compound->lastupdatedby    = Auth::user()->id;
-            $compound->ownercompany     = Auth::user()->id;
+            $compound->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $compound->save();
 
             return response()->json([

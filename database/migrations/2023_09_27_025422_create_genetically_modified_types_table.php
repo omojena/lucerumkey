@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('genetically_modified_types', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique();
+            $table->string('name')->unique(); 
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();

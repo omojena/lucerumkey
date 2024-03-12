@@ -40,11 +40,11 @@ class CompoundController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'                  => 'required|min:3|max:255|unique:compounds,name',
             'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
             'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
             'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
             'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
+            'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
             'targetselectivity'     => 'nullable|min:1|string',
             'synonyms'              => 'nullable|min:1|string',
             'tradenames'            => 'nullable|min:1|string',
@@ -59,8 +59,8 @@ class CompoundController extends Controller
                 'min:3','max:255',
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
-                Rule::unique('time_points')->where(function ($query) use ($request) {
-                    return $query->where('ownercompany', Auth::user()->id);
+                Rule::unique('compounds')->where(function ($query) use ($request) {
+                    return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);;
                 }),
             ],    
         ]);
@@ -89,13 +89,13 @@ class CompoundController extends Controller
             $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
             $compound->createdby            = Auth::user()->id;
             $compound->lastupdatedby        = Auth::user()->id;
-            $compound->ownercompany         = Auth::user()->id;
+            $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $compound->save();
 
             return response()->json([
-                "success"   => true,
-                "id" => $compound->id,
-                "msg"       => "Created successfully"
+                "success"       => true,
+                "Compoundid"    => $compound->id,
+                "msg"           => "Created successfully"
             ]);
         }
     }
@@ -125,7 +125,6 @@ class CompoundController extends Controller
     {
         $compound = Compound::findorfail($request->compound);
         $validator = Validator::make($request->all(), [
-            'name'                  => 'required|min:3|max:255|unique:compounds,name'.$compound->id,
             'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
             'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
             'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
@@ -139,6 +138,16 @@ class CompoundController extends Controller
             'bioactivity'           =>'nullable|min:1|string',
             'description'           =>'nullable|min:1|string',
             'abusepotential'        =>'required|boolean',
+            'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'              => [
+                'required','string',
+                'min:3','max:255',
+                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                no se puede repetir ese nombre*/
+                Rule::unique('compounds')->where(function ($query) use ($request) {
+                    return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
+                }),
+            ],    
         ]);
     
         if ($validator->fails()) {
@@ -164,7 +173,7 @@ class CompoundController extends Controller
             $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
             $compound->createdby            = Auth::user()->id;
             $compound->lastupdatedby        = Auth::user()->id;
-            $compound->ownercompany         = Auth::user()->id;
+            $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $compound->save();
 
             return response()->json([

@@ -9,6 +9,7 @@ use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class AnalysisRequestController extends Controller
 {
@@ -18,7 +19,7 @@ class AnalysisRequestController extends Controller
     public function index()
     { 
         $analysis = AnalysisRequest::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->id)
+            ->where('ownercompany', Auth::user()->company_id)
             ->get();
 
         if ($analysis->isEmpty()) {
@@ -35,12 +36,12 @@ class AnalysisRequestController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'studyid'           => 'required',
-            'studyversion'      => 'required',
-            'countryoforigin'   => 'required',
-            'invalid'           => 'required',
-            'notes'             => 'required',
-            'ownercompany'      => 'required',
+            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+            'studyversion'      => 'required|integer',
+            'configuration'     => 'required|string',
+            'invalid'           => 'nullable|boolean',
+            'notes'             => 'nullable|string',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
 
         if ($validator->fails()) {
@@ -53,17 +54,17 @@ class AnalysisRequestController extends Controller
         $analysis = new AnalysisRequest();
         $analysis->study_id             = $request->studyid;
         $analysis->studyversion         = $request->studyversion;
-        $analysis->countryoforigin      = $request->countryoforigin;
-        $analysis->invalid              = $request->invalid;
+        $analysis->configuration        = $request->configuration;
+        $analysis->invalid              = $request->has('invalid') ? $request->invalid : false;
         $analysis->notes                = $request->notes;
         $analysis->createdby            = Auth::user()->id;
-        $analysis->ownercompany         = Auth::user()->id;
+        $analysis->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $analysis->lastupdatedby        = Auth::user()->id;
         $analysis->save();
 
         return response()->json([
             "success" => true,
-            "AnalysisRequest" => $analysis->id,
+            "AnalysisRequestid" => $analysis->id,
             "msg" => "AnalysisRequest created correctly"
         ], 201);
     }
@@ -97,12 +98,12 @@ class AnalysisRequestController extends Controller
         $study = Study::find($request->studyid);
 
         $validator = Validator::make($request->all(), [
-            'studyid'           => 'required',
-            'studyversion'      => 'required',
-            'countryoforigin'   => 'required',
-            'invalid'           => 'required',
-            'notes'             => 'required',
-            'ownercompany'      => 'required',
+            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+            'studyversion'      => 'required|integer',
+            'configuration'     => 'required|string',
+            'invalid'           => 'nullable|boolean',
+            'notes'             => 'nullable|string',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
 
         if ($validator->fails()) {
@@ -112,7 +113,7 @@ class AnalysisRequestController extends Controller
             ], 422);
         }
 
-        if ($analysis->ownercompany != Auth::user()->id) {
+        if ($analysis->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
@@ -120,10 +121,10 @@ class AnalysisRequestController extends Controller
         } elseif ($study->locked == false || ($study->locked == true && $study->lockedby == Auth::user()->id)) {
             $analysis->study_id         = $request->studyid;
             $analysis->studyversion     = $request->studyversion;
-            $analysis->countryoforigin  = $request->countryoforigin;
-            $analysis->invalid          = $request->invalid;
+            $analysis->configuration    = $request->configuration;
+            $analysis->invalid          = $request->has('invalid') ? $request->invalid : false;
             $analysis->notes            = $request->notes;
-            $analysis->ownercompany     = Auth::user()->id;
+            $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $analysis->lastupdatedby    = Auth::user()->id;
             $analysis->save();
 

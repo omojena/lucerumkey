@@ -10,6 +10,7 @@ use App\Http\Resources\TargetResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class TargetController extends Controller
 {
@@ -43,7 +44,7 @@ class TargetController extends Controller
             'swissprotid'   => 'required',
             'organism'      => 'required',
             'gene'          => 'required',
-            'ownercompany'  => 'required|integer',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
         
         if ($validator->fails()) {
@@ -61,7 +62,7 @@ class TargetController extends Controller
         $target->organism        = $request->organism;
         $target->gene            = $request->gene;
         $target->createdby       = Auth::user()->id;
-        $target->ownercompany    = Auth::user()->id;
+        $target->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $target->lastupdatedby   = Auth::user()->id;
         $target->save();
 
@@ -106,7 +107,7 @@ class TargetController extends Controller
             'swissprotid'   => 'required|unique:targets,swissprotid'.$target->id,
             'organism'      => 'required',
             'gene'          => 'required',
-            'ownercompany'  => 'required|integer',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
         
         if ($validator->fails()) {
@@ -124,7 +125,7 @@ class TargetController extends Controller
             $target->organism           = $request->organism;
             $target->gene               = $request->gene;
             $target->lastupdatedby      = Auth::user()->id;
-            $target->ownercompany       = Auth::user()->id;        
+            $target->ownercompany       = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;   
             $target->save();
     
             return response()->json([

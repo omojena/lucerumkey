@@ -11,6 +11,7 @@ use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class ResultFilesController extends Controller
 {
@@ -41,7 +42,7 @@ class ResultFilesController extends Controller
             'studyid'       => 'required',
             'analysisid'    => 'required',
             'filePath'      => 'required',
-            'ownercompany'  => 'required',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
 
         if ($validator->fails()) {
@@ -57,7 +58,7 @@ class ResultFilesController extends Controller
         $resultFiles->filePath          = $request->filePath;
         $resultFiles->createdby         = Auth::user()->id;
         $resultFiles->lastupdatedby     = Auth::user()->id;
-        $resultFiles->ownercompany      = Auth::user()->id;;
+        $resultFiles->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $resultFiles->save();
 
         return response()->json([
@@ -100,7 +101,7 @@ class ResultFilesController extends Controller
             'studyid'       => 'required',
             'analysisid'    => 'required',
             'filePath'      => 'required',
-            'ownercompany'  => 'required',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
 
         if ($validator->fails()) {
@@ -120,7 +121,7 @@ class ResultFilesController extends Controller
             $resultFiles->analysis_id   = $request->analysisid;
             $resultFiles->filePath      = $request->filePath;
             $resultFiles->lastupdatedby = Auth::user()->id;
-            $resultFiles->ownercompany  = Auth::user()->id;
+            $resultFiles->ownercompany  = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $resultFiles->save();
 
             return response()->json([

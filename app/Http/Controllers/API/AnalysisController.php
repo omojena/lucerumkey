@@ -33,8 +33,9 @@ class AnalysisController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'requestid'    => ['required','integer',Rule::exists('analysis_requests', 'id')],
-            'state'        => 'required',
-            'ownercompany' => 'required|integer',
+            'state'        => 'required|in:"Empty"',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+
         ]);
     
         if ($validator->fails()) {
@@ -47,13 +48,13 @@ class AnalysisController extends Controller
         $analysis->request_id       = $request->requestid;
         $analysis->state            = $request->state;
         $analysis->createdby        = Auth::user()->id;
-        $analysis->ownercompany     = Auth::user()->id;
+        $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $analysis->lastupdatedby    = Auth::user()->id;
         $analysis->save();
 
         return response()->json([
             "success" => true,
-            "Analysis" => $analysis->id,
+            "Analysisid" => $analysis->id,
             "msg" => "Analysis created correctly"
         ], 201);
     }
@@ -73,10 +74,12 @@ class AnalysisController extends Controller
      */
     public function update(Request $request)
     {
+        $analysis = Analysis::findorfail($request->analysi);
+
         $validator = Validator::make($request->all(), [
             'requestid'    => ['required','integer',Rule::exists('analysis_requests', 'id')],
-            'state'        => 'required',
-            'ownercompany' => 'required|integer',
+            'state'        => 'required|in:"Empty"',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
     
         if ($validator->fails()) {
@@ -85,17 +88,16 @@ class AnalysisController extends Controller
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
-        $analysis = Analysis::findorfail($request->analysi);
         $analysis->request_id       = $request->requestid;
         $analysis->state            = $request->state;
         $analysis->createdby        = Auth::user()->id;
-        $analysis->ownercompany     = Auth::user()->id;
+        $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $analysis->lastupdatedby    = Auth::user()->id;
         $analysis->save();
 
         return response()->json([
             "success" => true,
-            "Analysis" => $analysis->id,
+            "Analysisid" => $analysis->id,
             "msg" => "Analysis updated correctly"
         ], 200);
     }
@@ -111,7 +113,7 @@ class AnalysisController extends Controller
 
         return response()->json([
             "success" => true,
-            "Analysis" => $analysis->id,
+            "Analysisid" => $analysis->id,
             "msg"   => "Deleted successfully"
         ], 200);
     }

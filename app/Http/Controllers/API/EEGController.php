@@ -40,18 +40,17 @@ class EEGController extends Controller
         $validator = Validator::make($request->all(), [
             'subjectid'             => 'required',
             'studyid'               => 'required',
+            'subjectid'             => 'required',
             'experimentalconditionid' => 'required',
-            'analysisstate'         => 'required',
-            'lastanalysiserror'     => 'required',
-            'filepath' => 'required',
-            'ownercompany'          => 'required',
+            'filepath'                => 'nullable',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
             'name'              => [
                 'required','string',
                 'min:3','max:255',
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
                 Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid);
+                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
                 }),
             ], 
         ]);
@@ -68,12 +67,10 @@ class EEGController extends Controller
         $eeg->subject_id        = $request->subjectid;
         $eeg->study_id          = $request->studyid;
         $eeg->experimentalcondition_id = $request->experimentalconditionid;
-        $eeg->analysisstate     = $request->analysisstate;
-        $eeg->lastanalysiserror = $request->lastanalysiserror;
         $eeg->filepath          = $request->filepath;
         $eeg->createdby         = Auth::user()->id;
         $eeg->lastupdatedby     = Auth::user()->id;
-        $eeg->ownercompany      = Auth::user()->id;
+        $eeg->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $eeg->save();
 
         return response()->json([
@@ -115,17 +112,16 @@ class EEGController extends Controller
         $validator = Validator::make($request->all(), [
             'studyid'           => 'required',
             'experimentalconditionid' => 'required',
-            'analysisstate'     => 'required',
-            'lastanalysiserror' => 'required',
-            'filepath'          => 'required',
-            'ownercompany'      => 'required',
+            'subjectid'         => 'required',
+            'filepath'          => 'nullable',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
             'name'              => [
                 'required','string',
                 'min:3','max:255',
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
                 Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid);
+                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
                 }),
             ], 
         ]);
@@ -148,11 +144,9 @@ class EEGController extends Controller
             $study->version++;
             $eeg->experimentalcondition_id  = $request->experimentalconditionid;
             $eeg->subject_id                = $request->subjectid;
-            $eeg->analysisstate             = $request->analysisstate;
-            $eeg->lastanalysiserror         = $request->lastanalysiserror;
             $eeg->filepath                  = $request->filepath;
             $eeg->lastupdatedby             = Auth::user()->id;
-            $eeg->ownercompany              = Auth::user()->id;
+            $eeg->ownercompany              = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $study->save();
             $eeg->save();
 

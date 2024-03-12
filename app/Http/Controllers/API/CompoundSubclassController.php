@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class CompoundSubclassController extends Controller
 {
@@ -37,8 +38,8 @@ class CompoundSubclassController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required',
-            'ownercompany'  => 'required',
+            'name'          => 'required|min:3|max:255',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
 
         if ($validator->fails()) {
@@ -53,12 +54,12 @@ class CompoundSubclassController extends Controller
         $compoundSubclass->uid              = Hash::make($request->name);
         $compoundSubclass->createdby        = Auth::user()->id;
         $compoundSubclass->lastupdatedby    = Auth::user()->id;
-        $compoundSubclass->ownercompany     = Auth::user()->id;
+        $compoundSubclass->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $compoundSubclass->save();
 
         return response()->json([
             "success" => true,
-            "compound" => $compoundSubclass->id,
+            "compoundSubclassid" => $compoundSubclass->id,
             "msg" => "Created successfully"
         ], 201);
     }
@@ -91,8 +92,8 @@ class CompoundSubclassController extends Controller
         $compoundSubclass = CompoundSubclass::findOrFail($request->compoundsubclass);
 
         $validator = Validator::make($request->all(), [
-            'name'          => 'required',
-            'ownercompany'  => 'required',
+            'name'          => 'required|min:3|max:255',            
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],          
         ]);
 
         if ($validator->fails()) {
@@ -106,12 +107,12 @@ class CompoundSubclassController extends Controller
             $compoundSubclass->name             = $request->name;
             $compoundSubclass->uid              = Hash::make($request->name);
             $compoundSubclass->lastupdatedby    = Auth::user()->id;
-            $compoundSubclass->ownercompany     = Auth::user()->id;
+            $compoundSubclass->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $compoundSubclass->save();
 
             return response()->json([
                 "success" => true,
-                "compound" => $compoundSubclass->id,
+                "compoundSubclassid" => $compoundSubclass->id,
                 "msg" => "Update successfully"
             ], 200);
         } else {

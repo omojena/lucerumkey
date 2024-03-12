@@ -59,6 +59,7 @@ class SubjectController extends Controller
             'acclimationlength' => 'nullable|integer',
             'clinicalstatus'    => 'nullable|string|min:4',
             'createdby'         => 'nullable',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
     
         if ($validator->fails()) {
@@ -85,7 +86,7 @@ class SubjectController extends Controller
         $subject->active                = $request->has('active') ? $request->active : true;
         $subject->createdby             = Auth::user()->id;
         $subject->lastupdatedby         = Auth::user()->id;
-        $subject->ownercompany          = $request->ownercompany;
+        $subject->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $subject->save();
 
         return response()->json([
@@ -135,6 +136,7 @@ class SubjectController extends Controller
             'acclimationlength' => 'nullable|integer',
             'clinicalstatus'    => 'nullable|string|min:4',
             'lastupdatedby'     => 'nullable',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
     
         if ($validator->fails()) {
@@ -166,7 +168,7 @@ class SubjectController extends Controller
             $subject->clinicalstatus        = $request->clinicalstatus;
             $subject->active                = $request->has('active') ? $request->active : true;
             $subject->lastupdatedby         = Auth::user()->id;
-            $subject->ownercompany          = Auth::user()->id;
+            $subject->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $subject->save();
             $study->save();
 

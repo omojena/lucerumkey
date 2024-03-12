@@ -49,18 +49,17 @@ class GroupController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            
             'name'              => [
-                'required','string',
+                'required','string', 
                 'min:3','max:255',
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
                 Rule::unique('groups')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid);
+                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);                            
                 }),
-            ],           
+            ],
+            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],         
         ]);
     
         if ($validator->fails()) {
@@ -73,9 +72,9 @@ class GroupController extends Controller
             $group = new Group();
             $group->name            = $request->name;
             $group->study_id        = $request->studyid;
-            $last_index             = Group::where('study_id',$request->studyid)->latest('index')->pluck('index')->first();    
+            $last_index             = Group::where('is_deleted',false)->where('study_id',$request->studyid)->latest('index')->pluck('index')->first();    
             $group->index           = $last_index + 1;
-            $group->ownercompany    = Auth::user()->id;
+            $group->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $group->createdby       = Auth::user()->id;
             $group->lastupdatedby   = Auth::user()->id;
             $group->save();
@@ -124,7 +123,7 @@ class GroupController extends Controller
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
                 Rule::unique('groups')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid);
+                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
                 }),
             ],    
         ]);
@@ -145,13 +144,17 @@ class GroupController extends Controller
             $group->name        = $request->name;
             $group->study_id    = $request->studyid;  
             $study->version++; 
-            $group->ownercompany  = Auth::user()->id;
+            $group->ownercompany  = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $group->lastupdatedby = Auth::user()->id;
-            $ultimoIndexGuardado = Group::where('study_id', $request->studyid)->latest('index')->pluck('index')->first();
+            $ultimoIndexGuardado = Group::where('is_deleted',false)->where('study_id', $request->studyid)
+                                            ->latest('index')->pluck('index')
+                                            ->first();
             if($request->index > $ultimoIndexGuardado){
                 $group->index = $ultimoIndexGuardado + 1; //ultimo index guardado, es el ultimo elemento de la lista de index 
             }
-            $old_index = Group::where('study_id',$request->studyid)->where('index',$group->index)->pluck('index')->first();
+            $old_index = Group::where('is_deleted',false)->where('study_id',$request->studyid)
+                                ->where('index',$group->index)->pluck('index')
+                                ->first();
             /**reubicando index pocision */
             $this->reubicar_index_modified($request->studyid, $request->index, $old_index);
             $group->index       = $request->index; 
@@ -179,13 +182,21 @@ class GroupController extends Controller
     public function destroy(Request $request)
     {
         $group = Group::findorfail($request->group);
-        $group->is_deleted = true;
-        $studyid = $group->study_id;
-        $indiceEliminado = $group->index;
-        $group->save(); 
-
+        /**Verifico que el time poit no esta eliminado */
+        if($group->is_deleted == true){
+            return response()->json([
+                "success" => false,
+                "msg" => "This gruop has been deleted"
+            ], 400);
+        }
+        $group->is_deleted  = true; 
+        $studyid            = $group->study_id;
+        $index_eliminado    = $group->index;
+        $group->index = 0;                                    
+        $group->save();
+        
         /**reubicando index pocision */
-        $this->reubicar_index_deleted($studyid,$indiceEliminado);
+        $this->reubicar_index_deleted($studyid,$index_eliminado);
 
         /**Delete all experimentals by group */
         $experimentals = ExperimentalCondition::where('group_id',$request->group)->get();
@@ -203,7 +214,7 @@ class GroupController extends Controller
         
         return response()->json([
             "success" => true,
-            "group" => $group->id,
+            "groupid" => $group->id,
             "msg"  => "Deleted successfully"
         ], 200);
     }
@@ -213,13 +224,13 @@ class GroupController extends Controller
      * Reeubicar index
      */
     public function reubicar_index_deleted( $study, $index){
-        Group::where('study_id',$study)
-                ->where('index', '>', $index)
-                ->decrement('index');
+        $query = Group::where('is_deleted',false)->where('study_id', $study)
+                        ->where('index', '>', $index)
+                        ->decrement('index');
     }
 
     public function reubicar_index_modified( $study, $index, $old_index){
-        $query = Group::where('study_id', $study);
+        $query = Group::where('is_deleted',false)->where('study_id', $study);
 
         if ($old_index < $index) {
             $query->whereBetween('index', [$old_index + 1, $index])

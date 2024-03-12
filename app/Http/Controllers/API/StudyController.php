@@ -72,7 +72,7 @@ class StudyController extends Controller
             'channeltype'       => 'required',
             'state'             => 'required|in:"Design completed","Data entered","Requested","Verified","Verified required"
                                                     ,"Analysis in progress","Analysis Completed"',
-            'ownercompany'      => ['required','integer',Rule::exists('companies', 'id')],
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
         ]);
     
@@ -97,7 +97,7 @@ class StudyController extends Controller
         $study->valid              = $request->has('valid') ? $request->valid : true;
         $study->createdby       = Auth::user()->id;
         $study->lastupdatedby   = Auth::user()->id;
-        $study->ownercompany    = Auth::user()->id;
+        $study->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $study->save();
 
         return response()->json([
@@ -153,7 +153,7 @@ class StudyController extends Controller
             'locked'            => 'nullable|boolean',
             'lockedby'          => ['nullable','integer',Rule::exists('users', 'id')],
             'lockedmoment'      => 'nullable',
-            'ownercompany'      => ['required','integer',Rule::exists('companies', 'id')],
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
             
         ]);
@@ -185,7 +185,7 @@ class StudyController extends Controller
             $study->datacollectionf     = $request->datacollectionf;
             $study->manualsubjects     = $request->has('manualsubjects') ? $request->manualsubjects :true;
             $study->valid              = $request->has('valid') ? $request->valid : true;
-            $study->ownercompany        = Auth::user()->id;
+            $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $study->lastupdatedby       = Auth::user()->id;
             $study->save();
 

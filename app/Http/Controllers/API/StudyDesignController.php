@@ -10,6 +10,7 @@ use App\Http\Resources\StudyDesignResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class StudyDesignController extends Controller
 {
@@ -29,7 +30,7 @@ class StudyDesignController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name'          => 'required|string|max:255|min:3|unique:study_designs,name',
-            'ownercompany'  => 'required',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
         
         if ($validator->fails()) {
@@ -42,7 +43,7 @@ class StudyDesignController extends Controller
         $design = new StudyDesign();
         $design->name             = $request->name;
         $design->createdby        = Auth::user()->id;
-        $design->ownercompany     = Auth::user()->id;
+        $design->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $design->lastupdatedby    = Auth::user()->id;
         $design->save();
 
@@ -78,7 +79,7 @@ class StudyDesignController extends Controller
         $design = StudyDesign::findorfail($request->studydesign);
         $validator = Validator::make($request->all(), [
             'name'          => 'required|string|max:255|min:3|unique:study_designs,name'.$design->id,
-            'ownercompany'  => 'required',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
         
         if ($validator->fails()) {
@@ -88,7 +89,7 @@ class StudyDesignController extends Controller
             ], 422); // Código de estado 422: Entidad no procesable
         }
         $design->name             = $request->name;
-        $design->ownercompany     = Auth::user()->id;
+        $design->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $design->lastupdatedby    = Auth::user()->id;
         $design->save();
 

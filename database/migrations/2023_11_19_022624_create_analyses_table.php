@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('request_id')->nullable()
                         ->constrained('analysis_requests')->cascadeOnUpdate()
                         ->cascadeOnDelete();  
-            $table->enum('state ',['empty']);
+            $table->enum('state',['Empty']);
             $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
                         ->cascadeOnDelete();

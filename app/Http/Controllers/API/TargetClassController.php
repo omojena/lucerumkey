@@ -7,6 +7,7 @@ use App\Models\TargetClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class TargetClassController extends Controller
 {
@@ -35,7 +36,7 @@ class TargetClassController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255|min:3',
-            'ownercompany' => 'required|integer',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
         
         if ($validator->fails()) {
@@ -48,7 +49,7 @@ class TargetClassController extends Controller
         $targetClass->name            = $request->name;
         $targetClass->createdby       = Auth::user()->id;
         $targetClass->lastupdatedby   = Auth::user()->id;
-        $targetClass->ownercompany    = Auth::user()->id;
+        $targetClass->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $targetClass->save();
 
         return response()->json([
@@ -84,7 +85,7 @@ class TargetClassController extends Controller
         $targetClass = TargetClass::findorfail($request->targetclass);
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255|min:3',
-            'ownercompany' => 'required|integer',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
         
         if ($validator->fails()) {
@@ -96,7 +97,7 @@ class TargetClassController extends Controller
         if($targetClass->ownercompany == Auth::user()->company_id){
             $targetClass->name              = $request->name;
             $targetClass->lastupdatedby     = Auth::user()->id;
-            $targetClass->ownercompany      = Auth::user()->id;
+            $targetClass->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $targetClass->save();
 
             return response()->json([

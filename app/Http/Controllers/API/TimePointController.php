@@ -44,13 +44,13 @@ class TimePointController extends Controller
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
                 Rule::unique('time_points')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid);
+                    return $query->where('study_id', $request->studyid)->where('is_deleted', false); 
                 }),
             ],
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'index'             => [
-                'required',
+                'nullable',
                 'integer',
                 Rule::unique('time_points')->where(function ($query) use ($request) {
                     return $query->where('study_id', $request->studyid);
@@ -66,17 +66,19 @@ class TimePointController extends Controller
         }else{
             $timePoint = new TimePoint();
             $timePoint->name            = $request->name;
-            $timePoint->index           = $request->index;
+            $last_index                 = TimePoint::where('is_deleted',false)->where('study_id',$request->studyid)
+                                                    ->latest('index')->pluck('index')->first();    
+            $timePoint->index           = $last_index + 1;
             $timePoint->study_id        = $request->studyid;
-            $timePoint->ownercompany    = Auth::user()->id;
+            $timePoint->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $timePoint->createdby       = Auth::user()->id;
             $timePoint->lastupdatedby   = Auth::user()->id;
             $timePoint->save();
 
             return response()->json([
-                "success"   => true,
-                "id"        => $timePoint->id,
-                "msg"       => "Created successfully"
+                "success"       => true,
+                "timePointid"   => $timePoint->id,
+                "msg"           => "Created successfully"
             ], 201);
         }
     }
@@ -116,17 +118,14 @@ class TimePointController extends Controller
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
                 Rule::unique('time_points')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid);
-                }),
+                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                })->ignore($timePoint->id),
             ],
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'index'             => [
-                'required',
+                'nullable',
                 'integer',
-                Rule::unique('time_points')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid);
-                }),
             ],
         ]);
     
@@ -145,18 +144,33 @@ class TimePointController extends Controller
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){   
             $timePoint->name            = $request->name;
-            $timePoint->index           = $request->index;
             $timePoint->study_id        = $request->studyid;
             $study->version++;
-            $timePoint->ownercompany    = Auth::user()->id;
+            $timePoint->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $timePoint->lastupdatedby   = Auth::user()->id;
+    
+            /**Operacion de modificar index */
+            $ultimoIndexGuardado = TimePoint::where('is_deleted',false)->where('study_id', $request->studyid)
+                                            ->latest('index')->pluck('index')
+                                            ->first();
+            if($request->index > $ultimoIndexGuardado){
+                $timePoint->index = $ultimoIndexGuardado + 1; //ultimo index guardado, es el ultimo elemento de la lista de index 
+            }
+            $old_index = TimePoint::where('is_deleted',false)->where('study_id',$request->studyid)
+                                    ->where('index',$timePoint->index)
+                                    ->pluck('index')->first();
+            /**reubicando index pocision */
+            $this->reubicar_index_modified($request->studyid, $request->index, $old_index);
+            /**Final de modificar index */
+
+            $timePoint->index           = $request->has('index') ? $request->index : $timePoint->index;
             $timePoint->save();
             $study->save();
 
             return response()->json([
-                "success"   => true,
-                "id"        => $timePoint->id,
-                "msg"       => "Updated successfully"
+                "success"       => true,
+                "timePointid"   => $timePoint->id,
+                "msg"           => "Updated successfully"
             ], 200);
         }else{
             return response()->json([
@@ -172,8 +186,21 @@ class TimePointController extends Controller
     public function destroy(Request $request)
     {
         $timePoint = TimePoint::findorfail($request->timepoint);
-        $timePoint->is_deleted = true;
+        /**Verifico que el time poit no esta eliminado */
+        if($timePoint->is_deleted == true){
+            return response()->json([
+                "success" => false,
+                "msg" => "This timePoint has been deleted"
+            ], 400);
+        }
+        $timePoint->is_deleted  = true;
+        $studyid                = $timePoint->study_id;
+        $indiceEliminado        = $timePoint->index;
+        $timePoint->index       = 0;
         $timePoint->save();
+
+        /**reubicando index pocision */
+        $this->reubicar_index_deleted($studyid, $indiceEliminado);
 
         $experimentals = ExperimentalCondition::where('timepoint_id',$request->timepoint)->get();
         foreach($experimentals as $experimental){
@@ -182,10 +209,38 @@ class TimePointController extends Controller
         }
 
         return response()->json([
-            "id"  => $timePoint->id,
+            "success" => true,
+            "timePointid"  => $timePoint->id,
+            "msg"  => "Deleted successfully"
+            
         ], 200);
     }
 
+
+    /**
+     * Reeubicar index
+     */
+    public function reubicar_index_deleted( $study, $index){
+        $query = TimePoint::where('is_deleted',false)->where('study_id', $study)
+                        ->where('index', '>', $index)
+                        ->decrement('index');
+    }
+
+    public function reubicar_index_modified( $study, $index, $old_index){
+        $query = TimePoint::where('is_deleted',false)->where('study_id', $study);
+
+        if ($old_index < $index) {
+            $query->whereBetween('index', [$old_index + 1, $index])
+                ->decrement('index');
+        } else {
+            $query->whereBetween('index', [$index, $old_index - 1])
+                ->increment('index');
+        } 
+    }
+
+    /**
+     * 
+     */
     public function getBy_StudyId(Request $request){
         $timePoint = TimePoint::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)

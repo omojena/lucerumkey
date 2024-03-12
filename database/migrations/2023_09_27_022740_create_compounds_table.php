@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('compounds', function (Blueprint $table) {
                 $table->id();
-                $table->string('name')->unique();
+                $table->string('name');
                 $table->string('uid')->nullable(); 
                 $table->foreignId('effectonsleep_id')->nullable()
                         ->constrained('effecton_sleeps')->cascadeOnUpdate()

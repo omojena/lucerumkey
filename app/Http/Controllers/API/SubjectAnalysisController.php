@@ -11,6 +11,7 @@ use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class SubjectAnalysisController extends Controller
 {
@@ -44,7 +45,7 @@ class SubjectAnalysisController extends Controller
             'subjectid'         => 'required',
             'invalid'           => 'required',
             'filepath'          => 'required',
-            'ownercompany'      => 'required',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
         
         if ($validator->fails()) {
@@ -61,7 +62,7 @@ class SubjectAnalysisController extends Controller
         $subject->invalid           = $request->invalid;
         $subject->filepath          = $request->filepath; 
         $subject->createdby         = Auth::user()->id;
-        $subject->ownercompany      = Auth::user()->id;
+        $subject->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
         $subject->lastupdatedby     = Auth::user()->id;
         $subject->save();
         
@@ -103,7 +104,7 @@ class SubjectAnalysisController extends Controller
             'subjectid'         => 'required',
             'invalid'           => 'required',
             'filepath'          => 'required',
-            'ownercompany'      => 'required',
+            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
         
         if ($validator->fails()) {
@@ -127,7 +128,7 @@ class SubjectAnalysisController extends Controller
             $subject->invalid           = $request->invalid;
             $subject->filepath          = $request->filepath;
             $subject->lastupdatedby     = Auth::user()->id;
-            $subject->ownercompany      = Auth::user()->id;
+            $subject->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $subject->save();
 
             return response()->json([

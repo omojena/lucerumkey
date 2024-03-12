@@ -20,7 +20,10 @@ class AnalysisResource extends JsonResource
             "state"         => $this->state,         
             "createdby"     => $this->createdby,     
             "ownercompany"  => $this->ownercompany,  
-            "lastupdatedby" => $this->lastupdatedby 
+            "lastupdatedby" => $this->lastupdatedby,
+            //"created_at"    => $this->created_at,
+            //"updated_at"    => $this->updated_at,
+
         ];
     }
 }
