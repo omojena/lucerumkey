@@ -36,7 +36,7 @@ class Handler extends ExceptionHandler
     }
 
     public function render($request, Throwable $exception){
-         
+    
         //Exceptions para rutas que no existen 
         if ($exception instanceof NotFoundHttpException) {
             return response()->json(['error' => 'This rute not found'], Response::HTTP_NOT_FOUND);
@@ -55,7 +55,7 @@ class Handler extends ExceptionHandler
             return response()->json([
                 "res" => "false",
                 "error" => "This user not have access to this route."
-            ], 404);
+            ], 403);
         }
         
         if($exception instanceof FileNotFoundException){

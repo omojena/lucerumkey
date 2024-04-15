@@ -19,13 +19,17 @@ class CompanyController extends Controller
      */
     public function index()
     {
-        $company = Company::Where('is_deleted',false)->with('Users')->get();
-        return CompanyResource::collection($company); 
+            if(Auth::user()->role == 3 || Auth::user()->role == 4){
+                $company = Company::Where('is_deleted',false)->get();
+                return CompanyResource::collection($company);            
+            }
+            $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
+            return CompanyResource::collection($company);        
     }
 
     /**
      * Store a newly created resource in storage.
-     */
+     */ 
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -44,6 +48,7 @@ class CompanyController extends Controller
             'messages' => $validator->errors(),
         ], 422); // Código de estado 422: Entidad no procesable
     }
+    if(true){
         $company = new Company();
         $company->companyname       = $request->get('companyname');
         $company->uid               = Hash::make($request->get('companyname'));
@@ -60,6 +65,11 @@ class CompanyController extends Controller
             "success" => true,
             'msg' => "Company insert correctly"
         ], 201);
+
+    }else{
+
+    }
+        
     }
 
     /**
@@ -67,6 +77,10 @@ class CompanyController extends Controller
      */
     public function show(Company $company)
     {
+        if(Auth::user()->role == 3 || Auth::user()->role == 4){
+            $company = Company::Where('is_deleted',false)->with('Users')->get();
+            return CompanyResource::collection($company);            
+        }
         $company = Company::Where('is_deleted',false)->Where('id',$company->id)->with('Users')->get();
         return CompanyResource::collection($company); 
     }

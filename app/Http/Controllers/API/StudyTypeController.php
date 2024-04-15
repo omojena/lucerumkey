@@ -5,6 +5,7 @@ use  App\Http\Controllers\Controller;
 use App\Models\StudyType;
 use App\Http\Requests\UpdateStudyTypeRequest;
 use App\Http\Resources\StudyTypeResource;
+use App\Models\TargetActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -16,7 +17,7 @@ class StudyTypeController extends Controller
      */
     public function index()
     {
-        $studyType = StudyType::Where('is_deleted',false)->get();
+        $studyType = StudyType::Where('is_deleted',false)->with('TargetActivity')->get();
         return StudyTypeResource::collection($studyType);
     }
 
@@ -27,6 +28,20 @@ class StudyTypeController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name'          => 'required|string|max:255|min:3|unique:study_types,name',
+            'target_activity' => [
+                'required',
+                function ($attribute, $value, $fail) {
+                    $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
+                    $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
+                    $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
+                                                                                                    que están en $targetActivities pero no en $existingActivities, lo que nos 
+                                                                                                    da los IDs que no existen.*/
+                    if (!empty($nonExistingActivities)) {
+                        //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
+                        $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
+                    }
+                }
+            ]
         ]);
         
         if ($validator->fails()) {
@@ -36,9 +51,10 @@ class StudyTypeController extends Controller
             ], 422); // Código de estado 422: Entidad no procesable
         }
         $studyType = new StudyType();
-        $studyType->name            = $request->name;
-        $studyType->createdby       = Auth::user()->id;
-        $studyType->lastupdatedby   = Auth::user()->id;
+        $studyType->name                = $request->name;
+        $studyType->target_activity     = $request->target_activity;
+        $studyType->createdby           = Auth::user()->id;
+        $studyType->lastupdatedby       = Auth::user()->id;
         $studyType->save();
 
         return response()->json([
@@ -73,7 +89,23 @@ class StudyTypeController extends Controller
     {
         $studyType = StudyType::findorfail($request->studytype);
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3|unique:study_types,name'.$studyType->id,
+            'name'          => 'required|string|max:255|min:3|unique:study_types,name',
+            'target_activity' => [
+                'required',
+                function ($attribute, $value, $fail) {
+                    $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
+                    $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
+                    $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
+                                                                                                    que están en $targetActivities pero no en $existingActivities, lo que nos 
+                                                                                                    da los IDs que no existen.*/
+                    
+                    if (!empty($nonExistingActivities)) {
+                        //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
+                        $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
+                        
+                    }
+                }
+            ]
         ]);
         
         if ($validator->fails()) {

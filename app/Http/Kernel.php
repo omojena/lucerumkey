@@ -9,6 +9,10 @@ class Kernel extends HttpKernel
     protected $routeMiddleware = [
         /* ... */
         'jwt.verify' => \App\Http\Middleware\JwtMiddleware::class,
+        'role' => \App\Http\Middleware\RoleMiddleware::class,
+        'user' => \App\Http\Middleware\UserMiddleware::class,
+        'companyadmin' => \App\Http\Middleware\CompanyAdminMiddleware::class,
+        'internaluser' => \App\Http\Middleware\InternalUserMiddleware::class,
     ];
     /**
      * The application's global HTTP middleware stack.
@@ -74,5 +78,9 @@ class Kernel extends HttpKernel
         'role' => \Spatie\Permission\Middlewares\RoleMiddleware::class,
         'permission' => \Spatie\Permission\Middlewares\PermissionMiddleware::class,
         'role_or_permission' => \Spatie\Permission\Middlewares\RoleOrPermissionMiddleware::class,
+        'user' => \App\Http\Middleware\UserMiddleware::class,
+        'companyadmin' => \App\Http\Middleware\CompanyAdminMiddleware::class,
+        'internaluser' => \App\Http\Middleware\InternalUserMiddleware::class,
+        
     ];
 }

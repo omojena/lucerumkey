@@ -45,7 +45,7 @@ class Subject extends Model
         return $this->belongsTo(Specie::class,'species_id');
     }
 
-    public function Strain() {
+    public function Strain() { 
         return $this->belongsTo(Strain::class,'strain_id');
     }
 

@@ -27,7 +27,7 @@ class Company extends Model
     protected $hidden = [
         'is_deleted',
         
-    ];
+    ]; 
 
     /**Relations */
     public function Users(){

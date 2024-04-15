@@ -32,15 +32,15 @@ class Dosage extends Model
         return $this->belongsTo(User::class,'createdby');
     }
 
-    public function Study(){
-        return $this->hasOne(Study::class,'study_id');
-    }
-
     public function DoseRoute(){
         return $this->belongsTo(DoseRoute::class,'route_id');
     }
 
-    public function LevelUnit(){
+    public function Study(){
+        return $this->belongsTo(Study::class,'study_id');
+    }
+
+    public function Level(){
         return $this->belongsTo(LevelUnit::class,'levelunit_id');
     }
 

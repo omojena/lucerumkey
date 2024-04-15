@@ -138,6 +138,9 @@ class ExperimentalConditionController extends Controller
         ], 200);
     }
 
+    /**
+     * obtener experiment condition por estudio 
+     */
     public function getBy_StudyId(Request $request){
         $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
                     ->where('study_id',$request->studyid)
@@ -175,11 +178,7 @@ class ExperimentalConditionController extends Controller
         if (!$study) {
             return response()->json(['mensaje' => 'Not Found']);
         }
-
-        if ($study->manualsubjects) {
-            return response()->json(['mensaje' => 'This studio has the subjects manual in true'], 200);
-        }
-
+       
         $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
                     ->where('study_id', $request->studyid)
                     ->get();

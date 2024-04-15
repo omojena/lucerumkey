@@ -38,7 +38,7 @@ class UserSeeder extends Seeder
             'uid'       =>  'jas',
             'company_id'  => 1,
             'verified'  => true,
-            'role'  => 1,
+            'role'  => 4,
             'password'  => bcrypt(12345678),                
         ]);
         $admin->assignRole($admin_role);

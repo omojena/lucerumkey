@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\AllStudiesResource;
 use App\Http\Resources\StudyResource;
 use App\Models\Compound;
 use App\Models\Dosage;
@@ -162,8 +163,9 @@ class StudyController extends Controller
             return response()->json([
                 'error' => 'Error de validación',
                 'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+            ], 422); // Código de estado 422: Entity not passed validation
         }
+
         if ($study->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
@@ -241,6 +243,9 @@ class StudyController extends Controller
         ]);
     }
 
+    /**
+     * Locked study by studyID
+     */
     public function lockedStudy(Request $request){
         $study = Study::find($request->study);
         $study->locked          = true;
@@ -251,14 +256,24 @@ class StudyController extends Controller
         return response()->json([
             "success" => true,
             "study" => $study->id,
+            "user_id" => Auth::user()->id,
+            "user_name" => Auth::user()->username,
             "msg"   => "locked successfully"
         ], 200);
 
     }
 
+    /**
+     * Get All Studies and locked user by
+     */
+    public function AllStudies(){
+        $study = Study::where('is_deleted',false)->where('locked',true)->with('UsersLocked')->get();
+        return AllStudiesResource::collection($study);
+    }
+
     public function GetallStudyId(Request $request){
         $study = Study::find($request->study);
-
         return $study;
     }
+
 }

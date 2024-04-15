@@ -32,6 +32,15 @@ class DosageSeeder extends Seeder
                 'compound_id' => 1,
                 'level' => "text",
                 'levelunit_id' => 1,
+            ],[
+                "name"      => "compound1 - 1",
+                "studyid"   => 1,
+                "routeid"   => 1,
+                "compoundid"=> 1,
+                "level"     => "1",
+                "levelunit_id" => 1,
+                'createdby' => 1,
+                'ownercompany' => 1,
             ]
         ]);
     }

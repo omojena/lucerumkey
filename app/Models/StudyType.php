@@ -11,6 +11,7 @@ class StudyType extends Model
 
     protected $fillable =[
         'name',
+        'target_activity',
         'createdby',
         'ownercompany',
         'lastupdatedby',
@@ -35,6 +36,12 @@ class StudyType extends Model
     public function Company() {
         return $this->hasOne(Company::class,'ownercompany');
     }
+
+    public function TargetActivity() {
+        return $this->belongsTo(TargetActivity::class,'id');
+    }
+
+    
 
     
 }

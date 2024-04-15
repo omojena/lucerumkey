@@ -44,6 +44,10 @@ class Study extends Model
         return $this->belongsTo(StudyType::class,'type_id');
     }
 
+    public function UsersLocked(){
+        return $this->belongsTo(User::class,'lockedby');
+    }
+
     public function Users(){
         return $this->belongsTo(User::class,'createdby');
     }
@@ -62,6 +66,10 @@ class Study extends Model
 
     public function StudyDesign() {
         $this->belongsTo(StudyDesign::class,'design_id');
+    }
+
+    public function Dosage(){
+        return $this->hasMany(Dosage::class,'id');
     }
 
     

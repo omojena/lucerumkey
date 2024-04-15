@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
                 UserSeeder::class,
                 StudyDesignSeeder::class,
                 SpecieSeeder::class,
+                TargetActivitySeeder::class,
                 StudyTypeSeeder::class,
                 EmployeeSeeder::class,
                 StudySeeder::class,

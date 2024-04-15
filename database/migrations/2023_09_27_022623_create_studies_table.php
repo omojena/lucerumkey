@@ -19,7 +19,7 @@ Schema::create('studies', function (Blueprint $table) {
         $table->foreignId('design_id')->nullable()
                 ->constrained('study_designs')->cascadeOnUpdate() 
                 ->cascadeOnDelete();
-        $table->string('name')->unique();
+        $table->string('name')->unique(); 
         $table->string('uid')->nullable()->unique();
         $table->boolean('channeltype');
         $table->integer('version')->default(0);

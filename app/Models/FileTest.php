@@ -10,8 +10,8 @@ class FileTest extends Model
     use HasFactory;
 
     protected $fillable =[
-        'study_id',
-        'file'
+        'eeg_id',
+        'file','path'
         
     ];
 

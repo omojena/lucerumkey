@@ -12,6 +12,7 @@ use Tymon\JWTAuth\Exceptions\JWTException;
 use Log;
 use Tymon\JWTAuth\Facades\JWTAuth as FacadesJWTAuth;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 
 class AutenticateController extends Controller
@@ -20,6 +21,8 @@ class AutenticateController extends Controller
     public function authenticate(Request $request)
     {
         $user = User::Where('username',$request->username)->first();
+        $id = $user->id;
+        $username = $user->username;
         if($user->verified == true){
             $credentials = $request->only('username', 'password');
             try {
@@ -29,7 +32,7 @@ class AutenticateController extends Controller
             } catch (JWTException $e) {
                 return response()->json(['error' => 'could_not_create_token'], 500);
             }
-            return response()->json(compact('token'));
+            return response()->json(compact('id','username','token'));
         }
         return response()->json([
             'res' => "error",
@@ -49,23 +52,25 @@ class AutenticateController extends Controller
             'password'  => 'required|string|min:6|confirmed', 
             'createdby' => 'nullable|integer', 
             'company_id'=> 'required|integer', 
-            'email' => 'required|email|max:255|unique:emails,email',
+            'verified'  => 'nullable|boolean',
+            'email'     => 'required|email|max:255|unique:emails,email',
         ]);
 
         if($validator->fails()){
-                return response()->json($validator->errors()->toJson(),400);
+                return response()->json($validator->errors(),400);
         }
-
+    
         $user = new User();
         $user->name         = $request->get('name');
         $user->username     = $request->get('username');
         $user->firstname    = $request->get('firstname');
         $user->lastname     = $request->get('lastname');
         $user->password     = Hash::make($request->get('password'));
-        $user->uid          = Crypt::encryptString($request->get('name').$request->get('firstname').$request->get('lastname'));
+        $user->uid          = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
         $user->role         = $request->get('role');
-        $user->company_id   = $request->get('company_id');
-        $user->createdby    = $request->get('createdby');
+        $user->verified     = $request->has('verified') ? $request->get('verified') : true;
+        $user->company_id   = Auth::user()->company_id;
+        $user->createdby    = Auth::user()->id;
         $user->save();
 
         $email = new Email();

@@ -15,7 +15,7 @@ class FileTestController extends Controller
     public function upLoad_file_eegId(Request $request)
     {
         
-        $existingFile = FileTest::where('eeg_id', $request->eegid)->first();
+        $existingFile = FileTest::where('eeg_id', $request->eegid)->where('file', $request->file('file')->getClientOriginalName())->first();
 
         $eeg = EEG::findOrFail($request->eegid);
 
@@ -26,7 +26,7 @@ class FileTestController extends Controller
             
             // Actualiza los datos del registro existente
             $existingFile->file = $request->file('file')->getClientOriginalName();
-            $existingFile->path = $request->file('file')->storeAs('Files', $existingFile->file, 'public');
+            $existingFile->path = $request->file('file')->storeAs('FilesEEG', $existingFile->file, 'public');
             $eeg->filepath = $existingFile->path;
             $existingFile->save();
             $eeg->save();
@@ -37,7 +37,7 @@ class FileTestController extends Controller
             $newFile = new FileTest();
             $newFile->eeg_id = $request->eegid;
             $newFile->file   = $request->file('file')->getClientOriginalName();
-            $newFile->path   = $request->file('file')->storeAs('Files', $newFile->file, 'public');
+            $newFile->path   = $request->file('file')->storeAs('FilesEEG', $newFile->file, 'public');
                         
             $eeg->filepath = $newFile->path;
             $eeg->save();
@@ -50,15 +50,14 @@ class FileTestController extends Controller
     /**
      * Download Dicoms
      */
-    public function download(Request $request)
+    public function download_file_eegId(Request $request)
     {
-        $tps = FileTest::Where('study_id',$request->id)->first();
-        //$tps = FileTest::Where('study_id',$request->id)->get();
-        
+        $tps = FileTest::where('eeg_id', $request->eegid)->where('file',$request->file)->first();
+                
         if($tps)
         {
-            $pathToFile = Storage::path('public/Files/' . $tps->file);
-            $fileSize = Storage::disk('public')->size('Files/' . $tps->file);
+            $pathToFile = Storage::path('public/FilesEEG/' . $tps->file);
+            $fileSize = Storage::disk('public')->size('FilesEEG/' . $tps->file);
             $headers = [
                 'Content-Type' => 'application/json',
                 'file_name' => 'attachment; filename="' . $tps->file . '"',
@@ -67,7 +66,6 @@ class FileTestController extends Controller
             
             return response()->download($pathToFile, $tps->file,$headers);
         }
-
-    }
+    }   
         
 }

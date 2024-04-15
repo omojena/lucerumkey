@@ -28,6 +28,7 @@ return new class extends Migration
                         ->constrained('targets')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->text('targetselectivity')->nullable();
+                $table->json('target_activity')->nullable();
                 $table->string('synonyms')->nullable();
                 $table->string('tradenames')->nullable();
                 $table->string('chemicalstructure')->nullable();

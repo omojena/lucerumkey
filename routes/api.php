@@ -27,8 +27,12 @@ use App\Http\Controllers\API\TargetClassController;
 use App\Http\Controllers\API\TimePointController;
 use App\Http\Controllers\API\TargetController;
 use App\Http\Controllers\AutenticateController;
+use App\Http\Controllers\EEGTypeController;
+use App\Http\Controllers\FileStudyController;
 use App\Http\Controllers\FileTestController;
 use App\Http\Controllers\LevelUnitController;
+use App\Http\Controllers\LockedConstroller;
+use App\Http\Controllers\TargetActivityController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
@@ -52,13 +56,27 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
+
+    /**
+     * Endpoints de registration
+     */
+    Route::post('register', [AutenticateController::class,'register'])->middleware('user');
     // Route::get('v1/user',[UserController::class,'getAuthenticatedUser'])->middleware('role:admin');
     Route::post('logout',[AutenticateController::class,'Logout']);
 
+    /**User */
+    Route::get('user',[UserController::class,'index']);
+    Route::post('user',[UserController::class,'store'])->middleware(['user','internaluser']);
+    Route::get('user/{user}',[UserController::class,'show']);
+    Route::put('user/{user}',[UserController::class,'update']);
     
+
     /**Company */
-    Route::resource('company', CompanyController::class);
-    Route::put('company_delete/{company}',[CompanyController::class,'destroy']);
+    Route::get('company', [CompanyController::class,'index']);
+    Route::post('company', [CompanyController::class,'store'])->middleware(['user','companyadmin','internaluser']);
+    Route::get('company/{company}', [CompanyController::class,'show']);
+    Route::put('company/{company}', [CompanyController::class,'update'])->middleware(['user','companyadmin','internaluser']);
+    Route::put('company_delete/{company}',[CompanyController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**Subject */
     Route::resource('subject',SubjectController::class);
@@ -76,7 +94,9 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     Route::resource('study',StudyController::class);
     Route::put('study_delete/{study}',[StudyController::class,'destroy']);
     Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
+    Route::get('status_study/{study}',[LockedConstroller::class,'Status_locked_study_by_id']);
     Route::post('locked_study',[StudyController::class,'lockedStudy']);
+    Route::get('all_locked_studies',[StudyController::class,'AllStudies']);
 
     /**Study Type */
     Route::resource('studytype',StudyTypeController::class);
@@ -106,6 +126,9 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     Route::resource('eeg',EEGController::class);
     Route::put('eeg_delete/{eeg}',[EEGController::class,'destroy']);
     //Route::post('uploadfileegg',[EEGController::class,'destroy']);
+    /**EEG TYPE */
+    Route::resource('eegtype',EEGTypeController::class);
+    Route::put('eegtype_delete/{eegtype}',[EEGTypeController::class,'destroy']);
 
     /**Effecton Sleep */
     Route::resource('effectionsleep',EffectonSleepController::class);
@@ -166,6 +189,12 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     Route::get('levelunit_by_dosage/{dosage}',[DosageController::class,'LevelUnitByDosage']);
     Route::get('levelunit_by_dosage_all',[DosageController::class,'LevelUnitByDosage_all']);
 
+    /**
+     * Table Target Activity
+     */
+    Route::resource('target_activity',TargetActivityController::class);
+
+
     /**GetBy y getAll StudyID */
     Route::get('subject_allstudy',[SubjectController::class,'getAll_StudyId']);
     Route::get('subject_bystudy/{studyid}',[SubjectController::class,'getBy_StudyId']);
@@ -176,8 +205,8 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     Route::get('group_allstudy',[GroupController::class,'getAll_StudyId']);
     Route::get('group_bystudy/{studyid}',[GroupController::class,'getBy_StudyId']);
 
-    Route::get('experimental_allstudy',[GroupController::class,'getAll_StudyId']);
-    Route::get('experimental_bystudy/{studyid}',[GroupController::class,'getBy_StudyId']);
+    Route::get('experimental_allstudy',[ExperimentalConditionController::class,'getAll_StudyId']);
+    Route::get('experimental_bystudy/{studyid}',[ExperimentalConditionController::class,'getBy_StudyId']);
 
     Route::get('dosage_allstudy',[DosageController::class,'getAll_StudyId']);
     Route::get('dosage_bystudy/{studyid}',[DosageController::class,'getBy_StudyId']);
@@ -196,6 +225,13 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
 
     /**File Test */
     Route::post('upload_files_eeg',[FileTestController::class,'upLoad_file_eegId']);
+    Route::post('download_fileseeg',[FileTestController::class,'download_file_eegId']);
+    
+    /**File Study */
+    Route::post('upload_study',[FileStudyController::class,'upLoad_file_studyId']);
+    Route::post('download_filestudy',[FileStudyController::class,'download_file_study']);
+
+    
 
     // ----------------------------------------------------------------//
     //Rutas cambio 3DB
@@ -240,21 +276,23 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
      */
     Route::post('delete_eeg_by_list',[EEGController::class,'Deleted_by_list']);
 
+    /**
+     * 
+     */
+    Route::get('eeg_by_subject/{subject}',[EEGController::class,'get_all_egg_by_subject']);
+
+
 
 });
 
 Route::group(['prefix'=>'v1'],function(){
 
-    Route::post('register', [AutenticateController::class,'register']);
+    
     Route::post('login', [AutenticateController::class,'authenticate']);
 
     /**Code verified */
     Route::post('sendexpirytcode',[EmailController::class,'SendExpirytCode']);
     Route::post('verifycode',[EmailController::class,'VerifyEmailCode']);
-
-    /**File Test */
-    Route::post('upload_files',[FileTestController::class,'upLoad_file']);
-    Route::get('download_filestudy/{id}',[FileTestController::class,'download']);
 
 });
 

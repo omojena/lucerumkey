@@ -221,5 +221,23 @@ class EEGController extends Controller
         }
         return response()->json(["msg" => "Listado eliminado con exito"], 200);
     }
+
+    /**
+     * Dado un Subject ID obtener todos los egg vinculados en el
+     */
+    public function get_all_egg_by_subject(Request $request){
+        $id = $request->subject;
+        $eeg = EEG::where('is_deleted', false)->where('subject_id',$id)
+            ->where('ownercompany', Auth::user()->company_id)
+            ->get();
+
+        if ($eeg->isEmpty()) {
+            $mensaje = 'Not have record';
+            return response()->json(['mensaje' => $mensaje]);
+        } else {
+            return EEGResource::collection($eeg);
+        }
+        
+    }
     
 }

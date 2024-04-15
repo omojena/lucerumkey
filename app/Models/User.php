@@ -40,6 +40,7 @@ class User extends Authenticatable implements JWTSubject
     protected $hidden = [
         'password',
         'remember_token',
+        'is_deleted'
     ];
 
     /**
@@ -52,16 +53,15 @@ class User extends Authenticatable implements JWTSubject
         'password' => 'hashed',
     ];
 
-     public function getJWTIdentifier()
+    public function getJWTIdentifier()
     {
-    	return $this->getKey();
+        return $this->getKey();
     }
 
     public function getJWTCustomClaims()
     {
-    	return [];
+        return [];
     }
-
 
     /*Relations*/
     public function Email(){
@@ -70,5 +70,14 @@ class User extends Authenticatable implements JWTSubject
 
     public function Company(){
         return $this->hasMany(Company::class,'company_id');
+    }
+
+    public function Study(){
+        return $this->hasMany(Study::class,'lockedby');
+    }
+
+    public function hasRole($role)
+    {
+        return $this->roles->contains('role', $role);
     }
 }

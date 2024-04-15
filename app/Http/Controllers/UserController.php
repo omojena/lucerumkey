@@ -12,6 +12,7 @@ use Tymon\JWTAuth\Exceptions\JWTException;
 use Log;
 use Tymon\JWTAuth\Facades\JWTAuth as FacadesJWTAuth;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 
 class UserController extends Controller
@@ -32,5 +33,155 @@ class UserController extends Controller
                 return response()->json(['token_absent'], $e->getStatusCode());
         }
         return response()->json(compact('user'));
+    }
+
+    public function index()
+    {
+        
+        if(Auth::user()->role == 1 || Auth::user()->role == 3){
+            $user = User::where('is_deleted',false)->find(Auth::user()->id);
+            return $user;
+        }elseif(Auth::user()->role == 4){
+            $user = User::where('is_deleted',false)->get();
+        return $user;    
+        }
+        $user = User::where('is_deleted',false)->where('company_id',Auth::user()->company_id)->get();
+        return $user;
+    }
+
+    /**
+     * Create a new user
+     */
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+                'name'      => 'required|string|max:255',
+                'username'  => 'required|string|max:255|unique:users,username',
+                'firstname' => 'required|string|max:255',
+                'lastname'  => 'required|string|max:255',
+                'role'      => 'nullable|integer',
+                'password'  => 'required|string|min:6|confirmed', 
+                'createdby' => 'nullable|integer', 
+                'company_id'=> 'required|integer', 
+                'verified'  => 'nullable|boolean',
+                'email'     => 'required|email|max:255|unique:emails,email',
+        ]);
+
+        if($validator->fails()){
+                return response()->json($validator->errors(),400);
+        }
+        if(Auth::user()->role == 4){
+            $user = new User();
+            $user->name         = $request->get('name');
+            $user->username     = $request->get('username');
+            $user->firstname    = $request->get('firstname');
+            $user->lastname     = $request->get('lastname');
+            $user->password     = Hash::make($request->get('password'));
+            $user->uid          = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
+            $user->role         = $request->get('role');
+            $user->verified     = $request->has('verified') ? $request->get('verified') : true;
+            if(Auth::user()->role == 2 || Auth::user()->role == 4 )
+            {
+            $user->company_id   = $request->get('company_id');
+            $user->createdby    = Auth::user()->id;
+            }
+            $user->save();
+
+            return response()->json([
+                "success" => true,
+                "msg" => "This user created successfully"
+            ], 201);
+        }else{
+            $user = new User();
+            $user->name         = $request->get('name');
+            $user->username     = $request->get('username');
+            $user->firstname    = $request->get('firstname');
+            $user->lastname     = $request->get('lastname');
+            $user->password     = Hash::make($request->get('password'));
+            $user->uid          = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
+            $user->role         = $request->get('role');
+            $user->verified     = $request->has('verified') ? $request->get('verified') : true;
+            if(Auth::user()->role == 2)
+            {
+            $user->company_id   = Auth::user()->company_id;
+            $user->createdby    = Auth::user()->id;
+            }
+            $user->save();
+
+            return response()->json([
+                "success" => true,
+                "msg" => "This user created successfully"
+            ], 201);
+        }
+
+    }
+
+    public function show(Request $request)
+    {
+        if(Auth::user()->role == 1){
+            $user = User::where('is_deleted',false)->find(Auth::user()->id);
+            return $user;
+        }else{
+            $user = User::where('is_deleted',false)->find($request->user);
+            return $user;
+        }        
+    }
+
+    /**
+     * Updates the user
+     */
+    public function update(Request $request)
+    {
+        if(Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3){
+            $user = User::where('is_deleted',false)->findorfail(Auth::user()->id);
+            $user->name         = $request->get('name');
+            $user->username     = $request->get('username');
+            $user->firstname    = $request->get('firstname');
+            $user->lastname     = $request->get('lastname');
+            $user->password     = Hash::make($request->get('password'));
+            $user->uid          = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
+            $user->role         = $request->get('role');
+            $user->verified     = $request->has('verified') ? $request->get('verified') : true;
+            $user->company_id   = Auth::user()->company_id;
+            $user->createdby    = Auth::user()->id;
+            $user->save();
+            return response()->json([
+                "success" => true,
+                "msg" => "This user updated successfully"
+            ], 200);
+        }
+        else{
+            $user = User::where('is_deleted',false)->where('company_id',Auth::user()->company_id)->find($request->user);
+            $user->name         = $request->get('name');
+            $user->username     = $request->get('username');
+            $user->firstname    = $request->get('firstname');
+            $user->lastname     = $request->get('lastname');
+            $user->password     = Hash::make($request->get('password'));
+            $user->uid          = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
+            $user->role         = $request->get('role');
+            $user->verified     = $request->has('verified') ? $request->get('verified') : true;
+            $user->company_id   = Auth::user()->company_id;
+            $user->createdby    = Auth::user()->id;
+            $user->save();
+            return response()->json([
+                "success" => true,
+                "msg" => "This user updated successfully"
+            ], 200);
+        }
+    }
+
+    /**
+     * Delete a user
+     */
+    public function destroy(Request $request)
+    {
+        $user = User::findorfail($request->user);
+        $user->is_deleted = true;
+        $user->save();
+
+        return response()->json([
+            "success" => true,
+            "msg" => "This user deleted successfully"
+        ], 200);
     }
 }
