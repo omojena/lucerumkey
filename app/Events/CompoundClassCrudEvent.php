@@ -10,17 +10,17 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class NewMessage implements ShouldBroadcast
+class CompoundClassCrudEvent implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public string $data;
+    public string $message;
     /**
      * Create a new event instance.
      */
-    public function __construct($data)
+    public function __construct(string $message)
     {
-        $this->data = $data;
+        $this->message = $message;
     }
 
     /**
@@ -31,12 +31,17 @@ class NewMessage implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new Channel('events'),
+            new Channel('compound_class'), 
         ];
-        
     }
 
-    public function broadcastAs(){
-        return 'events_prueba';
+    public function broadcastAs()
+    {
+        return $this->message;
+    }
+
+    public function broadcastWith()
+    {
+        return ['message', 'This notification message'];
     }
 }

@@ -16,6 +16,14 @@ class AnalysisRequestController extends Controller
     /**
      * Display a listing of the resource.
      */
+    /**
+     * This PHP function retrieves analysis requests associated with the authenticated user's company
+     * and returns them as a JSON response, or a message if no associated company is found.
+     * 
+     * @return If the `` collection is empty, the function will return a JSON response with
+     * the message 'This user does not have an associated company.' If the `` collection is
+     * not empty, it will return a collection of `AnalysisRequest` resources.
+     */
     public function index()
     { 
         $analysis = AnalysisRequest::where('is_deleted', false)
@@ -32,6 +40,18 @@ class AnalysisRequestController extends Controller
 
     /**
      * Store a newly created resource in storage.
+     */
+    /**
+     * The function `store` validates and stores an analysis request in a database using Laravel.
+     * 
+     * @param Request request The `store` function you provided is a controller method that handles the
+     * storing of a new `AnalysisRequest` based on the data received in the request. Let's break down
+     * the function and its parameters:
+     * 
+     * @return a JSON response. If the validation fails, it returns an error message with the
+     * validation errors and a status code of 422. If the validation passes and the AnalysisRequest is
+     * successfully created, it returns a success message with the AnalysisRequest ID and a status code
+     * of 201.
      */
     public function store(Request $request)
     {
@@ -72,6 +92,18 @@ class AnalysisRequestController extends Controller
     /**
      * Display the specified resource.
      */
+    /**
+     * The function retrieves and returns an analysis request based on specified criteria.
+     * 
+     * @param AnalysisRequest analysisrequest The `show` function you provided is responsible for
+     * fetching an analysis request based on the provided `AnalysisRequest` object. Here is a breakdown
+     * of the function:
+     * 
+     * @return If the analysis request is found based on the specified conditions, a collection
+     * containing the analysis request will be returned using the AnalysisequestResource. If the
+     * analysis request is not found, a JSON response with a message indicating that the model was not
+     * found will be returned with a status code of 404.
+     */
     public function show(AnalysisRequest $analysisrequest)
     {
         $analysis = AnalysisRequest::where('is_deleted', false)
@@ -91,6 +123,19 @@ class AnalysisRequestController extends Controller
 
     /**
      * Update the specified resource in storage.
+     */
+    /**
+     * The function updates an analysis request with validation checks and permission verification.
+     * 
+     * @param Request request The `update` function you provided is responsible for updating an
+     * `AnalysisRequest` based on the data provided in the request. Let's break down the parameters
+     * used in this function:
+     * 
+     * @return The `update` function returns a JSON response with either a success message or an error
+     * message. If the validation fails, it returns an error message with validation messages. If the
+     * user does not have an associated company or if the study is not locked by the user, it returns
+     * an error message. If the update is successful, it returns a success message with the updated
+     * AnalysisRequest ID and a message indicating
      */
     public function update(Request $request)
     {
@@ -144,6 +189,17 @@ class AnalysisRequestController extends Controller
     /**
      * Remove the specified resource from storage.
      */
+    /**
+     * The function destroys an AnalysisRequest by setting its is_deleted attribute to true.
+     * 
+     * @param Request request The `destroy` function in the code snippet is used to soft delete an
+     * `AnalysisRequest` record based on the provided request parameter.
+     * 
+     * @return The `destroy` function is returning a JSON response with the following data:
+     * - "success": true
+     * - "AnalysisRequest": the ID of the analysis request that was deleted
+     * - "msg": "Deleted successfully"
+     */
     public function destroy(Request $request)
     {
         $analysis = AnalysisRequest::findOrFail($request->analysisrequest);
@@ -157,6 +213,18 @@ class AnalysisRequestController extends Controller
         ], 200);
     }
 
+    /**
+     * The function retrieves analysis requests by study ID, filtering by owner company and non-deleted
+     * status, and returns a JSON response with the results or a message if no records are found.
+     * 
+     * @param Request request The `getBy_StudyId` function is a Laravel controller method that
+     * retrieves analysis requests based on the provided study ID. Here's a breakdown of the function:
+     * 
+     * @return The function `getBy_StudyId` returns a JSON response. If the analysis records are found
+     * based on the study ID provided in the request, it returns a collection of `AnalysisRequest`
+     * resources using the `AnalysisequestResource` collection. If no records are found, it returns a
+     * JSON response with a message 'not found records'.
+     */
     public function getBy_StudyId(Request $request){
         $analysis = AnalysisRequest::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
@@ -172,6 +240,16 @@ class AnalysisRequestController extends Controller
         } 
     }
 
+    /**
+     * The function getAll_StudyId retrieves analysis requests with a study ID belonging to the
+     * authenticated user's company, returning a JSON response with the data or a message if no records
+     * are found.
+     * 
+     * @return If the `` collection is not empty, the function will return a collection of
+     * resources using the `AnalysisequestResource::collection()` method. This means that it
+     * will return a JSON response containing the data from the analysis requests that meet the
+     * specified conditions.
+     */
     public function getAll_StudyId(){
         $analysis = AnalysisRequest::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)

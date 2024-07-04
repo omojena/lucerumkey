@@ -20,13 +20,13 @@ return new class extends Migration
             $table->string('uid')->unique();
             $table->string('password');
             $table->rememberToken();
-
-            $table->foreignId('company_id')
+            $table->foreignId('company_id')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
             $table->integer('role')->nullable();
             $table->boolean('verified')->default(false);
             $table->foreignId('createdby')->nullable();
+            $table->foreignId('lastupdatedby')->nullable();
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
         });

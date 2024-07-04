@@ -103,6 +103,17 @@ class DosageController extends Controller
     /**
      * Update the specified resource in storage.
      */
+    /**
+     * The function updates a dosage record based on the provided request data, with validations and
+     * checks related to the associated study and user permissions.
+     * 
+     * @param Request request The `update` function you provided is responsible for updating a dosage
+     * record based on the data received in the request. Let's break down the parameters used in this
+     * function:
+     * 
+     * @return The code snippet provided is a PHP function that handles the update of a dosage record
+     * based on the data received in a request.
+     */
     public function update(Request $request)
     {
         $dosage = Dosage::findorfail($request->dosage);
@@ -120,9 +131,16 @@ class DosageController extends Controller
                 'min:3','max:255',
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
-                Rule::unique('dosages')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                }),
+                function ($attribute, $value, $fail) use ($request) {
+                    $existing = Dosage::where('name', $value)
+                                     ->where('id', '!=', $request->dosage)
+                                     ->where('is_deleted', false)
+                                     ->first();
+                    
+                    if ($existing) {
+                        $fail('The name has already been taken.');
+                    }
+                },
             ],    
         ]);
     

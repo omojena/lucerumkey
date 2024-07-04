@@ -17,9 +17,8 @@ return new class extends Migration
                     ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();
             $table->string('email')->unique();
-            $table->string('verificationcode')->unique();
+            $table->string('verificationcode')->nullable()->unique();
             $table->boolean('verified')->default(false);
-            $table->timestamp('codecreationdate')->nullable();
             $table->timestamp('expirydate')->nullable();
             $table->boolean('is_deleted')->default(false);
             $table->boolean('confirmed')->nullable()->default(false);            

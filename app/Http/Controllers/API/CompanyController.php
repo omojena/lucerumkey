@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Events\CompanyCrudEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompanyResource;
 use App\Models\Company;
@@ -48,7 +49,7 @@ class CompanyController extends Controller
             'messages' => $validator->errors(),
         ], 422); // Código de estado 422: Entidad no procesable
     }
-    if(true){
+    
         $company = new Company();
         $company->companyname       = $request->get('companyname');
         $company->uid               = Hash::make($request->get('companyname'));
@@ -60,28 +61,29 @@ class CompanyController extends Controller
         $company->createdby         = Auth::user()->id;
         $company->lastupdatedby     = Auth::user()->id;
         $company->save();
+
+        $message = "Company insert correctly";
+        //event(new CompanyCrudEvent($message));
+        
         
         return response()->json([
             "success" => true,
-            'msg' => "Company insert correctly"
+            'msg' => "Company insert correctly",
+            'id' => $company->id
         ], 201);
-
-    }else{
-
-    }
         
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Company $company)
+    public function show(Request $request)
     {
         if(Auth::user()->role == 3 || Auth::user()->role == 4){
-            $company = Company::Where('is_deleted',false)->with('Users')->get();
+            $company = Company::Where('is_deleted',false)->where('id',$request->company)->get();
             return CompanyResource::collection($company);            
         }
-        $company = Company::Where('is_deleted',false)->Where('id',$company->id)->with('Users')->get();
+        $company = Company::Where('is_deleted',false)->where('id',$request->company)->get();
         return CompanyResource::collection($company); 
     }
 
@@ -96,7 +98,7 @@ class CompanyController extends Controller
             'companyname'       => 'required|max:255,|string|unique:companies,companyname,'.$company->id,
             'countryoforigin'   => 'required|max:255,|string',
             'address'           => 'required|max:255,|string|unique:companies,address,'.$company->id,
-            'registeringcode'   => 'required|unique:companies,registeringcode'.$company->id,
+            'registeringcode'   => 'required|unique:companies,registeringcode,'.$company->id,
             'codecreationdate'  => 'nullable',
             'expirydate'        => 'nullable',
             'createdby'         => 'nullable',
@@ -115,6 +117,7 @@ class CompanyController extends Controller
                 "msg" => "Company not found",
             ], 404);
         }else{
+
         $company->companyname       = $request->get('companyname');
         $company->uid               = Hash::make($request->get('companyname'));
         $company->countryoforigin   = $request->get('countryoforigin');
@@ -124,10 +127,14 @@ class CompanyController extends Controller
         $company->expirydate        = $request->get('expirydate');
         $company->lastupdatedby     = Auth::user()->id;
         $company->save();
+
+        $message = "Company update correctly";
+        //event(new CompanyCrudEvent($message));
             
             return response()->json([
             "success" => true,
-            'msg' => "Company update correctly"
+            'msg' => "Company update correctly",
+            'id' => $company->id
             ], 200);
         }
         
@@ -141,6 +148,9 @@ class CompanyController extends Controller
         $company = Company::findorfail($request->company);
         $company->is_deleted = 'true';
         $company->save();
+        
+        $message = "Company deleted correctly";
+        //event(new CompanyCrudEvent($message));
         
         return response()->json([
             "success" => true,

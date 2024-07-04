@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\LoginUserEvent;
+use App\Events\RealTimeEvent;
 use App\Models\Email;
 use Illuminate\Http\Request;
 use App\Models\User;
@@ -17,13 +19,35 @@ use Illuminate\Support\Facades\Crypt;
 
 class AutenticateController extends Controller
 {
+
     /**Autenticacion de usuario */
+    /**
+     * The function `authenticate` in PHP validates user credentials, generates a JWT token for
+     * authentication, and returns user information along with the token.
+     * 
+     * @param Request request The `authenticate` function you provided is used to authenticate a user
+     * based on the provided username and password in the request. Here's a breakdown of the parameters
+     * used in the function:
+     * 
+     * @return The `authenticate` function is returning a JSON response containing the user's ID,
+     * username, and a JWT token upon successful authentication. If the validation fails, it returns
+     * the validation errors. If the authentication fails, it returns an error message indicating
+     * invalid credentials. If an exception occurs during token creation, it returns an error message
+     * stating that the token could not be created.
+     */
     public function authenticate(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'username'  => 'required|string',
+            'password'  => 'required|string', 
+        ]);
+
+        if($validator->fails()){
+                return response()->json($validator->errors(),400);
+        }
+        
         $user = User::Where('username',$request->username)->first();
-        $id = $user->id;
-        $username = $user->username;
-        if($user->verified == true){
+    
             $credentials = $request->only('username', 'password');
             try {
                 if (! $token = FacadesJWTAuth::attempt($credentials)) {
@@ -32,12 +56,9 @@ class AutenticateController extends Controller
             } catch (JWTException $e) {
                 return response()->json(['error' => 'could_not_create_token'], 500);
             }
+            $username = $user->username;
+            $id = $user->id;
             return response()->json(compact('id','username','token'));
-        }
-        return response()->json([
-            'res' => "error",
-            "msg" => "user not verified"
-        ], 400);
     }
 
     /**Registro de usuarios */

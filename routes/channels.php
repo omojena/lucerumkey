@@ -16,3 +16,19 @@ use Illuminate\Support\Facades\Broadcast;
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id;
 });
+
+Broadcast::channel('user', function ($user) {
+    return true;
+});
+Broadcast::channel('company', function ($company) {
+    return true;
+});
+Broadcast::channel('compound_class', function ($compound_class) {
+    return true;
+});
+Broadcast::channel('compound_sub_class', function ($compound_sub_class) {
+    return true;
+});
+Broadcast::channel('compound', function ($compound) {
+    return true;
+});

@@ -19,13 +19,15 @@ class CompanySeeder extends Seeder
                 'uid' => "primera",
                 'countryoforigin' => "itaili",
                 'registeringcode' => "201",
-               // 'createdby' => 1
+                'createdby' => 1,
+                'lastupdatedby' => 1
             ],[
                 'companyname' => "segundo",
                 'uid' => "segundo",
                 'countryoforigin' => "france",
                 'registeringcode' => "202",
-                //'createdby' => 2
+                'createdby' => 1,
+                'lastupdatedby' => 1
             ]
     ]);
     }

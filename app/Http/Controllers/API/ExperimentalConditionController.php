@@ -178,7 +178,7 @@ class ExperimentalConditionController extends Controller
         if (!$study) {
             return response()->json(['mensaje' => 'Not Found']);
         }
-       
+    
         $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
                     ->where('study_id', $request->studyid)
                     ->get();

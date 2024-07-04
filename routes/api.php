@@ -69,13 +69,17 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     Route::post('user',[UserController::class,'store'])->middleware(['user','internaluser']);
     Route::get('user/{user}',[UserController::class,'show']);
     Route::put('user/{user}',[UserController::class,'update']);
-    
+    Route::put('user_deleted/{user}',[UserController::class,'destroy']);
+
+    /** Email */
+    Route::resource('email', EmailController::class);
+    Route::put('email_deleted/{email}',[EmailController::class,'destroy']);
 
     /**Company */
     Route::get('company', [CompanyController::class,'index']);
     Route::post('company', [CompanyController::class,'store'])->middleware(['user','companyadmin','internaluser']);
     Route::get('company/{company}', [CompanyController::class,'show']);
-    Route::put('company/{company}', [CompanyController::class,'update'])->middleware(['user','companyadmin','internaluser']);
+    Route::put('company/{company}', [CompanyController::class,'update'])->middleware(['user','internaluser']);
     Route::put('company_delete/{company}',[CompanyController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**Subject */
@@ -91,12 +95,17 @@ Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
     Route::put('employee_delete/{employee}',[EmployeeController::class,'destroy']);
 
     /**Study */
+    /* The above code is defining routes in a PHP Laravel application. Here is a breakdown of what each
+    route is doing: */
     Route::resource('study',StudyController::class);
     Route::put('study_delete/{study}',[StudyController::class,'destroy']);
     Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
+    Route::get('unlocked_study_id/{study}',[StudyController::class,'unlockedStudyById']);
+    
     Route::get('status_study/{study}',[LockedConstroller::class,'Status_locked_study_by_id']);
     Route::post('locked_study',[StudyController::class,'lockedStudy']);
     Route::get('all_locked_studies',[StudyController::class,'AllStudies']);
+    Route::get('study_by_company/{company}',[StudyController::class,'StudyByOwnercompany'])->middleware(['user','companyadmin']);
 
     /**Study Type */
     Route::resource('studytype',StudyTypeController::class);
@@ -295,6 +304,8 @@ Route::group(['prefix'=>'v1'],function(){
     Route::post('verifycode',[EmailController::class,'VerifyEmailCode']);
 
 });
+
+Route::get('/websocket', [AutenticateController::class,'llamarEvento']);
 
 
 

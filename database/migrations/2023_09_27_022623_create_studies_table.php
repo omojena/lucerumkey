@@ -23,8 +23,8 @@ Schema::create('studies', function (Blueprint $table) {
         $table->string('uid')->nullable()->unique();
         $table->boolean('channeltype');
         $table->integer('version')->default(0);
-        $table->enum('state',["Design completed","Data entered","Requested","Verified","Verified required"
-                        ,"Analysis in progress","Analysis Completed"]);
+        $table->enum('state',["Verification required","Design completed","Data entered","Analysis requested",
+                                "Verified","Analysis in progress","Analysis completed"]);
         $table->string('datacollectionf')->nullable();
         $table->boolean('locked')->default(false);
         $table->foreignId('lockedby')->nullable()

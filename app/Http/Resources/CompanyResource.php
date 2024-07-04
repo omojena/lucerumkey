@@ -23,9 +23,10 @@ class CompanyResource extends JsonResource
             "registeringcode" => $this->registeringcode,
             "codecreationdate" => $this->codecreationdate,
             "expirydate" => $this->expirydate,
+            "createdby" => $this->createdby,    
+            "lastupdatedby" => $this->lastupdatedby,    
             "created_at" => $this->created_at,
             "updated_at" => $this->updated_at,
-            "users" => $this->Users    
         ];
     }
 }

@@ -32,7 +32,7 @@ class UserSeeder extends Seeder
 
         $admin = User::create([
             'name'      => 'John',
-            'username'  => 'Admin',
+            'username'  => 'SysAdmin',
             'firstname' => 'Smiths',
             'lastname'  => 'Smith',
             'uid'       =>  'jas',
@@ -42,35 +42,6 @@ class UserSeeder extends Seeder
             'password'  => bcrypt(12345678),                
         ]);
         $admin->assignRole($admin_role);
-        $admin->givePermissionTo([
-            $user_get, 
-            $user_create,
-            $user_update,
-            $user_delete,
-            $user_list
-        ]);
-
-        $user_role = Role::create(['name' => 'user']);
-        $user_role->givePermissionTo([
-            $user_get, 
-            $user_create,
-            $user_update,
-            $user_delete,
-            $user_list
-        ]);
-
-        $user = User::create([
-            'name'      => 'Yan',
-            'username'  => 'User',
-            'firstname' => 'Smiths',
-            'lastname'  => 'Smith',
-            'uid'       =>  'jasd',
-            'company_id'  => 1,
-            'verified'  => true,
-            'role'  => 2,
-            'password'  => bcrypt(12345678),                
-        ]);
-        $user->assignRole($user_role);
         $admin->givePermissionTo([
             $user_get, 
             $user_create,

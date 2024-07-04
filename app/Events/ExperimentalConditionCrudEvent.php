@@ -10,17 +10,16 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class OnlineEvent
+class ExperimentalConditionCrudEvent
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public string $data;
     /**
      * Create a new event instance.
      */
-    public function __construct($data)
+    public function __construct()
     {
-        $this->data = $data;
+        //
     }
 
     /**
@@ -31,11 +30,7 @@ class OnlineEvent
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('EstadoChannel'),
+            new PrivateChannel('channel-name'),
         ];
-    }
-
-    public function broadcastAs(){
-        return 'Cliente Online';
     }
 }

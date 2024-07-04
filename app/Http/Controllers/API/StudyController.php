@@ -7,7 +7,9 @@ use App\Http\Resources\AllStudiesResource;
 use App\Http\Resources\StudyResource;
 use App\Models\Compound;
 use App\Models\Dosage;
+use App\Models\Email;
 use App\Models\Study;
+use App\Notifications\EmailStudyNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,10 +27,11 @@ class StudyController extends Controller
         $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         
         $study_ids = Study::where('is_deleted', false)
-        ->where('ownercompany', Auth::user()->company_id)
-        ->pluck('id');
+                        ->where('ownercompany', Auth::user()->company_id)
+                        ->pluck('id');
 
         $list_name = [];
+        $unique_elements = [];
 
         foreach ($study_ids as $study_id) {
             $list_compounds_ids = Dosage::where('is_deleted', false)
@@ -42,20 +45,33 @@ class StudyController extends Controller
                     ->where('id', $compound_id)
                     ->first();
 
-                $list_name[] = $compound->name;
+                $element = [
+                    'study_id' => $study_id,
+                    //'compound_id' => $compound_id,
+                    'compound_name' => $compound->name
+                ];
+
+                $key = $study_id . '-' . $compound->name;
+
+                if (!isset($unique_elements[$key])) {
+                    $unique_elements[$key] = true;
+                    $list_name[] = $element;
+                }
             }
         }
         
         if ($study->isEmpty()) {
             // El registro está vacío, muestra un mensaje
+            
             $mensaje = 'This user does not have an associated company.';
             return response()->json(['mensaje' => $mensaje]);
         } else {
-            // El registro no está vacío, devolver los recursos
+            // El registro no está vacío, devolver los recursos         
             return response()->json([
                 "Study" => StudyResource::collection($study),
                 "Names_Compound" => $list_name
-            ]);
+            ]);           
+
         }
     }
 
@@ -71,8 +87,8 @@ class StudyController extends Controller
             'uid'               => 'nullable|max:255,|string',
             'name'              => 'required|min:4|max:255,|string|unique:studies,name',
             'channeltype'       => 'required',
-            'state'             => 'required|in:"Design completed","Data entered","Requested","Verified","Verified required"
-                                                    ,"Analysis in progress","Analysis Completed"',
+            'state'             => 'required|in:"Verification required","Design completed","Data entered","Analysis requested",
+                                                "Verified","Analysis in progress","Analysis completed"',
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
         ]);
@@ -149,8 +165,8 @@ class StudyController extends Controller
             'uid'               => 'nullable|max:255,|string|unique:studies,uid,'.$study->id,
             'name'              => 'required|max:255,|string|unique:studies,name,'.$study->id,
             'channeltype'       => 'required',
-            'state'             => 'required|in:"Design completed","Data entered","Requested","Verified"
-                                                    ,"Analysis in progress","Analysis Completed"',
+            'state'             => 'required|in:"Verification required","Design completed","Data entered","Analysis requested",
+                                                "Verified","Analysis in progress","Analysis completed"',
             'locked'            => 'nullable|boolean',
             'lockedby'          => ['nullable','integer',Rule::exists('users', 'id')],
             'lockedmoment'      => 'nullable',
@@ -171,7 +187,6 @@ class StudyController extends Controller
                 "success" => false,
                 "msg" => "This user does not have an associated company."
             ], 400);
-
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $study->type_id             = $request->typeid;
             $study->design_id           = $request->designid;
@@ -190,7 +205,17 @@ class StudyController extends Controller
             $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $study->lastupdatedby       = Auth::user()->id;
             $study->save();
-
+            
+            //enviar email notificando al ultimo usuario del cambio del studio
+            if($request->state == 'Analysis completed'){
+                $email = Email::where('user_id', Auth::user()->id)->first();
+                $email->notify(new EmailStudyNotification());
+            }else {
+                return response()->json([
+                    "error" => true,
+                    "message" => "Check your email"
+                ], 400);
+            }
             return response()->json([
                 "success" => true,
                 "study" => $study->id,
@@ -220,6 +245,15 @@ class StudyController extends Controller
         ], 200);
     }
 
+    /**
+     * The function `unlockedStudy` unlocks any studies that have been locked for more than 10 minutes.
+     * 
+     * @return The `unlockedStudy()` function is returning a JSON response with the "studio" key
+     * containing all the Study records fetched using `Study::all()`. The commented out code suggests
+     * that there was an intention to check if the difference in minutes between the current time and
+     * the locked moment of each study is greater than 10 minutes, but it is currently disabled. The
+     * function then loops through each study,
+     */
     
     public function unlockedStudy(){
         $study = Study::all();
@@ -241,6 +275,39 @@ class StudyController extends Controller
             "studio" => $study,
             //"minutos" =>$min
         ]);
+    }
+
+    /**
+     * The function `unlockedStudyById` unlocks a study if it is currently locked and returns a success
+     * message accordingly.
+     * 
+     * @param Request request The `unlockedStudyById` function takes a Request object as a parameter.
+     * This Request object likely contains information needed to identify the study that needs to be
+     * unlocked. The function then retrieves the study based on the provided study ID from the request.
+     * 
+     * @return The `unlockedStudyById` function returns a JSON response with a success status and a
+     * message indicating whether the study was successfully unlocked or not. If the study is already
+     * unlocked (`->locked == true`), it returns a JSON response with `"success" => false` and a
+     * message saying "This study is unlocked". If the study is not already unlocked, it sets the
+     * `locked`
+     */
+    
+    //Unlocked studyById 
+    public function unlockedStudyById(Request $request){
+        $study = Study::find($request->study);
+        if ($study->locked == true){
+            return response()->json([
+                "success" => false,
+                "msg" => "This study is unlocked"
+            ]);
+        }else{
+            $study->locked = true;
+            $study->save();
+            return response()->json([
+                "success" => true,
+                "msg" => "The study is unlocked successfully"
+            ]);
+        }
     }
 
     /**
@@ -276,4 +343,11 @@ class StudyController extends Controller
         return $study;
     }
 
+    /**
+     * Get allStudies by OwnerCompany association
+     */
+    public function StudyByOwnercompany(Request $request){
+        $study = Study::where('is_deleted',false)->where('ownercompany',$request->company)->get();
+        return StudyResource::collection($study);
+    }
 }
