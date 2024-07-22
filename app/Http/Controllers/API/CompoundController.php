@@ -36,7 +36,7 @@ class CompoundController extends Controller
 
     /**
      * Store a newly created resource in storage.
-     */
+     */ 
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -54,15 +54,13 @@ class CompoundController extends Controller
             'bioactivity'           =>'nullable|min:1|string',
             'description'           =>'nullable|min:1|string',
             'abusepotential'        =>'required|boolean',
-            'name'              => [
-                'required','string',
-                'min:3','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                Rule::unique('compounds')->where(function ($query) use ($request) {
-                    return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);;
-                }),
-            ],    
+            'name'                  => ['required','string','min:3','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('compounds')->where(function ($query) use ($request) {
+                                            return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);;
+                                        }),
+                                    ],    
         ]);
     
         if ($validator->fails()) {
@@ -139,15 +137,13 @@ class CompoundController extends Controller
             'description'           =>'nullable|min:1|string',
             'abusepotential'        =>'required|boolean',
             'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => [
-                'required','string',
-                'min:3','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                Rule::unique('compounds')->where(function ($query) use ($request) {
-                    return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
-                }),
-            ],    
+            'name'                  => ['required','string','min:3','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('compounds')->where(function ($query) use ($request) {
+                                            return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
+                                        }),
+                                    ],    
         ]);
     
         if ($validator->fails()) {

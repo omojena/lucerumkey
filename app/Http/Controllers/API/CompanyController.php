@@ -6,10 +6,12 @@ use App\Events\CompanyCrudEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompanyResource;
 use App\Models\Company;
+use App\Models\Log;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+//use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class CompanyController extends Controller
@@ -20,12 +22,16 @@ class CompanyController extends Controller
      */
     public function index()
     {
-            if(Auth::user()->role == 3 || Auth::user()->role == 4){
+            if(Auth::user()->role == 3 || Auth::user()->role == 4)
+            {
                 $company = Company::Where('is_deleted',false)->get();
+                //Log::info('Este es un mensaje de información');
                 return CompanyResource::collection($company);            
             }
             $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
+            //Log::info('Este es un mensaje de información');
             return CompanyResource::collection($company);        
+            
     }
 
     /**
@@ -148,9 +154,6 @@ class CompanyController extends Controller
         $company = Company::findorfail($request->company);
         $company->is_deleted = 'true';
         $company->save();
-        
-        $message = "Company deleted correctly";
-        //event(new CompanyCrudEvent($message));
         
         return response()->json([
             "success" => true,

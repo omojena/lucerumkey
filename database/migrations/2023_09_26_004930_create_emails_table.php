@@ -16,8 +16,8 @@ return new class extends Migration
             $table->foreignId('user_id')
                     ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-            $table->string('email')->unique();
-            $table->string('verificationcode')->nullable()->unique();
+            $table->string('email');
+            $table->string('verificationcode')->nullable();
             $table->boolean('verified')->default(false);
             $table->timestamp('expirydate')->nullable();
             $table->boolean('is_deleted')->default(false);

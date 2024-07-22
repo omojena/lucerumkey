@@ -18,14 +18,12 @@ use Illuminate\Validation\Rule;
 
 class StudyController extends Controller
 {
-    
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
-        
+        $study  = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();        
         $study_ids = Study::where('is_deleted', false)
                         ->where('ownercompany', Auth::user()->company_id)
                         ->pluck('id');
@@ -84,13 +82,25 @@ class StudyController extends Controller
         $validator = Validator::make($request->all(), [
             'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
             'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
-            'uid'               => 'nullable|max:255,|string',
-            'name'              => 'required|min:4|max:255,|string|unique:studies,name',
             'channeltype'       => 'required',
             'state'             => 'required|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed"',
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
+            'name'              => ['required','string','min:3','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('studies')->where(function ($query) use ($request) {
+                                        return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
+                                    }),
+                                ],
+            'uid'              => ['nullable','string','min:3','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('studies')->where(function ($query) use ($request) {
+                                        return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
+                                    }),
+                                ],  
         ]);
     
         if ($validator->fails()) {
@@ -162,8 +172,6 @@ class StudyController extends Controller
         $validator = Validator::make($request->all(), [
             'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
             'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
-            'uid'               => 'nullable|max:255,|string|unique:studies,uid,'.$study->id,
-            'name'              => 'required|max:255,|string|unique:studies,name,'.$study->id,
             'channeltype'       => 'required',
             'state'             => 'required|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed"',
@@ -172,7 +180,34 @@ class StudyController extends Controller
             'lockedmoment'      => 'nullable',
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
-            
+            'name'              => ['required','string','min:3','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                    no se puede repetir ese nombre*/
+                                    function ($attribute, $value, $fail) use ($request) {
+                                        $existing = Study::where('name', $value)
+                                                        ->where('id', '!=', $request->study)
+                                                        ->where('is_deleted', false)
+                                                        ->first();
+                                        
+                                        if ($existing) {
+                                            $fail('The name has already been taken.');
+                                        }
+                                    },
+                                ],    
+            'uid'               => ['nullable','string','min:3','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                    no se puede repetir ese nombre*/
+                                    function ($attribute, $value, $fail) use ($request) {
+                                        $existing = Study::where('uid', $value)
+                                                        ->where('id', '!=', $request->study)
+                                                        ->where('is_deleted', false)
+                                                        ->first();
+                                        
+                                        if ($existing) {
+                                            $fail('The uid has already been taken.');
+                                        }
+                                    },
+                                ],       
         ]);
     
         if ($validator->fails()) {
@@ -210,11 +245,6 @@ class StudyController extends Controller
             if($request->state == 'Analysis completed'){
                 $email = Email::where('user_id', Auth::user()->id)->first();
                 $email->notify(new EmailStudyNotification());
-            }else {
-                return response()->json([
-                    "error" => true,
-                    "message" => "Check your email"
-                ], 400);
             }
             return response()->json([
                 "success" => true,

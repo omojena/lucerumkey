@@ -27,21 +27,20 @@ class StudyTypeController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3|unique:study_types,name',
-            'target_activity' => [
-                'required',
-                function ($attribute, $value, $fail) {
-                    $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
-                    $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
-                    $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
-                                                                                                    que están en $targetActivities pero no en $existingActivities, lo que nos 
-                                                                                                    da los IDs que no existen.*/
-                    if (!empty($nonExistingActivities)) {
-                        //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
-                        $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
-                    }
-                }
-            ]
+            'name'              => 'required|string|max:255|min:3|unique:study_types,name',
+            'target_activity'   => ['nullable',
+                            function ($attribute, $value, $fail) {
+                                $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
+                                $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
+                                $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
+                                                                                                                que están en $targetActivities pero no en $existingActivities, lo que nos 
+                                                                                                                da los IDs que no existen.*/
+                                if (!empty($nonExistingActivities)) {
+                                    //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
+                                    $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
+                                }
+                            }
+                        ]
         ]);
         
         if ($validator->fails()) {
@@ -89,23 +88,22 @@ class StudyTypeController extends Controller
     {
         $studyType = StudyType::findorfail($request->studytype);
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3|unique:study_types,name',
-            'target_activity' => [
-                'required',
-                function ($attribute, $value, $fail) {
-                    $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
-                    $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
-                    $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
-                                                                                                    que están en $targetActivities pero no en $existingActivities, lo que nos 
-                                                                                                    da los IDs que no existen.*/
-                    
-                    if (!empty($nonExistingActivities)) {
-                        //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
-                        $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
-                        
-                    }
-                }
-            ]
+            'name'              => 'required|string|max:255|min:3|unique:study_types,name',
+            'target_activity'   => ['nullable',
+                            function ($attribute, $value, $fail) {
+                                $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
+                                $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
+                                $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
+                                                                                                                que están en $targetActivities pero no en $existingActivities, lo que nos 
+                                                                                                                da los IDs que no existen.*/
+                                
+                                if (!empty($nonExistingActivities)) {
+                                    //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
+                                    $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
+                                    
+                                }
+                            }
+                        ]
         ]);
         
         if ($validator->fails()) {

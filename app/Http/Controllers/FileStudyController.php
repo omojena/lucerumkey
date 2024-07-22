@@ -15,6 +15,7 @@ class FileStudyController extends Controller
     public function upLoad_file_studyId(Request $request)
     {
         $existingFile = FileStudy::where('study_id', $request->study)->where('file', $request->file('file')->getClientOriginalName())->first();
+        $study = Study::find($request->study);
 
         if ($existingFile) {
             // El registro existe
@@ -23,17 +24,28 @@ class FileStudyController extends Controller
             
             // Actualiza los datos del registro existente
             $existingFile->file = $request->file('file')->getClientOriginalName();
-            $existingFile->path = $request->file('file')->storeAs('FilesStudy', $existingFile->file, 'public');
+            $newFilePath = $request->file('file')->storeAs('FilesStudy', $existingFile->file, 'public');
+            $existingFile->path = $newFilePath;
+            $fullFilePath = storage_path('app/public/' . $newFilePath);
             $existingFile->save();
+            // Se le pasa aqui la url completa donde se guarda el fichero subido */
+            $study->batchfileaddress = $fullFilePath;
+            $study->save();
+            
             
             return response()->json(["msg" => "El archivo existente ha sido actualizado"]);
         } else {
-            // El registro no existe, crea uno nuevo
+            // El registro no existe, crea uno nuevo */
             $newFile = new FileStudy();
             $newFile->study_id = $request->study;
             $newFile->file   = $request->file('file')->getClientOriginalName();
-            $newFile->path   = $request->file('file')->storeAs('FilesStudy', $newFile->file, 'public');
+            $newFilePath    = $request->file('file')->storeAs('FilesStudy', $newFile->file, 'public');
+            $newFile->path = $newFilePath;
+            $fullFilePath = storage_path('app/public/' . $newFilePath);
             $newFile->save();
+            // Se le pasa aqui la url completa donde se guarda el fichero subido */
+            $study->batchfileaddress = $fullFilePath;
+            $study->save();
             
             return response()->json(['path' => $newFile->file, "msg" => "Archivo subido correctamente"]);
         }    
@@ -45,8 +57,7 @@ class FileStudyController extends Controller
     public function download_file_study(Request $request)
     {
         $tps = FileStudy::where('study_id', $request->study)->where('file',$request->file)->first();
-        //return $existingFile;
-                
+                        
         if($tps)
         {
             $pathToFile = Storage::path('public/FilesStudy/' . $tps->file);

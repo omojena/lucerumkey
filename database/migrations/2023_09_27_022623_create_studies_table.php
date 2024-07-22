@@ -19,8 +19,8 @@ Schema::create('studies', function (Blueprint $table) {
         $table->foreignId('design_id')->nullable()
                 ->constrained('study_designs')->cascadeOnUpdate() 
                 ->cascadeOnDelete();
-        $table->string('name')->unique(); 
-        $table->string('uid')->nullable()->unique();
+        $table->string('name'); 
+        $table->string('uid')->nullable();
         $table->boolean('channeltype');
         $table->integer('version')->default(0);
         $table->enum('state',["Verification required","Design completed","Data entered","Analysis requested",
@@ -33,6 +33,7 @@ Schema::create('studies', function (Blueprint $table) {
         $table->timestamp('lockedmoment')->nullable();
         $table->boolean('manualsubjects')->default(true);
         $table->boolean('valid')->default(true);
+        $table->string('batchfileaddress')->nullable();
         $table->foreignId('ownercompany')->nullable()
                 ->constrained('companies')->cascadeOnUpdate()
                 ->cascadeOnDelete();

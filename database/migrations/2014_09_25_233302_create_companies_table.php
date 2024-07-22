@@ -13,11 +13,11 @@ return new class extends Migration
     {
         Schema::create('companies', function (Blueprint $table) {
             $table->id();
-            $table->string('companyname')->unique();
-            $table->string('uid')->nullable()->unique();
+            $table->string('companyname'); 
+            $table->string('uid')->nullable();
             $table->string('countryoforigin');
-            $table->string('address')->nullable()->unique();
-            $table->string('registeringcode')->unique();
+            $table->string('address')->nullable();
+            $table->string('registeringcode');
             $table->timestamp('codecreationdate')->nullable();
             $table->timestamp('expirydate')->nullable();
             $table->foreignId('createdby');

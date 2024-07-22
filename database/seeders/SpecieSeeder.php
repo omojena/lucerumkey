@@ -14,10 +14,33 @@ class SpecieSeeder extends Seeder
     public function run(): void
     {
         DB::table('species')->insert([
-            'name' => 'species',
-            'createdby' => 1,
-            'ownercompany' => 1,
-            'description' => '/tmp/',
+            [
+                'name' => 'Mouse',
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'description' => '/tmp/',
+            ],[
+                'name' => 'Rat',
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'description' => '/tmp/',
+            ],[
+                'name' => 'Dog',
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'description' => '/tmp/',
+            ],[
+                'name' => 'Monkey',
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'description' => '/tmp/',
+            ],[
+                'name' => 'Pig',
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'description' => '/tmp/',
+            ]
+            
         ]);
     }
 }

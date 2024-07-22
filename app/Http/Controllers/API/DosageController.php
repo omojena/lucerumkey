@@ -43,17 +43,15 @@ class DosageController extends Controller
             'routeid'       => ['required','integer',Rule::exists('dose_routes', 'id')],
             'compoundid'    => ['required','integer',Rule::exists('compounds', 'id')],
             'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
-            'level'         => 'nullable',
+            'level'         => 'required',
             'levelunit'     => 'nullable',
-            'name'              => [
-                'required','string',
-                'min:3','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                Rule::unique('dosages')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                }),
-            ],    
+            'name'          => ['required','string','min:3','max:255',
+                                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                no se puede repetir ese nombre*/
+                                Rule::unique('dosages')->where(function ($query) use ($request) {
+                                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                }),
+                            ],    
         ]);
     
         if ($validator->fails()) {
@@ -73,6 +71,8 @@ class DosageController extends Controller
             $dosage->ownercompany   = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $dosage->lastupdatedby  = Auth::user()->id;
             $dosage->save();
+            /*Logs enviado en la db*/
+            $this->logs($request->studyid, 'post', "se inserto un dosage", 'routa');
 
             return response()->json([
                 "success" => true,
@@ -126,22 +126,19 @@ class DosageController extends Controller
             'level'         => 'nullable',
             'levelunit'     => 'nullable',
             'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => [
-                'required','string',
-                'min:3','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                function ($attribute, $value, $fail) use ($request) {
-                    $existing = Dosage::where('name', $value)
-                                     ->where('id', '!=', $request->dosage)
-                                     ->where('is_deleted', false)
-                                     ->first();
-                    
-                    if ($existing) {
-                        $fail('The name has already been taken.');
-                    }
-                },
-            ],    
+            'name'          => ['required','string','min:3','max:255',
+                                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                no se puede repetir ese nombre*/
+                                function ($attribute, $value, $fail) use ($request) {
+                                    $existing = Dosage::where('name', $value)
+                                                    ->where('id', '!=', $request->dosage)
+                                                    ->where('is_deleted', false)
+                                                    ->first();                    
+                                    if ($existing) {
+                                        $fail('The name has already been taken.');
+                                    }
+                                },
+                            ],    
         ]);
     
         if ($validator->fails()) {
@@ -168,6 +165,9 @@ class DosageController extends Controller
             $dosage->ownercompany   = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $study->save();
             $dosage->save();
+
+            /*Logs enviado en la db*/
+            $this->logs($request->studyid, 'update', "se actualizo un dosage", 'routa');
 
             return response()->json([
                 "success" => true,
@@ -237,11 +237,9 @@ class DosageController extends Controller
         if (!$study) {
             return response()->json(['mensaje' => 'Not Found']);
         }
-
         if ($study->manualsubjects) {
             return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
         }
-
         $dosages = Dosage::where('is_deleted', false)
                     ->where('study_id', $request->studyid)
                     ->get();
@@ -281,7 +279,7 @@ class DosageController extends Controller
                     return $item->LevelUnit->id; // Puedes utilizar una propiedad única de LevelUnit
                 });*/
                 //return $dosage;
-                return LevelUnitbyDosageResources::collection($dosage); 
+        return LevelUnitbyDosageResources::collection($dosage); 
                 
     }
 }
