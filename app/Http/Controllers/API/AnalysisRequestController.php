@@ -7,6 +7,7 @@ use App\Http\Resources\AnalysisequestResource;
 use App\Models\AnalysisRequest;
 use App\Models\Study;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -31,8 +32,10 @@ class AnalysisRequestController extends Controller
             ->get();
 
         if ($analysis->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'mensaje' => 'This user does not have an associated company.'
+            ], Response::HTTP_OK);
         } else {
             return AnalysisequestResource::collection($analysis);
         }
@@ -85,8 +88,8 @@ class AnalysisRequestController extends Controller
         return response()->json([
             "success" => true,
             "AnalysisRequestid" => $analysis->id,
-            "msg" => "AnalysisRequest created correctly"
-        ], 201);
+            "message" => "AnalysisRequest created correctly"
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -115,7 +118,7 @@ class AnalysisRequestController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found"
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             return AnalysisequestResource::collection(collect([$analysis]));
         }
@@ -161,8 +164,8 @@ class AnalysisRequestController extends Controller
         if ($analysis->ownercompany != Auth::user()->company_id) {
             return response()->json([
                 "success" => false,
-                "msg" => "This user does not have an associated company."
-            ], 400);
+                "message" => "This user does not have an associated company."
+            ], Response::HTTP_BAD_REQUEST);
         } elseif ($study->locked == false || ($study->locked == true && $study->lockedby == Auth::user()->id)) {
             $analysis->study_id         = $request->studyid;
             $analysis->studyversion     = $request->studyversion;
@@ -176,13 +179,13 @@ class AnalysisRequestController extends Controller
             return response()->json([
                 "success" => true,
                 "AnalysisRequest" => $analysis->id,
-                "msg" => "AnalysisRequest updated correctly"
-            ], 200);
+                "message" => "AnalysisRequest updated correctly"
+            ], Response::HTTP_OK);
         } else{
             return response()->json([
                 "success" => false,
-                "msg" => "This study is not locked by this user."
-            ], 400);
+                "message" => "This study is not locked by this user."
+            ], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -198,7 +201,7 @@ class AnalysisRequestController extends Controller
      * @return The `destroy` function is returning a JSON response with the following data:
      * - "success": true
      * - "AnalysisRequest": the ID of the analysis request that was deleted
-     * - "msg": "Deleted successfully"
+     * - "message": "Deleted successfully"
      */
     public function destroy(Request $request)
     {
@@ -209,8 +212,8 @@ class AnalysisRequestController extends Controller
         return response()->json([
             "success" => true,
             "AnalysisRequest" => $analysis->id,
-            "msg" => "Deleted successfully"
-        ], 200);
+            "message" => "Deleted successfully"
+        ], Response::HTTP_OK);
     }
 
     /**
@@ -232,8 +235,10 @@ class AnalysisRequestController extends Controller
                     ->get();
         if ($analysis->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'mensaje' => 'Not found records',
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return AnalysisequestResource::collection($analysis);
@@ -257,8 +262,10 @@ class AnalysisRequestController extends Controller
                     ->get();
         if ($analysis->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'mensaje' => 'Not found records',
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return AnalysisequestResource::collection($analysis);

@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use ErrorException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
@@ -9,6 +10,7 @@ use Spatie\Permission\Exceptions\UnauthorizedException;
 use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tymon\JWTAuth\Exceptions\TokenExpiredException;
 
@@ -39,35 +41,55 @@ class Handler extends ExceptionHandler
     
         //Exceptions para rutas que no existen 
         if ($exception instanceof NotFoundHttpException) {
-            return response()->json(['error' => 'This rute not found'], Response::HTTP_NOT_FOUND);
+            return response()->json([
+                "success" => false,
+                'error' => 'This rute not found'
+            ], Response::HTTP_NOT_FOUND);
         }
 
         if ($exception instanceof ModelNotFoundException) {
-            return response()->json(['error' => 'This model not found'], Response::HTTP_NOT_FOUND);
+            return response()->json([
+                "success" => false,
+                'error' => 'This model not found'
+            ], Response::HTTP_NOT_FOUND);
         }
 
         // Manejo del error de token JWT expirado
         if ($exception instanceof TokenExpiredException) {
-            return response()->json(['error' => 'Token JWT expirado'], Response::HTTP_UNAUTHORIZED);
+            return response()->json([
+                "success" => false,
+                'error' => 'Token JWT expirado'
+            ], Response::HTTP_UNAUTHORIZED);
         }
 
         if($exception instanceof UnauthorizedException){
             return response()->json([
-                "res" => "false",
+                "success" => false,
                 "error" => "This user not have access to this route."
-            ], 403);
+            ], Response::HTTP_FORBIDDEN);
         }
         
         if($exception instanceof FileNotFoundException){
             return response()->json([
-                "res" => "false",
+                "success" => false,
                 "error" => "File not found"
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         }
 
         // Manejo del error de token no válido
         if ($exception instanceof UnauthorizedHttpException) {
-            return response()->json(['error' => 'Token no válido'], 401);
+            return response()->json([
+                "success" => false,
+                'error' => 'Token no válido'
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+
+        //
+        if ($exception instanceof HttpException && $exception->getStatusCode() === 503){
+            return response()->json([
+                "success" => false,
+                'error' => 'Service Temporarily Unavailable'
+            ], Response::HTTP_SERVICE_UNAVAILABLE);
         }
         
         return parent::render($request,$exception);

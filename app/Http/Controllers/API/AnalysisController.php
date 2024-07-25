@@ -8,6 +8,7 @@ use App\Http\Requests\StoreAnalysisRequest;
 use App\Http\Requests\UpdateAnalysisRequest;
 use App\Http\Resources\AnalysisResource;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
@@ -22,8 +23,14 @@ class AnalysisController extends Controller
     public function index()
     {
         $analysis = Analysis::Where('is_deleted',false)->get();
-        return AnalysisResource::collection($analysis);
-        
+        if($analysis->isEmpty()){
+            return response()->json([
+                "success" => false,
+                "message" => "This model is empty"
+            ], Response::HTTP_OK);
+        }else{
+            return AnalysisResource::collection($analysis);
+        }
     }
 
     /**
@@ -34,7 +41,7 @@ class AnalysisController extends Controller
         $validator = Validator::make($request->all(), [
             'requestid'    => ['required','integer',Rule::exists('analysis_requests', 'id')],
             'state'        => 'required|in:"Empty"',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'ownercompany' => ['nullable','integer',Rule::exists('companies', 'id')],
 
         ]);
     
@@ -55,8 +62,8 @@ class AnalysisController extends Controller
         return response()->json([
             "success" => true,
             "Analysisid" => $analysis->id,
-            "msg" => "Analysis created correctly"
-        ], 201);
+            "message" => "Analysis created correctly"
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -65,8 +72,14 @@ class AnalysisController extends Controller
     public function show(Request $request)
     {
         $analysis = Analysis::Where('is_deleted',false)->findorfail($request->analysi)->get();
-        return AnalysisResource::collection($analysis);
-        
+        if($analysis->isEmpty()){
+            return response()->json([
+                "success" => false,
+                "message" => "This model not found"
+            ], Response::HTTP_NOT_FOUND);
+        }else{
+            return AnalysisResource::collection($analysis);
+        }        
     }
 
     /**
@@ -98,8 +111,8 @@ class AnalysisController extends Controller
         return response()->json([
             "success" => true,
             "Analysisid" => $analysis->id,
-            "msg" => "Analysis updated correctly"
-        ], 200);
+            "message" => "Analysis updated correctly"
+        ], Response::HTTP_OK);
     }
 
     /**
@@ -114,7 +127,7 @@ class AnalysisController extends Controller
         return response()->json([
             "success" => true,
             "Analysisid" => $analysis->id,
-            "msg"   => "Deleted successfully"
-        ], 200);
+            "message"   => "Deleted successfully"
+        ], Response::HTTP_OK);
     }
 }

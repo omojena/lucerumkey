@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\DosageRouteResource;
 use App\Models\DoseRoute;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class DoseRouteController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|max:255,|string|unique:dose_routes,name',
+            'name'          => 'required|max:255|min:1|string|unique:dose_routes,name',
             'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
     
@@ -45,11 +46,11 @@ class DoseRouteController extends Controller
         $doseRoute->lastupdatedby   = Auth::user()->id;
         $doseRoute->save();
 
-        return response()->json([
-            "success" => true,
-            "doseRoute" => $doseRoute->id,
-            "msg"   => "Created successfully"
-        ], 201);
+            return response()->json([
+                "success" => true,
+                "doseRoute" => $doseRoute->id,
+                "msg"   => "Created successfully"
+            ], Response::HTTP_CREATED);
     }
 
     }
@@ -64,9 +65,9 @@ class DoseRouteController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
-        return DosageRouteResource::collection(collect([$doseRoute]));
+            return DosageRouteResource::collection(collect([$doseRoute]));
         }
     }
 
@@ -78,7 +79,7 @@ class DoseRouteController extends Controller
     {
         $doseRoute = DoseRoute::find($request->dosageroute);
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|max:255,|string|unique:dose_routes,name'.$doseRoute->id,
+            'name'          => 'required|max:255|min:1|string|unique:dose_routes,name'.$doseRoute->id,
             'lastupdatedby' => ['required','integer',Rule::exists('users', 'id')],
             'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
@@ -99,7 +100,7 @@ class DoseRouteController extends Controller
                 "success" => true,
                 "doseRoute" => $doseRoute->id,
                 "msg"   => "Update successfully"
-            ], 200);
+            ], Response::HTTP_OK);
         }
     
     }
@@ -117,6 +118,6 @@ class DoseRouteController extends Controller
             "success" => true,
             "doseRoute" => $doseRoute->id,
             "msg"   => "Deleted successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Requests\StoreLevelUnitRequest;
 use App\Http\Requests\UpdateLevelUnitRequest;
 use App\Http\Resources\LevelUnitResources;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
@@ -46,7 +47,7 @@ class LevelUnitController extends Controller
             "success" => true,
             "LevelUnit" => $unit->id,
             "msg"   => "Created successfully"
-        ], 201);
+        ], Response::HTTP_OK);
     }
 
     /**
@@ -60,11 +61,10 @@ class LevelUnitController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return LevelUnitResources::collection(collect([$unit])); 
-            //return $unit;
         }
         
     }
@@ -95,7 +95,7 @@ class LevelUnitController extends Controller
             "success" => true,
             "LevelUnit" => $unit->id,
             "msg"   => "Update successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
 
     /**
@@ -111,10 +111,6 @@ class LevelUnitController extends Controller
             "success" => true,
             "study" => $unit->id,
             "msg"   => "Deleted successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
-
-    /**
-     * 
-     */
 }

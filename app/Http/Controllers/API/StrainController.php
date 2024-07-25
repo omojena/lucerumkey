@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\StrainResource;
 use App\Models\Strain;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
@@ -26,7 +27,7 @@ class StrainController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|min:3|unique:strains,name',
+            'name' => 'required|string|max:255|min:1|unique:strains,name',
         ]);
         
         if ($validator->fails()) {
@@ -41,11 +42,11 @@ class StrainController extends Controller
         $strain->lastupdatedby  = Auth::user()->id;
         $strain->save();
 
-        return response()->json([
-            "success" => true,
-            "strain" => $strain->id,
-            "msg"   => "Created successfully"
-        ], 201);
+            return response()->json([
+                "success" => true,
+                "strain" => $strain->id,
+                "msg"   => "Created successfully"
+            ], Response::HTTP_CREATED);
     }
 
     /**
@@ -59,7 +60,7 @@ class StrainController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return StrainResource::collection(collect([$strain]));
@@ -73,7 +74,7 @@ class StrainController extends Controller
     {
         $strain = Strain::findorfail($request->strain);
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|min:3|unique:strains,name'.$strain->id,
+            'name' => 'required|string|max:255|min:1|unique:strains,name'.$strain->id,
         ]);
         
         if ($validator->fails()) {
@@ -87,11 +88,11 @@ class StrainController extends Controller
         $strain->lastupdatedby  = Auth::user()->id;
         $strain->save();
 
-        return response()->json([
-            "success" => true,
-            "strain" => $strain->id,
-            "msg"   => "Update successfully"
-        ], 200);
+            return response()->json([
+                "success" => true,
+                "strain" => $strain->id,
+                "msg"   => "Update successfully"
+            ], Response::HTTP_OK);
     }
 
     /**
@@ -107,6 +108,6 @@ class StrainController extends Controller
             "success" => true,
             "strain" => $strain->id,
             "msg"   => "Deleted successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
 }

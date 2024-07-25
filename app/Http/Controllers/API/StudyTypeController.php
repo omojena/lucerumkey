@@ -6,6 +6,8 @@ use App\Models\StudyType;
 use App\Http\Requests\UpdateStudyTypeRequest;
 use App\Http\Resources\StudyTypeResource;
 use App\Models\TargetActivity;
+//use GuzzleHttp\Psr7\Response;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -60,7 +62,7 @@ class StudyTypeController extends Controller
             "success" => true,
             "studyType" => $studyType->id,
             "msg" => "Created successfully"
-        ], 201);
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -74,7 +76,7 @@ class StudyTypeController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return StudyTypeResource::collection(collect([$studyType]));
@@ -112,6 +114,7 @@ class StudyTypeController extends Controller
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
+        
         $studyType->name            = $request->name;
         $studyType->lastupdatedby   = Auth::user()->id;
         $studyType->save();
@@ -120,7 +123,7 @@ class StudyTypeController extends Controller
             "success" => true,
             "studyType" => $studyType->id,
             "msg" => "Update successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
 
     /**
@@ -136,6 +139,6 @@ class StudyTypeController extends Controller
             "success" => true,
             "studyType" => $studyType->id,
             "msg" => "Deleted successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
 }

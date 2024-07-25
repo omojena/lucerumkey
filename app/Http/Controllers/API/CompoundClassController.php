@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CompoundClassResource;
 use App\Models\CompoundClass;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -24,8 +25,10 @@ class CompoundClassController extends Controller
             ->get();
 
         if ($compound->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                    "success" => false,
+                    'message' => 'This user does not have an associated company.'
+                ], Response::HTTP_OK);
         } else {
             return CompoundClassResource::collection($compound);
         }
@@ -59,8 +62,8 @@ class CompoundClassController extends Controller
         return response()->json([
             "success" => true,
             "compound" => $compound->id,
-            "msg" => "Created Successfully"
-        ]);
+            "message" => "Created Successfully"
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -77,7 +80,7 @@ class CompoundClassController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found"
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             return CompoundClassResource::collection(collect([$compound]));
         }
@@ -112,13 +115,13 @@ class CompoundClassController extends Controller
             return response()->json([
                 "success" => true,
                 "compound" => $compound->id,
-                "msg" => "Update Successfully"
-            ], 200);
+                "message" => "Update Successfully"
+            ], Response::HTTP_OK);
         } else {
             return response()->json([
                 "success" => false,
-                "msg" => "This user does not have an associated company."
-            ], 400);
+                "message" => "This user does not have an associated company."
+            ], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -134,7 +137,7 @@ class CompoundClassController extends Controller
         return response()->json([
             "success" => true,
             "compound" => $compound->id,
-            "msg" => "Deleted Successfully"
-        ]);
+            "message" => "Deleted Successfully"
+        ], Response::HTTP_OK);
     }
 }

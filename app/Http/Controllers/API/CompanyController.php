@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Log;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 //use Illuminate\Support\Facades\Log;
@@ -22,16 +23,29 @@ class CompanyController extends Controller
      */
     public function index()
     {
-            if(Auth::user()->role == 3 || Auth::user()->role == 4)
-            {
-                $company = Company::Where('is_deleted',false)->get();
-                //Log::info('Este es un mensaje de información');
-                return CompanyResource::collection($company);            
-            }
-            $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
+        if(Auth::user()->role == 3 || Auth::user()->role == 4)
+        {
+            $company = Company::Where('is_deleted',false)->get();
             //Log::info('Este es un mensaje de información');
-            return CompanyResource::collection($company);        
-            
+            if($company->isEmpty()){
+                return response()->json([
+                    "success" => false,
+                    'message' => 'This user does not have an associated company.'
+                ], Response::HTTP_OK);
+            }else{
+                return CompanyResource::collection($company);
+            }            
+        }
+        $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
+        //Log::info('Este es un mensaje de información');
+        if($company->isEmpty()){
+            return response()->json([
+                "success" => false,
+                'message' => 'This user does not have an associated company.'
+            ], Response::HTTP_BAD_REQUEST);
+        }else{            
+            return CompanyResource::collection($company); 
+        }                   
     }
 
     /**
@@ -69,14 +83,13 @@ class CompanyController extends Controller
         $company->save();
 
         $message = "Company insert correctly";
-        //event(new CompanyCrudEvent($message));
-        
-        
+        //event(new CompanyCrudEvent($message));       
+
         return response()->json([
             "success" => true,
-            'msg' => "Company insert correctly",
+            'message' => "Company insert correctly",
             'id' => $company->id
-        ], 201);
+        ], Response::HTTP_CREATED);
         
     }
 
@@ -87,12 +100,25 @@ class CompanyController extends Controller
     {
         if(Auth::user()->role == 3 || Auth::user()->role == 4){
             $company = Company::Where('is_deleted',false)->where('id',$request->company)->get();
-            return CompanyResource::collection($company);            
+            if($company->isEmpty()){
+                return response()->json([
+                    "success" => false,
+                    'message' => 'This user does not have an associated company.'
+                ], Response::HTTP_OK);
+            }else{
+                return CompanyResource::collection($company);
+            }            
         }
-        $company = Company::Where('is_deleted',false)->where('id',$request->company)->get();
-        return CompanyResource::collection($company); 
+            $company = Company::Where('is_deleted',false)->where('id',$request->company)->get();
+            if($company->isEmpty()){
+                return response()->json([
+                    "success" => false,
+                    'message' => 'This user does not have an associated company.'
+                ], Response::HTTP_BAD_REQUEST);
+            }else{
+                return CompanyResource::collection($company); 
+            }
     }
-
     
     /**
      * Update the specified resource in storage.
@@ -119,11 +145,10 @@ class CompanyController extends Controller
 
         if (!$company) {
             return response()->json([
-                "res" => "error",
-                "msg" => "Company not found",
-            ], 404);
+                "success" => false,
+                "message" => "Company not found",
+            ], Response::HTTP_NOT_FOUND);
         }else{
-
         $company->companyname       = $request->get('companyname');
         $company->uid               = Hash::make($request->get('companyname'));
         $company->countryoforigin   = $request->get('countryoforigin');
@@ -134,14 +159,11 @@ class CompanyController extends Controller
         $company->lastupdatedby     = Auth::user()->id;
         $company->save();
 
-        $message = "Company update correctly";
-        //event(new CompanyCrudEvent($message));
-            
             return response()->json([
             "success" => true,
-            'msg' => "Company update correctly",
+            'message' => "Company update correctly",
             'id' => $company->id
-            ], 200);
+            ], Response::HTTP_OK);
         }
         
     }
@@ -152,12 +174,12 @@ class CompanyController extends Controller
     public function destroy(Request $request)
     {
         $company = Company::findorfail($request->company);
-        $company->is_deleted = 'true';
+        $company->is_deleted = true;
         $company->save();
         
         return response()->json([
             "success" => true,
-            "msg" => "Deleted correctly"
-        ],200);
+            "message" => "Deleted correctly"
+        ], Response::HTTP_OK);
     }
 }

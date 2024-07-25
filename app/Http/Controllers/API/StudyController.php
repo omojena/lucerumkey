@@ -12,6 +12,7 @@ use App\Models\Study;
 use App\Notifications\EmailStudyNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -60,15 +61,15 @@ class StudyController extends Controller
         
         if ($study->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                'mensaje' => 'This user does not have an associated company.'
+            ], Response::HTTP_FORBIDDEN);
         } else {
             // El registro no está vacío, devolver los recursos         
             return response()->json([
                 "Study" => StudyResource::collection($study),
                 "Names_Compound" => $list_name
-            ]);           
+            ], Response::HTTP_OK);           
 
         }
     }
@@ -131,7 +132,7 @@ class StudyController extends Controller
             "success" => true,
             "study" => $study->id,
             "msg"   => "Created successfully"
-        ], 201);
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -152,13 +153,13 @@ class StudyController extends Controller
             return response()->json([
                 "Study" => StudyResource::collection(collect([$study])),
                 "Names_Compound" => $names
-            ]); 
+            ], Response::HTTP_OK); 
         } else {
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         }
     }
 
@@ -217,11 +218,12 @@ class StudyController extends Controller
             ], 422); // Código de estado 422: Entity not passed validation
         }
 
-        if ($study->ownercompany != Auth::user()->company_id) {
+        if ($study->ownercompany != Auth::user()->company_id) {            
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
-            ], 400);
+            ], Response::HTTP_FORBIDDEN);
+
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $study->type_id             = $request->typeid;
             $study->design_id           = $request->designid;
@@ -250,12 +252,12 @@ class StudyController extends Controller
                 "success" => true,
                 "study" => $study->id,
                 "msg"   => "Update successfully"
-            ], 200);
+            ], Response::HTTP_OK);
         }else{
             return response()->json([
                 "success" => false,
                 "msg" => "This study not locked by this user."
-            ], 400);
+            ], Response::HTTP_FORBIDDEN);
         }
     }
 
@@ -272,7 +274,7 @@ class StudyController extends Controller
             "success" => true,
             "study" => $study->id,
             "msg"   => "Deleted successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
 
     /**
@@ -304,7 +306,7 @@ class StudyController extends Controller
         return response()->json([
             "studio" => $study,
             //"minutos" =>$min
-        ]);
+        ], Response::HTTP_OK);
     }
 
     /**
@@ -329,14 +331,14 @@ class StudyController extends Controller
             return response()->json([
                 "success" => false,
                 "msg" => "This study is unlocked"
-            ]);
+            ], Response::HTTP_OK);
         }else{
             $study->locked = true;
             $study->save();
             return response()->json([
                 "success" => true,
                 "msg" => "The study is unlocked successfully"
-            ]);
+            ], Response::HTTP_OK );
         }
     }
 
@@ -356,7 +358,7 @@ class StudyController extends Controller
             "user_id" => Auth::user()->id,
             "user_name" => Auth::user()->username,
             "msg"   => "locked successfully"
-        ], 200);
+        ], Response::HTTP_OK);
 
     }
 
