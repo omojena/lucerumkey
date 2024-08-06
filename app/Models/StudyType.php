@@ -10,13 +10,8 @@ class StudyType extends Model
     use HasFactory;
 
     protected $fillable =[
-        'name',
-        'target_activity',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'name', 'target_activity', 'createdby', 'ownercompany', 'lastupdatedby',
+        'created_at', 'updated_at' , 'deleted_at'
     ];
 
     protected $hidden = [

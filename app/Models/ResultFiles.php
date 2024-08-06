@@ -10,15 +10,8 @@ class ResultFiles extends Model
     use HasFactory;
 
     protected $fillable =[
-        'study_id',
-        'studyversion',
-        'filepath',
-        'analysis_id',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'study_id', 'studyversion', 'filepath', 'analysis_id', 'createdby', 'ownercompany', 
+        'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [

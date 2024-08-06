@@ -63,7 +63,7 @@ class StudyController extends Controller
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 'mensaje' => 'This user does not have an associated company.'
-            ], Response::HTTP_FORBIDDEN);
+            ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos         
             return response()->json([
@@ -222,7 +222,7 @@ class StudyController extends Controller
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
-            ], Response::HTTP_FORBIDDEN);
+            ], Response::HTTP_BAD_REQUEST);
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $study->type_id             = $request->typeid;
@@ -257,7 +257,7 @@ class StudyController extends Controller
             return response()->json([
                 "success" => false,
                 "msg" => "This study not locked by this user."
-            ], Response::HTTP_FORBIDDEN);
+            ], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -268,6 +268,7 @@ class StudyController extends Controller
     {
         $study = Study::findorfail($request->study);
         $study->is_deleted = true;
+        $study->deleted_at = Carbon::now();
         $study->save();
 
         return response()->json([

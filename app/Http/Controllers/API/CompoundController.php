@@ -7,6 +7,7 @@ use App\Http\Resources\CompoundResources;
 use App\Models\Compound;
 use App\Models\Dosage;
 use App\Models\Study;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -57,11 +58,11 @@ class CompoundController extends Controller
             'bioactivity'           =>'nullable|min:1|string',
             'description'           =>'nullable|min:1|string',
             'abusepotential'        =>'required|boolean',
-            'name'                  => ['required','string','min:3','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+            'name'                  => ['required','string','min:1','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
                                         no se puede repetir ese nombre*/
                                         Rule::unique('compounds')->where(function ($query) use ($request) {
-                                            return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);;
+                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
                                         }),
                                     ],    
         ]);
@@ -125,6 +126,7 @@ class CompoundController extends Controller
     public function update(Request $request)
     {
         $compound = Compound::findorfail($request->compound);
+        
         $validator = Validator::make($request->all(), [
             'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
             'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
@@ -141,11 +143,11 @@ class CompoundController extends Controller
             'abusepotential'        =>'required|boolean',
             'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
             'name'                  => ['required','string','min:3','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
                                         no se puede repetir ese nombre*/
                                         Rule::unique('compounds')->where(function ($query) use ($request) {
-                                            return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
-                                        }),
+                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                        })->ignore($compound->id),
                                     ],    
         ]);
     
@@ -195,6 +197,7 @@ class CompoundController extends Controller
     {
         $compound = Compound::findorfail($request->compound);
         $compound->is_deleted = true;
+        $compound->deleted_at = Carbon::now();
         $compound->save();
 
         return response()->json([

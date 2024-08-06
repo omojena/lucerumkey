@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('file');
             $table->string('path');
             $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
         });
     }
 

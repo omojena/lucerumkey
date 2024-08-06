@@ -4,10 +4,9 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExperimentalCondition;
-use App\Http\Requests\StoreExperimentalConditionRequest;
-use App\Http\Requests\UpdateExperimentalConditionRequest;
 use App\Http\Resources\ExperimentalConditionResource;
 use App\Models\Study;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -129,6 +128,7 @@ class ExperimentalConditionController extends Controller
     {
         $experimentalCondition = ExperimentalCondition::findOrFail($request->experimental);
         $experimentalCondition->is_deleted = true;
+        $experimentalCondition->deleted_at = Carbon::now();
         $experimentalCondition->save();
 
         return response()->json([

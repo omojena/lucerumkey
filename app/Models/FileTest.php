@@ -11,7 +11,7 @@ class FileTest extends Model
 
     protected $fillable =[
         'eeg_id',
-        'file','path'
+        'file','path','deleted_at'
         
     ];
 

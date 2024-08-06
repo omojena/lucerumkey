@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SpecieResource;
 use App\Models\Specie;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -106,6 +107,7 @@ class SpecieController extends Controller
     {
         $specie =  Specie::findorfail($request->spacie);
         $specie->is_deleted  = true;
+        $specie->deleted_at = Carbon::now();
         $specie->save();
 
         return response()->json([

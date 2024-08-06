@@ -10,12 +10,7 @@ class TargetClass extends Model
     use HasFactory;
 
     protected $fillable =[
-        'name',
-        'createdby',
-        'ownercompany',
-        'lastupdatedBy',
-        'created_at',
-        'updated_at'
+        'name', 'createdby', 'ownercompany', 'lastupdatedBy', 'created_at', 'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [

@@ -10,25 +10,9 @@ class Subject extends Model
     use HasFactory;
 
     protected $fillable =[
-        'uid',
-        'study_id',
-        'species_id',
-        'strain_id',
-        'geneticmodtype',
-        'group_id',
-        'sex',
-        'age',
-        'ageunit',
-        'dob',
-        'acclimationlength',
-        'acclimationlengthUnit',
-        'clinicalstatus',
-        'active',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'uid', 'study_id', 'species_id', 'strain_id', 'geneticmodtype', 'group_id', 'sex', 'age', 'ageunit',
+        'dob', 'acclimationlength', 'acclimationlengthUnit', 'clinicalstatus', 'active', 'createdby', 'ownercompany',
+        'lastupdatedby', 'created_at', 'updated_at' , 'deleted_at'
     ];
 
     protected $hidden = [
@@ -38,7 +22,7 @@ class Subject extends Model
 
     /**Relations */
     public function Study() {
-        return $this->hasMany(Study::class,'study_id');
+        return $this->belongsTo(Study::class,'study_id');
     }
 
     public function Specie() { 

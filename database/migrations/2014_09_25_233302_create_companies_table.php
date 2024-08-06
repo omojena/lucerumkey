@@ -24,6 +24,7 @@ return new class extends Migration
             $table->foreignId('lastupdatedby');
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
         });
     }
 

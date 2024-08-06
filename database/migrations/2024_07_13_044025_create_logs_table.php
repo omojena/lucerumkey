@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('operation');            
             $table->text('message');
             $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
         });
     }
 

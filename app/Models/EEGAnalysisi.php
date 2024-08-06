@@ -10,15 +10,8 @@ class EEGAnalysisi extends Model
     use HasFactory;
 
     protected $fillable =[
-        'analysis_id',
-        'eeg_id',
-        'analysisstate',
-        'lastanalysiserror',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'analysis_id', 'eeg_id',  'analysisstate', 'lastanalysiserror', 'createdby', 'ownercompany',
+        'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [

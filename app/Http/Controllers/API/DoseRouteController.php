@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DosageRouteResource;
 use App\Models\DoseRoute;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +32,7 @@ class DoseRouteController extends Controller
         $validator = Validator::make($request->all(), [
             'name'          => 'required|max:255|min:1|string|unique:dose_routes,name',
             'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
+
         ]);
     
         if ($validator->fails()) {
@@ -78,10 +80,11 @@ class DoseRouteController extends Controller
     public function update(Request $request)
     {
         $doseRoute = DoseRoute::find($request->dosageroute);
+
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|max:255|min:1|string|unique:dose_routes,name'.$doseRoute->id,
-            'lastupdatedby' => ['required','integer',Rule::exists('users', 'id')],
-            'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'          => 'required|max:255|min:1|string|unique:dose_routes,name,  '.$doseRoute->id,
+            'lastupdatedby' => ['nullable','integer',Rule::exists('users', 'id')],
+            'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')], 
         ]);
     
         if ($validator->fails()) {
@@ -112,6 +115,7 @@ class DoseRouteController extends Controller
     {
         $doseRoute = DoseRoute::findorfail($request->dosageroute);
         $doseRoute->is_deleted = true;
+        $doseRoute->deleted_at = Carbon::now();
         $doseRoute->save();
 
         return response()->json([

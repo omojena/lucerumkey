@@ -19,7 +19,8 @@ class AnalysisRequest extends Model
         'ownercompany',
         'lastupdatedby',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'deleted_at'
     ];
 
     protected $hidden = [

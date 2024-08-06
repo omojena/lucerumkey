@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\GeneticallyModifiedType;
 use App\Http\Resources\GeneticallyResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -100,6 +101,7 @@ class GeneticallyModifiedTypeController extends Controller
     {
         $genetically = GeneticallyModifiedType::findorfail($request->genetically);
         $genetically->is_deleted = true;
+        $genetically->deleted_at = Carbon::now();
         $genetically->save();
 
         return response()->json([

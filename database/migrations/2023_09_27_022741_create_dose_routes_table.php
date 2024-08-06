@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('dose_routes', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique();
+            $table->string('name');
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->cascadeOnDelete();
@@ -22,10 +22,10 @@ return new class extends Migration
                     ->cascadeOnDelete();                    
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-            
+                    ->cascadeOnDelete();            
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
         });
     }
 

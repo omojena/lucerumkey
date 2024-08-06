@@ -6,6 +6,7 @@ use App\Models\LevelUnit;
 use App\Http\Requests\StoreLevelUnitRequest;
 use App\Http\Requests\UpdateLevelUnitRequest;
 use App\Http\Resources\LevelUnitResources;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -105,6 +106,7 @@ class LevelUnitController extends Controller
     {
         $unit = LevelUnit::findorfail($request->levelunit);
         $unit->is_deleted = true;
+        $unit->deleted_at = Carbon::now();
         $unit->save();
 
         return response()->json([

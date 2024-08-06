@@ -10,17 +10,8 @@ class Target extends Model
     use HasFactory;
 
     protected $fillable =[
-        'targetclass_id',
-        'name',
-        'accession',
-        'swissprotid',
-        'organism',
-        'gene',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'targetclass_id', 'name', 'accession', 'swissprotid', 'organism', 'gene', 'createdby', 'ownercompany',
+        'lastupdatedby', 'created_at', 'updated_at' , 'deleted_at'
     ];
 
     protected $hidden = [

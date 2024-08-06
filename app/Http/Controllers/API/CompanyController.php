@@ -175,6 +175,7 @@ class CompanyController extends Controller
     {
         $company = Company::findorfail($request->company);
         $company->is_deleted = true;
+        $company->deleted_at = Carbon::now();
         $company->save();
         
         return response()->json([

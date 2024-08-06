@@ -10,24 +10,9 @@ class Study extends Model
     use HasFactory;
 
     protected $fillable =[
-        'type_id',
-        'design_id',
-        'name',
-        'uid',
-        'channeltype',
-        'version',
-        'state',
-        'datacollectionf',
-        'locked',
-        'lockedby',
-        'lockedmoment',
-        'manualsubjects',
-        'valid',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'type_id', 'design_id', 'name', 'uid', 'channeltype', 'version', 'state', 'datacollectionf', 'locked',
+        'lockedby', 'lockedmoment', 'manualsubjects', 'valid', 'createdby', 'ownercompany', 'lastupdatedby', 
+        'created_at', 'updated_at' , 'deleted_at'
     ];
 
     protected $hidden = [
@@ -37,7 +22,7 @@ class Study extends Model
 
      /**Relations */
     public function Subject() {
-        return $this->belongsTo(Subject::class,'study_id');
+        return $this->hasMany(Subject::class,'study_id');
     }
 
     public function StudyType() {

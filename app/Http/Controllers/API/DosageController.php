@@ -7,6 +7,7 @@ use App\Http\Resources\DosageResources;
 use App\Http\Resources\LevelUnitbyDosageResources;
 use App\Models\Dosage;
 use App\Models\Study;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -189,6 +190,7 @@ class DosageController extends Controller
     {
         $dosage = Dosage::findorfail($request->dosage);
         $dosage->is_deleted       = true;
+        $dosage->deleted_at = Carbon::now();
         $dosage->save();
 
         return response()->json([

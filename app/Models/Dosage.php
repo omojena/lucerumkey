@@ -10,17 +10,8 @@ class Dosage extends Model
     use HasFactory;
 
     protected $fillable =[
-        'study_id',
-        'route_id',
-        'compound_id',
-        'name',
-        'level',
-        'levelunit_id',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'study_id', 'route_id', 'compound_id', 'name', 'level', 'levelunit_id', 'createdby',
+        'ownercompany', 'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [

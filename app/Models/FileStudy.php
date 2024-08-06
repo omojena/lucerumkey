@@ -13,7 +13,7 @@ class FileStudy extends Model
 
     protected $fillable =[
         'study_id',
-        'file','path'
+        'file','path','deleted_at'
         
     ];
 

@@ -11,26 +11,9 @@ class Compound extends Model
     use HasFactory;
 
     protected $fillable = [
-        'uid',
-        'effectonsleep_id',
-        'compoundclass_id',
-        'compoundsubclass_id',
-        'target_id',
-        'targetselectivity',
-        'name',
-        'synonyms',
-        'tradenames',
-        'chemicalstructure',
-        'casregistrynumber',
-        'indication',
-        'description',
-        'bioactivity',
-        'abusepotential',
-        'createdby',
-        'ownerCompany',
-        'lastUpdatedBy',
-        'created_at',
-        'updated_at'
+        'uid','effectonsleep_id', 'compoundclass_id', 'compoundsubclass_id', 'target_id','targetselectivity', 'name', 
+        'synonyms', 'tradenames', 'chemicalstructure', 'casregistrynumber',  'indication', 'description', 'bioactivity',
+        'abusepotential', 'createdby', 'ownerCompany', 'lastUpdatedBy', 'created_at', 'updated_at', 'deleted_at'
     ];
     
     protected $hidden = [

@@ -10,13 +10,7 @@ class Specie extends Model
     use HasFactory;
 
     protected $fillable =[
-        'name',
-        'description',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+            'name', 'description' , 'createdby', 'ownercompany', 'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [

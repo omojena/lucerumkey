@@ -11,31 +11,32 @@ return new class extends Migration
          */
         public function up(): void
         {
-        Schema::create('experimental_conditions', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('dosage_id')
-                        ->constrained('dosages')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
-                $table->foreignId('study_id')->nullable()
-                        ->constrained('studies')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
-                $table->foreignId('timepoint_id')->nullable()
-                        ->constrained('time_points')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
-                $table->foreignId('group_id')->nullable()
-                        ->constrained('groups')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
-                $table->foreignId('createdby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
-                $table->foreignId('lastupdatedby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
-                $table->foreignId('ownercompany')->nullable()
-                        ->constrained('companies')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
-                $table->boolean('is_deleted')->default(false);
-                $table->timestamps();
+                Schema::create('experimental_conditions', function (Blueprint $table) {
+                        $table->id();
+                        $table->foreignId('dosage_id')
+                                ->constrained('dosages')->cascadeOnUpdate()
+                                ->cascadeOnDelete();
+                        $table->foreignId('study_id')->nullable()
+                                ->constrained('studies')->cascadeOnUpdate()
+                                ->cascadeOnDelete();
+                        $table->foreignId('timepoint_id')->nullable()
+                                ->constrained('time_points')->cascadeOnUpdate()
+                                ->cascadeOnDelete();
+                        $table->foreignId('group_id')->nullable()
+                                ->constrained('groups')->cascadeOnUpdate()
+                                ->cascadeOnDelete();
+                        $table->foreignId('createdby')->nullable()
+                                ->constrained('users')->cascadeOnUpdate()
+                                ->cascadeOnDelete();
+                        $table->foreignId('lastupdatedby')->nullable()
+                                ->constrained('users')->cascadeOnUpdate()
+                                ->cascadeOnDelete();
+                        $table->foreignId('ownercompany')->nullable()
+                                ->constrained('companies')->cascadeOnUpdate()
+                                ->cascadeOnDelete();
+                        $table->boolean('is_deleted')->default(false);
+                        $table->timestamps();
+                        $table->timestamp('deleted_at')->nullable();
                 });
         }
 

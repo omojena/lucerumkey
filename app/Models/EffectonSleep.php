@@ -10,11 +10,7 @@ class EffectonSleep extends Model
     use HasFactory;
 
     protected $fillable = [ 
-        'name',
-        'createdby',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'name', 'createdby', 'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
 
     ];
 

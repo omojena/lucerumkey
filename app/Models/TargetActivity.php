@@ -10,7 +10,7 @@ class TargetActivity extends Model
     use HasFactory;
 
     protected $fillable = [
-        'target_activity',
+        'target_activity', 'deleted_at'
     ];
     protected $hidden = [
         'is_deleted',

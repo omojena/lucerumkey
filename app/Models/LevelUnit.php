@@ -9,12 +9,7 @@ class LevelUnit extends Model
 {
     use HasFactory;
     protected $fillable =[
-        'name',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'name', 'createdby',  'ownercompany',  'lastupdatedby', 'created_at',  'updated_at' , 'deleted_at'
     ];
 
     protected $hidden = [

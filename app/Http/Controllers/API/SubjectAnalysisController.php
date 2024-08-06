@@ -8,6 +8,7 @@ use App\Http\Requests\StoreSubjectAnalysisRequest;
 use App\Http\Requests\UpdateSubjectAnalysisRequest;
 use App\Http\Resources\SubjectAnalysisResource;
 use App\Models\Study;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -151,7 +152,9 @@ class SubjectAnalysisController extends Controller
     public function destroy(Request $request)
     {
         $subject = SubjectAnalysis::findorfail($request->subjectanalysi);
-        $subject->is_deleted        = true;
+        $subject->is_deleted = true;
+        $subject->deleted_at = Carbon::now();
+
         $subject->save();
 
         return response()->json([

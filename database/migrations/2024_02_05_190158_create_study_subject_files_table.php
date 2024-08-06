@@ -28,6 +28,7 @@ return new class extends Migration
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
             $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
         });
     }
 

@@ -9,14 +9,7 @@ class TimePoint extends Model
 {
     use HasFactory;
     protected $fillable =[
-        'name',
-        'study_id',
-        'index',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'name', 'study_id', 'index', 'createdby', 'ownercompany', 'lastupdatedby', 'created_at', 'updated_at' , 'deleted_at'
     ];
 
     protected $hidden = [

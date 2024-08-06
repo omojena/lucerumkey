@@ -7,6 +7,7 @@ use App\Models\Analysis;
 use App\Http\Requests\StoreAnalysisRequest;
 use App\Http\Requests\UpdateAnalysisRequest;
 use App\Http\Resources\AnalysisResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -122,6 +123,7 @@ class AnalysisController extends Controller
     {
         $analysis = Analysis::findorfail($request->analysi);
         $analysis->is_deleted        = true;
+        $analysis->deleted_at = Carbon::now();
         $analysis->save();
 
         return response()->json([

@@ -6,6 +6,7 @@ use App\Models\StudyType;
 use App\Http\Requests\UpdateStudyTypeRequest;
 use App\Http\Resources\StudyTypeResource;
 use App\Models\TargetActivity;
+use Carbon\Carbon;
 //use GuzzleHttp\Psr7\Response;
 use Illuminate\Http\Response;
 use Illuminate\Http\Request;
@@ -133,6 +134,7 @@ class StudyTypeController extends Controller
     {
         $studyType = StudyType::findorfail($request->studytype);
         $studyType->is_deleted = true;
+        $studyType->deleted_at = Carbon::now();
         $studyType->save();
 
         return response()->json([

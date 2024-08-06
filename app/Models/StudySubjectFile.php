@@ -10,14 +10,8 @@ class StudySubjectFile extends Model
     use HasFactory;
 
     protected $fillable =[
-        'study_id',
-        'file',
-        'path',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at',
-        'updated_at'
+        'study_id', 'file', 'path', 'createdby', 'ownercompany', 'lastupdatedby',
+        'created_at', 'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [

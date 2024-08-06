@@ -7,7 +7,9 @@ use App\Models\Target;
 use App\Http\Requests\StoreTargetRequest;
 use App\Http\Requests\UpdateTargetRequest;
 use App\Http\Resources\TargetResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -70,7 +72,7 @@ class TargetController extends Controller
             "success" => true,
             "targetclass" => $target->target->id,
             "msg"   => "Created successfully"
-        ], 201);
+        ], Response::HTTP_CREATED);
         
     }
 
@@ -147,7 +149,8 @@ class TargetController extends Controller
     public function destroy(Request $request)
     {
         $target = Target::findorfail($request->target);
-        $target->is_deleted       = true;
+        $target->is_deleted = true;
+        $target->deleted_at = Carbon::now();
         $target->save();
 
         return response()->json([

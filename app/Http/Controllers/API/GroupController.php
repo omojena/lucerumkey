@@ -7,7 +7,9 @@ use App\Models\ExperimentalCondition;
 use App\Models\Group;
 use App\Models\Study;
 use App\Models\Subject;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -51,7 +53,7 @@ class GroupController extends Controller
         $validator = Validator::make($request->all(), [
             'name'              => [
                 'required','string', 
-                'min:3','max:255',
+                'min:1','max:255',
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
                 Rule::unique('groups')->where(function ($query) use ($request) {
@@ -119,7 +121,7 @@ class GroupController extends Controller
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'name'              => [
                 'required','string',
-                'min:3','max:255',
+                'min:1','max:255',
                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                 no se puede repetir ese nombre*/
                 Rule::unique('groups')->where(function ($query) use ($request) {
@@ -163,8 +165,8 @@ class GroupController extends Controller
             
 
             return response()->json([
-                "success"   => true,
-                "group"     => $group->id,
+                "success"       => true,
+                "group"         => $group->id,
                 "old_index"     => $old_index,
                 "msg"  => "Update successfully"
             ], 200);
@@ -189,7 +191,8 @@ class GroupController extends Controller
                 "msg" => "This gruop has been deleted"
             ], 400);
         }
-        $group->is_deleted  = true; 
+        $group->is_deleted  = true;
+        $group->deleted_at = Carbon::now();         
         $studyid            = $group->study_id;
         $index_eliminado    = $group->index;
         $group->index = 0;                                    
@@ -251,8 +254,9 @@ class GroupController extends Controller
                     ->get();
         if ($group->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                'message' => 'not found records'
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return GroupResource::collection($group);
@@ -266,8 +270,9 @@ class GroupController extends Controller
                     ->get();
         if ($group->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                'message' => 'not found records'
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return GroupResource::collection($group);
@@ -281,11 +286,11 @@ class GroupController extends Controller
         $study = Study::Where('is_deleted', false)->find($request->studyid);
 
         if (!$study) {
-            return response()->json(['mensaje' => 'Not Found']);
+            return response()->json(['message' => 'Not Found']);
         }
 
         if ($study->manualsubjects) {
-            return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
+            return response()->json(['message' => 'This studio has the subjects manual in true']);
         }
 
         $groups = Group::where('is_deleted', false)
@@ -293,7 +298,9 @@ class GroupController extends Controller
                     ->get();
 
         if ($groups->isEmpty()) {
-            return response()->json(['mensaje' => 'Not Found']);
+            return response()->json([
+                'message' => 'Not Found'
+            ], Response::HTTP_NOT_FOUND);
         }
             return GroupResource::collection($groups);
     }

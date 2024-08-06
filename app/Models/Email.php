@@ -11,15 +11,8 @@ class Email extends Model
     use HasFactory, Notifiable; 
 
     protected $fillable = [ 
-        'user_id',
-        'email',
-        'verificationcode',
-        'verified',
-        'codecreationdate',
-        'expirydate',
-        'creationdate',
-        'created_at',
-        'updated_at'
+        'user_id', 'email', 'verificationcode', 'verified',  'codecreationdate', 'expirydate', 'creationdate', 'created_at',
+        'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [

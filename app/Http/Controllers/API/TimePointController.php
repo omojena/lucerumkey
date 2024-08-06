@@ -7,7 +7,9 @@ use App\Http\Resources\TimePointResource;
 use App\Models\ExperimentalCondition;
 use App\Models\Study;
 use App\Models\TimePoint;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -112,21 +114,16 @@ class TimePointController extends Controller
         $study = Study::find($request->studyid);
 
         $validator = Validator::make($request->all(), [
-            'name'              => [
-                'required','string',
-                'min:3','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                Rule::unique('time_points')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                })->ignore($timePoint->id),
-            ],
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'index'             => [
-                'nullable',
-                'integer',
-            ],
+            'index'             => ['nullable','integer',],
+            'name'              => ['required','string','min:3','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                    no se puede repetir ese nombre*/
+                                        Rule::unique('time_points')->where(function ($query) use ($request) {
+                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                        })->ignore($timePoint->id),
+                                    ],
         ]);
     
         if ($validator->fails()) {
@@ -140,7 +137,7 @@ class TimePointController extends Controller
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){   
             $timePoint->name            = $request->name;
@@ -171,12 +168,12 @@ class TimePointController extends Controller
                 "success"       => true,
                 "timePointid"   => $timePoint->id,
                 "msg"           => "Updated successfully"
-            ], 200);
+            ], Response::HTTP_OK);
         }else{
             return response()->json([
                 "success" => false,
                 "msg" => "This study not locked by this user."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -194,6 +191,7 @@ class TimePointController extends Controller
             ], 400);
         }
         $timePoint->is_deleted  = true;
+        $timePoint->deleted_at = Carbon::now();
         $studyid                = $timePoint->study_id;
         $indiceEliminado        = $timePoint->index;
         $timePoint->index       = 0;
@@ -213,7 +211,7 @@ class TimePointController extends Controller
             "timePointid"  => $timePoint->id,
             "msg"  => "Deleted successfully"
             
-        ], 200);
+        ], Response::HTTP_OK);
     }
 
 

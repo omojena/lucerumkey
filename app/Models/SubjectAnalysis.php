@@ -10,18 +10,8 @@ class SubjectAnalysis extends Model
     use HasFactory;
 
     protected $fillable =[
-        'study_id',
-        'analysis_id',
-        'eeg_id',
-        'studyversion',
-        'subject_id',
-        'invalid',
-        'filepath',
-        'createdby',
-        'ownercompany',
-        'lastupdatedby',
-        'created_at', 
-        'updated_at'
+        'study_id', 'analysis_id', 'eeg_id', 'studyversion', 'subject_id', 'invalid', 'filepath',
+        'createdby', 'ownercompany', 'lastupdatedby', 'created_at',  'updated_at' , 'deleted_at'
     ];
 
     protected $hidden = [

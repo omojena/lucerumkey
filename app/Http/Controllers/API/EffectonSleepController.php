@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EfectonSleepResource;
 use App\Models\EffectonSleep;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -103,6 +104,7 @@ class EffectonSleepController extends Controller
     {
         $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
         $effectonSleep->is_deleted = true;
+        $effectonSleep->deleted_at = Carbon::now();
         $effectonSleep->save();
 
         return response()->json([

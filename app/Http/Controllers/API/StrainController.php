@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\StrainResource;
 use App\Models\Strain;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -102,6 +103,7 @@ class StrainController extends Controller
     {
         $strain = Strain::findorfail($request->strain);
         $strain->is_deleted   = true;
+        $strain->deleted_at = Carbon::now();
         $strain->save();
 
         return response()->json([

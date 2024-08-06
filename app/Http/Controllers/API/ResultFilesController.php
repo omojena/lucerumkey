@@ -8,6 +8,7 @@ use App\Http\Requests\StoreResultFilesRequest;
 use App\Http\Requests\UpdateResultFilesRequest;
 use App\Http\Resources\ResultFilesResource;
 use App\Models\Study;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -144,6 +145,7 @@ class ResultFilesController extends Controller
     {
         $resultFiles = ResultFiles::findOrFail($request->resultfile);
         $resultFiles->is_deleted = true;
+        $resultFiles->deleted_at = Carbon::now();
         $resultFiles->save();
 
         return response()->json([

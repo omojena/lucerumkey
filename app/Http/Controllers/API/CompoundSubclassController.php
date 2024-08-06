@@ -6,6 +6,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompoundSubClassResource;
 use App\Models\CompoundSubclass;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -130,6 +131,7 @@ class CompoundSubclassController extends Controller
     {
         $compoundSubclass = CompoundSubclass::findOrFail($request->compoundsubclass);
         $compoundSubclass->is_deleted = true;
+        $compoundSubclass->deleted_at = Carbon::now();
         $compoundSubclass->save();
 
         return response()->json([

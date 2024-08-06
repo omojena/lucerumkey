@@ -37,7 +37,6 @@ return new class extends Migration
                 $table->string('description')->nullable();
                 $table->string('bioactivity')->nullable();
                 $table->boolean('abusepotential'); 
-
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
                         ->cascadeOnDelete();                        
@@ -49,6 +48,7 @@ return new class extends Migration
                         ->cascadeOnDelete(); 
                 $table->boolean('is_deleted')->default(false);
                 $table->timestamps();
+                $table->timestamp('deleted_at')->nullable();
         });
     }
 

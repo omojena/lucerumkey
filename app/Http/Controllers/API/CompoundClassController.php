@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompoundClassResource;
 use App\Models\CompoundClass;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -132,6 +133,7 @@ class CompoundClassController extends Controller
     {
         $compound = CompoundClass::findOrFail($request->compoundClass);
         $compound->is_deleted = true;
+        $compound->deleted_at = Carbon::now();
         $compound->save();
 
         return response()->json([

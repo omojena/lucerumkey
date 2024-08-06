@@ -7,6 +7,7 @@ use App\Models\StudyDesign;
 use App\Http\Requests\StoreStudyDesignRequest;
 use App\Http\Requests\UpdateStudyDesignRequest;
 use App\Http\Resources\StudyDesignResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -106,7 +107,8 @@ class StudyDesignController extends Controller
     public function destroy(Request $request)
     {
         $design = StudyDesign::findorfail($request->studydesign);
-        $design->is_deleted        = true;
+        $design->is_deleted = true;
+        $design->deleted_at = Carbon::now();
         $design->save();
 
         return response()->json([

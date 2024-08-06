@@ -15,7 +15,9 @@ use App\Models\Group;
 use App\Models\Study;
 use App\Models\TimePoint;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -46,7 +48,6 @@ class SubjectController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'uid'               => 'required|string|unique:subjects,uid',
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
             'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
@@ -59,7 +60,14 @@ class SubjectController extends Controller
             'acclimationlength' => 'nullable|integer',
             'clinicalstatus'    => 'nullable|string|min:4',
             'createdby'         => 'nullable',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'uid'               => ['required','string','min:3','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                    no se puede repetir ese nombre, menos cuando el estudio este eliminado *///ok
+                                    Rule::unique('subjects')->where(function ($query) use ($request) {
+                                        return $query->where('study_id', $request->studyid)->where('ownercompany', Auth::user()->id)->where('is_deleted', false); 
+                                    }),
+                                ],  
         ]);
     
         if ($validator->fails()) {
@@ -93,7 +101,7 @@ class SubjectController extends Controller
             "success" => true,
             "subject" => $subject->id,
             "msg" => "Created successfully"
-        ], 201);
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -107,7 +115,7 @@ class SubjectController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return SubjectResources::collection(collect([$subject]));
@@ -123,7 +131,6 @@ class SubjectController extends Controller
         $study = Study::find($request->studyid);
 
         $validator = Validator::make($request->all(), [
-            'uid'               => 'required|string',
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
             'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
@@ -136,7 +143,14 @@ class SubjectController extends Controller
             'acclimationlength' => 'nullable|integer',
             'clinicalstatus'    => 'nullable|string|min:4',
             'lastupdatedby'     => 'nullable',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')], 
+            'uid'               => ['nullable','string','min:3','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                    no se puede repetir ese nombre*///OK
+                                    Rule::unique('subjects')->where(function ($query) use ($request) {
+                                        return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                    })->ignore($subject->id),
+                                ],        
         ]);
     
         if ($validator->fails()) {
@@ -149,7 +163,7 @@ class SubjectController extends Controller
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){             
             $subject->study_id          = $request->studyid;
@@ -176,12 +190,12 @@ class SubjectController extends Controller
                 "success" => true,
                 "subject" => $subject->id,
                 "msg" => "Update successfully"
-            ], 200);
+            ], Response::HTTP_OK);
         }else{
             return response()->json([
                 "success" => false,
                 "msg" => "This study not locked by this user."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
         
     }
@@ -193,12 +207,14 @@ class SubjectController extends Controller
     {
         $subject = Subject::findorfail($request->subject);
         $subject->is_deleted = true;
+        $subject->deleted_at = Carbon::now();
         $subject->save();
 
         /**Delete all EEG by Subject */
         $eegs = EEG::Where('subject_id',$request->subject)->get();
         foreach($eegs as $eeg){
             $eeg->is_deleted = true;
+            $eeg->deleted_at = Carbon::now();
             $eeg->save();
         }
 
@@ -206,7 +222,7 @@ class SubjectController extends Controller
             "success" => true,
             "subject" => $subject->id,
             "msg" => "Deleted successfully"
-        ], 201);
+        ], Response::HTTP_OK);
     }
 
     public function getBy_StudyId(Request $request){

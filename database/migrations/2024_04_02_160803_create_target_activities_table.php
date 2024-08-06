@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('target_activity');
             $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
         });
     }
 

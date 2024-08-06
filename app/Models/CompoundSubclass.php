@@ -10,13 +10,12 @@ class CompoundSubclass extends Model
     use HasFactory;
 
      protected $fillable =[
-        'name',
-        'uid',
-        'createdby',
-        'ownercompany',
-        'lastupdatedBy',
+        'name', 'uid',
+        'createdby', 'ownercompany',
+        'lastupdatedBy', 
         'created_at',
-        'updated_at'
+        'updated_at',
+        'deleted_at'
 
     ];
 

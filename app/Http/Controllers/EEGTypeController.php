@@ -6,6 +6,7 @@ use App\Models\EEGType;
 use App\Http\Requests\StoreEEGTypeRequest;
 use App\Http\Requests\UpdateEEGTypeRequest;
 use App\Http\Resources\EEGTypeResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -111,6 +112,7 @@ class EEGTypeController extends Controller
     {
         $eEGType = EEGType::findorfail($request->eegtype);
         $eEGType->is_deleted = true;
+        $eEGType->deleted_at = Carbon::now();
         $eEGType->save();
 
         return response()->json([

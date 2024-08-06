@@ -4,7 +4,9 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TargetClassResource;
 use App\Models\TargetClass;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -56,7 +58,7 @@ class TargetClassController extends Controller
             "success" => true,
             "targetClass" => $targetClass->id,
             "msg"   => "Created successfully"
-        ], 201);
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -70,7 +72,7 @@ class TargetClassController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return TargetClassResource::collection(collect([$targetClass]));
@@ -104,12 +106,12 @@ class TargetClassController extends Controller
                 "success" => true,
                 "targetClass" => $targetClass->id,
                 "msg"   => "Update successfully"
-            ], 200);
+            ], Response::HTTP_OK);
         }else{
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -119,13 +121,14 @@ class TargetClassController extends Controller
     public function destroy(Request $request)
     {
         $targetClass = TargetClass::findorfail($request->targetclass);
-        $targetClass->is_deleted        = true;
+        $targetClass->is_deleted  = true;
+        $targetClass->deleted_at = Carbon::now();
         $targetClass->save();
 
         return response()->json([
             "success" => true,
             "targetClass" => $targetClass->id,
             "msg"   => "Deleted successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
 }
