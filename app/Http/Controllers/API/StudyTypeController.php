@@ -137,6 +137,9 @@ class StudyTypeController extends Controller
         $studyType->deleted_at = Carbon::now();
         $studyType->save();
 
+        // Actualizar los registros Study relacionados
+        $this->deleteStudyCascade('type_id', $studyType->id);
+
         return response()->json([
             "success" => true,
             "studyType" => $studyType->id,

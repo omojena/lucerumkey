@@ -21,7 +21,7 @@ class StudyDesign extends Model
 
     /**Relations */
     public function Study() {
-        return $this->hasMany(Study::class,'id');
+        return $this->hasMany(Study::class,'design_id');
     }
 
     public function Users(){

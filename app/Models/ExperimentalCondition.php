@@ -30,11 +30,11 @@ class ExperimentalCondition extends Model
     }
 
     public function Timepoint(){
-        return $this->hasOne(Timepoint::class,'timepoint_id');
+        return $this->belongsTo(Timepoint::class,'timepoint_id');
     }
 
     public function Group(){
-        return $this->hasOne(Group::class,'group_id');
+        return $this->belongsTo(Group::class,'group_id');
     }
 
     public function Dosage(){

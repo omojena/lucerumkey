@@ -2,12 +2,20 @@
 
 
 namespace App\Http\Controllers\API;
+
+use App\Events\LoginUserEvent;
+use App\Events\SpecieDelete;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SpecieResource;
 use App\Models\Specie;
+use App\Models\Subject;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class SpecieController extends Controller
@@ -18,6 +26,9 @@ class SpecieController extends Controller
     public function index()
     {
         $specie = Specie::Where('is_deleted',false)->get();
+        if($specie->isEmpty()){
+            return "vacio";
+        }
         return SpecieResource::collection($specie);
     }
 
@@ -27,29 +38,38 @@ class SpecieController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|min:3',
-            'description' => 'required|string|max:255|min:3',
-        ]);
-    
-        if ($validator->fails()) {
+        try {
+            $validator = Validator::make($request->all(), [
+                'name' => 'required|string|max:255|min:3',
+                'description' => 'required|string|max:255|min:3',
+            ]);
+        
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422);
+            }
+        
+            $specie = new Specie();
+            $specie->name = $request->name;
+            $specie->description = $request->description;
+            $specie->createdby = Auth::user()->id;
+            $specie->lastupdatedby = Auth::user()->id;
+            $specie->save();
+        
             return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+                "success" => true,
+                "specie" => $specie->id,
+                "msg" => "Created successfully"
+            ], Response::HTTP_CREATED);
+        } catch (Exception $e) {
+            // Manejar cualquier excepción que pueda ocurrir
+            Log::error('Error al crear la especie: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Ocurrió un error al crear la especie',
+            ], 500);
         }
-        $specie =  new Specie();
-        $specie->name           = $request->name;
-        $specie->description    = $request->description;
-        $specie->createdby      = Auth::user()->id;
-        $specie->lastupdatedby  = Auth::user()->id;
-        $specie->save();
-
-        return response()->json([
-            "success" => true,
-            "specie" => $specie->id,
-            "msg"   => "Created successfully"
-        ], 201);
     }
 
     /**
@@ -75,29 +95,39 @@ class SpecieController extends Controller
      */
     public function update(Request $request)
     {
-        $specie =  Specie::findorfail($request->spacie);
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|min:3',
-            'description' => 'required|string|max:255|min:3',
-        ]);
+        try {
+            $specie = Specie::findOrFail($request->specie);
         
-        if ($validator->fails()) {
+            $validator = Validator::make($request->all(), [
+                'name' => 'required|string|max:255|min:3',
+                'description' => 'required|string|max:255|min:3',
+            ]);
+        
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422);
+            }
+        
+            $specie->name = $request->name;
+            $specie->description = $request->description;
+            $specie->lastupdatedby = Auth::user()->id;
+            $specie->save();
+        
             return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
-        
-        $specie->name           = $request->name;
-        $specie->description    = $request->description;
-        $specie->lastupdatedby  = Auth::user()->id;
-        $specie->save();
+                "success" => true,
+                "specie" => $specie->id,
+                "msg" => "Update successfully"
+            ], Response::HTTP_OK);
 
-        return response()->json([
-            "success" => true,
-            "specie" => $specie->id,
-            "msg"   => "Update successfully"
-        ], 200);
+        } catch (Exception $e) {
+            // Manejar cualquier excepción que pueda ocurrir
+            Log::error('Error al actualizar la especie: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Ocurrió un error al actualizar la especie',
+            ], 500);
+        }
     }
 
     /**
@@ -105,15 +135,33 @@ class SpecieController extends Controller
      */
     public function destroy(Request $request)
     {
-        $specie =  Specie::findorfail($request->spacie);
-        $specie->is_deleted  = true;
-        $specie->deleted_at = Carbon::now();
-        $specie->save();
+        try {
+            DB::beginTransaction();
+        
+            // Actualizar el registro Specie
+            $specie = Specie::findOrFail($request->specie);
+            $specie->is_deleted = true;
+            $specie->deleted_at = Carbon::now();
+            $specie->save();
+            
+            // Actualizar los registros en cascada relacionados
+            $this->deleteSpeciesCascade($specie);           
+            
+        
+            DB::commit();
+        
+            return response()->json([
+                "success" => true,
+                "specie" => $specie->id,
+                "msg"   => "Deleted successfully"
+            ], Response ::HTTP_OK);
 
-        return response()->json([
-            "success" => true,
-            "specie" => $specie->id,
-            "msg"   => "Deleted successfully"
-        ], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                "success" => false,
+                "msg"   => "Error deleting records"
+            ], 500);
+        }
     }
 }

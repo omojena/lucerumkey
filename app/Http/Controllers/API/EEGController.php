@@ -9,6 +9,7 @@ use App\Models\EEG;
 use App\Models\Study;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -44,16 +45,14 @@ class EEGController extends Controller
             'subjectid'             => 'required',
             'experimentalconditionid' => 'required',
             'filepath'                => 'nullable',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => [
-                'required','string',
-                'min:3','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                }),
-            ], 
+            'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'                  => ['required','string','min:3','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
+                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                        }),
+                                    ], 
         ]);
 
         if ($validator->fails()) {
@@ -78,7 +77,7 @@ class EEGController extends Controller
             "success" => true,
             "eeg" => $eeg->id,
             "msg" => "Created successfully"
-        ], 201);
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -95,7 +94,7 @@ class EEGController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return EEGResource::collection(collect([$eeg]));
@@ -115,16 +114,14 @@ class EEGController extends Controller
             'experimentalconditionid' => 'required',
             'subjectid'         => 'required',
             'filepath'          => 'nullable',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => [
-                'required','string',
-                'min:3','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                }),
-            ], 
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'              => ['required','string','min:3','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
+                                        return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                    })->ignore($eeg->id),
+                                ], 
         ]);
 
         if ($validator->fails()) {
@@ -138,7 +135,7 @@ class EEGController extends Controller
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         } elseif (!$study->locked || ($study->locked && $study->lockedby == Auth::user()->id)) {
             $eeg->name                      = $request->name;
             $eeg->study_id                  = $request->studyid;
@@ -155,12 +152,12 @@ class EEGController extends Controller
                 "success" => true,
                 "eeg" => $eeg->id,
                 "msg" => "Update successfully"
-            ], 200);
+            ], Response::HTTP_OK);
         } else {
             return response()->json([
                 "success" => false,
                 "msg" => "This study is not locked by this user."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -178,7 +175,7 @@ class EEGController extends Controller
             "success" => true,
             "eeg" => $eeg->id,
             "msg" => "Deleted successfully"
-        ]);
+        ], Response::HTTP_OK);
     }
 
     public function getBy_StudyId(Request $request){

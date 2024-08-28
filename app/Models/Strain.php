@@ -20,7 +20,7 @@ class Strain extends Model
 
     /**Relations */
     public function Subject() {
-        return $this->hasMany(Subject::class,'id');
+        return $this->hasMany(Subject::class,'strain_id');
     }
 
     public function Users(){

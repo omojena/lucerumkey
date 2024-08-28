@@ -8,6 +8,7 @@ use App\Http\Resources\CompoundSubClassResource;
 use App\Models\CompoundSubclass;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -39,8 +40,15 @@ class CompoundSubclassController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|min:3|max:255',
             'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'            => ['required','string','min:1','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('compound_subclasses')->where(function ($query) use ($request) {
+                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                    }),
+                                ],
+            
         ]);
 
         if ($validator->fails()) {
@@ -62,7 +70,7 @@ class CompoundSubclassController extends Controller
             "success" => true,
             "compoundSubclassid" => $compoundSubclass->id,
             "msg" => "Created successfully"
-        ], 201);
+        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -79,7 +87,7 @@ class CompoundSubclassController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             return CompoundSubClassResource::collection(collect([$compoundSubclass]));
         }
@@ -92,9 +100,15 @@ class CompoundSubclassController extends Controller
     {
         $compoundSubclass = CompoundSubclass::findOrFail($request->compoundsubclass);
 
-        $validator = Validator::make($request->all(), [
-            'name'          => 'required|min:3|max:255',            
+        $validator = Validator::make($request->all(), [            
             'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],          
+            'name'            => ['required','string','min:1','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('compound_subclasses')->where(function ($query) use ($request) {
+                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                    })->ignore($compoundSubclass->id),
+                                ],
         ]);
 
         if ($validator->fails()) {
@@ -115,12 +129,12 @@ class CompoundSubclassController extends Controller
                 "success" => true,
                 "compoundSubclassid" => $compoundSubclass->id,
                 "msg" => "Update successfully"
-            ], 200);
+            ], Response::HTTP_OK);
         } else {
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -134,10 +148,13 @@ class CompoundSubclassController extends Controller
         $compoundSubclass->deleted_at = Carbon::now();
         $compoundSubclass->save();
 
+        //Actualizar registros en cascada relacionados
+        $this->deleteCompoundSubClassCascade($compoundSubclass);
+
         return response()->json([
             "success" => true,
             "compound" => $compoundSubclass->id,
             "msg" => "Deleted successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
 }

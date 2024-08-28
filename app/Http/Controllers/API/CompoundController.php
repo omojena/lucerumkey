@@ -200,6 +200,10 @@ class CompoundController extends Controller
         $compound->deleted_at = Carbon::now();
         $compound->save();
 
+        
+        // Actualizar los registros Subject relacionados
+        $this->deleteDosageCascade('compound_id',$compound->id);  
+
         return response()->json([
             "success"   => true,
             "compound"  => $compound->id,

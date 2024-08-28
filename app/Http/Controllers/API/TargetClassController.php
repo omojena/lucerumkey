@@ -37,8 +37,15 @@ class TargetClassController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|min:3',
             'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'            => ['required','string','min:1','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('target_classes')->where(function ($query) use ($request) {
+                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                    }),
+                                ],
+            
         ]);
         
         if ($validator->fails()) {
@@ -86,8 +93,14 @@ class TargetClassController extends Controller
     {
         $targetClass = TargetClass::findorfail($request->targetclass);
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|min:3',
             'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'            => ['required','string','min:1','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('target_classes')->where(function ($query) use ($request) {
+                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                    })->ignore($targetClass->id),
+                                ],
         ]);
         
         if ($validator->fails()) {

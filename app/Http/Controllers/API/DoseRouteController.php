@@ -118,6 +118,9 @@ class DoseRouteController extends Controller
         $doseRoute->deleted_at = Carbon::now();
         $doseRoute->save();
 
+        // Actualizar los registros en cascada relacionados
+        $this->deleteDoseRouteCascade($doseRoute);
+
         return response()->json([
             "success" => true,
             "doseRoute" => $doseRoute->id,

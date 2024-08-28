@@ -26,11 +26,11 @@ class Group extends Model
     }
 
     public function Experimental(){
-        return $this->belongsTo(ExperimentalCondition::class,'group_id');
+        return $this->hasMany(ExperimentalCondition::class,'group_id');
     }
     
     public function Subject() {
-        return $this->hasMany(Subject::class,'id');
+        return $this->hasMany(Subject::class,'group_id');
     }
 
 }

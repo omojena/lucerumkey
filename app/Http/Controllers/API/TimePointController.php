@@ -51,13 +51,11 @@ class TimePointController extends Controller
             ],
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'index'             => [
-                'nullable',
-                'integer',
-                Rule::unique('time_points')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid);
-                }),
-            ],
+            'index'             => ['nullable','integer',
+                                        Rule::unique('time_points')->where(function ($query) use ($request) {
+                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                        }),
+                                    ],
         ]);
     
         if ($validator->fails()) {
@@ -68,8 +66,8 @@ class TimePointController extends Controller
         }else{
             $timePoint = new TimePoint();
             $timePoint->name            = $request->name;
-            $last_index                 = TimePoint::where('is_deleted',false)->where('study_id',$request->studyid)
-                                                    ->latest('index')->pluck('index')->first();    
+            $last_index                 = TimePoint::where('is_deleted',false)->where('study_id',$request->studyid)->latest('index')
+                                                        ->pluck('index')->first();    
             $timePoint->index           = $last_index + 1;
             $timePoint->study_id        = $request->studyid;
             $timePoint->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
@@ -116,7 +114,7 @@ class TimePointController extends Controller
         $validator = Validator::make($request->all(), [
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'index'             => ['nullable','integer',],
+            'index'             => ['nullable','integer'],
             'name'              => ['required','string','min:3','max:255',
                                     /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                     no se puede repetir ese nombre*/
@@ -189,7 +187,7 @@ class TimePointController extends Controller
                 "success" => false,
                 "msg" => "This timePoint has been deleted"
             ], 400);
-        }
+        } 
         $timePoint->is_deleted  = true;
         $timePoint->deleted_at = Carbon::now();
         $studyid                = $timePoint->study_id;
@@ -200,11 +198,8 @@ class TimePointController extends Controller
         /**reubicando index pocision */
         $this->reubicar_index_deleted($studyid, $indiceEliminado);
 
-        $experimentals = ExperimentalCondition::where('timepoint_id',$request->timepoint)->get();
-        foreach($experimentals as $experimental){
-            $experimental->is_deleted = true;
-            $experimental->save();
-        }
+        // Actualizar los registros en cascada relacionados
+        $this->deleteTimePointCascade($timePoint);
 
         return response()->json([
             "success" => true,

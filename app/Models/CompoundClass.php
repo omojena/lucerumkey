@@ -34,5 +34,5 @@ class CompoundClass extends Model
 
     public function Compounds(){
         return $this->hasMany(Compound::class,'compoundclass_id');
-    }
+    } 
 }

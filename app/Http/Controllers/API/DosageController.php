@@ -9,6 +9,7 @@ use App\Models\Dosage;
 use App\Models\Study;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -79,7 +80,7 @@ class DosageController extends Controller
                 "success" => true,
                 "dosage" => $dosage->id,
                 "msg"   => "Created successfully"
-            ], 201);
+            ], Response::HTTP_CREATED);
         }
     }
 
@@ -93,7 +94,7 @@ class DosageController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return DosageResources::collection(collect([$dosage]));
@@ -130,7 +131,11 @@ class DosageController extends Controller
             'name'          => ['required','string','min:3','max:255',
                                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                 no se puede repetir ese nombre*/
-                                function ($attribute, $value, $fail) use ($request) {
+                                Rule::unique('dosages')->where(function ($query) use ($request) {
+                                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                })->ignore($dosage->id),
+                                ],
+                                /*function ($attribute, $value, $fail) use ($request) {
                                     $existing = Dosage::where('name', $value)
                                                     ->where('id', '!=', $request->dosage)
                                                     ->where('is_deleted', false)
@@ -139,7 +144,7 @@ class DosageController extends Controller
                                         $fail('The name has already been taken.');
                                     }
                                 },
-                            ],    
+                            ],*/    
         ]);
     
         if ($validator->fails()) {
@@ -152,7 +157,7 @@ class DosageController extends Controller
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
 
         }elseif($study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $dosage->name           = $request->name;            
@@ -174,12 +179,12 @@ class DosageController extends Controller
                 "success" => true,
                 "dosage" => $dosage->id,
                 "msg"   => "Update successfully"
-            ] , 200);
+            ] , Response::HTTP_OK);
         }else{
             return response()->json([
                 "success" => false,
                 "msg" => "This study not locked by this user."
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -197,7 +202,7 @@ class DosageController extends Controller
             "success" => true,
             "dosage" => $dosage->id,
             "msg"   => "Deleted successfully"
-        ] , 200);
+        ] , Response::HTTP_OK);
     }
 
     public function getBy_StudyId(Request $request){

@@ -55,7 +55,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
-Route::group(['middleware' => ['jwt.verify'], 'prefix' => 'v1'], function() {
+Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-maxage=60'], 'prefix' => 'v1'], function() {
 
     /**
      * Endpoints de registration

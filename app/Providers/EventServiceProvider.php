@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Events\SpecieDelete;
 use App\Events\UserAuthenticated;
+use App\Listeners\DeleteCascadeRelatedSpecies;
 use App\Listeners\LogUserAuthentication;
 use BeyondCode\LaravelWebSockets\Facades\WebSocketsRouter;
 use Illuminate\Auth\Events\Login;
@@ -21,6 +23,9 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         Registered::class => [
             SendEmailVerificationNotification::class,
+        ],
+        SpecieDelete::class => [
+            DeleteCascadeRelatedSpecies::class,
         ],
     ];
 

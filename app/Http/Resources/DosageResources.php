@@ -21,14 +21,14 @@ class DosageResources extends JsonResource
             "routeid"      => $this->route_id,
             "compoundid"   => $this->compound_id,
             "level"         => $this->level,
-            "levelunit"     => $this->levelunit,
+            "levelunit"     => $this->levelunit_id,
             "createdby"     => $this->createdby,
             "ownercompany"  => $this->ownercompany,
             "lastupdatedby" => $this->lastupdatedby,
             "created_at"    => $this->created_at,
             "updated_at"    => $this->updated_at,
             "route"         => $this->DoseRoute,
-            "levelunit"     => $this->LevelUnit,
+            //"levelUnit"     => $this->LevelUnit,
         ];
     }
     

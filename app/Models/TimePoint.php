@@ -22,6 +22,10 @@ class TimePoint extends Model
     }
 
     public function Company() {
-        return $this->belongsTo(Company::class,'ownercompany');
+        return $this->belongsTo(Company::class,'ownercompany'); 
+    }
+
+    public function Experimental(){
+        return $this->hasMany(ExperimentalCondition::class,'timepoint_id');
     }
 }

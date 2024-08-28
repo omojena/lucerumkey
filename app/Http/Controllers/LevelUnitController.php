@@ -109,6 +109,9 @@ class LevelUnitController extends Controller
         $unit->deleted_at = Carbon::now();
         $unit->save();
 
+        // Actualizar los registros en cascada relacionados
+        $this->deleteLevelUnitCascade($unit);
+
         return response()->json([
             "success" => true,
             "study" => $unit->id,

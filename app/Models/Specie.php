@@ -17,9 +17,9 @@ class Specie extends Model
         'is_deleted',
     ]; 
 
-    /**Relations */
+    /**Relations */ 
     public function Subject() {
-        return $this->hasOne(Subject::class,'id');
+        return $this->hasMany(Subject::class,'species_id');
     }
 
     public function Users(){

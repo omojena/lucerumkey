@@ -111,6 +111,9 @@ class StudyDesignController extends Controller
         $design->deleted_at = Carbon::now();
         $design->save();
 
+        // Actualizar los registros Study relacionados
+        $this->deleteStudyCascade('design_id', $design->id);
+
         return response()->json([
             "success" => true,
             "Study Design" => $design->id,

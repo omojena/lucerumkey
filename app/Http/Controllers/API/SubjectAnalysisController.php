@@ -10,6 +10,7 @@ use App\Http\Resources\SubjectAnalysisResource;
 use App\Models\Study;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -40,13 +41,14 @@ class SubjectAnalysisController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'studyid'           => 'required',
-            'analysisid'        => 'required',
-            'studyversion'      => 'required',
-            'subjectid'         => 'required',
-            'invalid'           => 'required',
-            'filepath'          => 'required',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+            'analysisid'        => ['required','integer',Rule::exists('analyses', 'id')],
+            'subjectid'         => ['required','integer',Rule::exists('subjects', 'id')],
+            'studyversion'      => 'required|integer',
+            'invalid'           => 'required|boolean',
+            'filepath'          => 'required|unique:subject_analyses,filepath',
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'eegid'             => ['required','integer', 'unique:subject_analyses,eeg_id' ,Rule::exists('e_e_g_s', 'id')]
         ]);
         
         if ($validator->fails()) {
@@ -57,10 +59,11 @@ class SubjectAnalysisController extends Controller
         }
         $subject = new SubjectAnalysis();
         $subject->study_id          = $request->studyid;
+        $subject->eeg_id            = $request->eegid;
         $subject->analysis_id       = $request->analysisid;
         $subject->studyversion      = $request->studyversion;
         $subject->subject_id        = $request->subjectid;
-        $subject->invalid           = $request->invalid;
+        $subject->invalid           = $request->has('invalid') ? $request->invalid : false;
         $subject->filepath          = $request->filepath; 
         $subject->createdby         = Auth::user()->id;
         $subject->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
@@ -96,16 +99,17 @@ class SubjectAnalysisController extends Controller
      */
     public function update(Request $request)
     {
-        $subject = new SubjectAnalysis($request->subjectanalysi);
+        $subject = SubjectAnalysis::findorfail($request->subjectanalysi);
         $study = Study::find($request->studyid);
         $validator = Validator::make($request->all(), [
-            'studyid'           => 'required',
-            'analysisid'        => 'required',
-            'studyversion'      => 'required',
-            'subjectid'         => 'required',
-            'invalid'           => 'required',
-            'filepath'          => 'required',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+            'analysisid'        => ['required','integer',Rule::exists('analyses', 'id')],
+            'subjectid'         => ['required','integer',Rule::exists('subjects', 'id')],
+            'studyversion'      => 'required|integer',
+            'invalid'           => 'required|boolean',
+            'filepath'          => 'required|unique:subject_analyses,filepath,'.$subject->id,
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'eegid'             => ['required','integer', 'unique:subject_analyses,eeg_id,'.$subject->id ,Rule::exists('e_e_g_s', 'id')]
         ]);
         
         if ($validator->fails()) {
@@ -123,13 +127,15 @@ class SubjectAnalysisController extends Controller
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){           
             $subject->study_id          = $request->studyid;
+            $subject->eeg_id            = $request->eegid;
             $subject->analysis_id       = $request->analysisid;
             $subject->studyversion      = $request->studyversion;
             $subject->subject_id        = $request->subjectid;
-            $subject->invalid           = $request->invalid;
-            $subject->filepath          = $request->filepath;
-            $subject->lastupdatedby     = Auth::user()->id;
+            $subject->invalid           = $request->has('invalid') ? $request->invalid : false;
+            $subject->filepath          = $request->filepath; 
+            $subject->createdby         = Auth::user()->id;
             $subject->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+            $subject->lastupdatedby     = Auth::user()->id;
             $subject->save();
 
             return response()->json([
@@ -161,7 +167,7 @@ class SubjectAnalysisController extends Controller
             "success" => true,
             "SubjectAnalysis" => $subject->id,
             "msg"   => "Deleted successfully"
-        ], 200);
+        ], Response::HTTP_OK);
     }
     
     public function getBy_StudyId(Request $request){

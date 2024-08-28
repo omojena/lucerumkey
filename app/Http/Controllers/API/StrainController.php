@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\StrainResource;
 use App\Models\Strain;
+use App\Models\Subject;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -105,6 +106,9 @@ class StrainController extends Controller
         $strain->is_deleted   = true;
         $strain->deleted_at = Carbon::now();
         $strain->save();
+
+        // Actualizar los registros Subject relacionados
+        $this->deleteStrainCascade($strain);
 
         return response()->json([
             "success" => true,

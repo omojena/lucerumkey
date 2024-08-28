@@ -20,6 +20,6 @@ class DoseRoute extends Model
 
     /**Relations */
     public function Dosage(){
-        return $this->hasMany(Dosage::class,'route_id');
+        return $this->hasMany(Dosage::class,'route_id'); 
     }
 }

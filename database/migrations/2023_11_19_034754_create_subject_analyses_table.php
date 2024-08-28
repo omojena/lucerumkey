@@ -19,15 +19,15 @@ return new class extends Migration
                 $table->foreignId('study_id')->nullable()
                         ->constrained('studies')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->integer('studyversion');         
                 $table->foreignId('subject_id')->nullable()
                         ->constrained('subjects')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->foreignId('eeg_id')->nullable()
                         ->constrained('e_e_g_s')->cascadeOnUpdate()
                         ->cascadeOnDelete();
+                $table->integer('studyversion');         
                 $table->boolean('invalid')->default('false');
-                $table->string('filepath')->unique();
+                $table->string('filepath');
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
                         ->cascadeOnDelete();

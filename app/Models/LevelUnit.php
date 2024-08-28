@@ -22,6 +22,6 @@ class LevelUnit extends Model
     }
 
     public function Dosage(){
-        return $this->hasMany(Dosage::class,'id');
+        return $this->hasMany(Dosage::class,'levelunit_id'); 
     }
 }

@@ -33,8 +33,7 @@ class SubjectController extends Controller
         $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->with('Study', 'Specie', 'Strain')->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json(['mensaje' => 'No found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return SubjectResources::collection($subject);
@@ -170,7 +169,7 @@ class SubjectController extends Controller
             $study->version++; 
             $subject->uid               = $request->uid;           
             $subject->species_id        = $request->speciesid;
-            $subject->strain_id         = $request->strainid;
+            $subject->strain_id         = $request->strainid; 
             $subject->geneticmodtype    = $request->geneticmodtype;
             $subject->group_id          = $request->groupid;
             $subject->sex               = $request->sex;

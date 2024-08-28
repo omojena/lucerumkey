@@ -41,8 +41,14 @@ class CompoundClassController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|min:3|max:255',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'              => ['required','string','min:1','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('compound_classes')->where(function ($query) use ($request) {
+                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                    }),
+                                ],
         ]);
 
         if ($validator->fails()) {
@@ -95,8 +101,14 @@ class CompoundClassController extends Controller
         $compound = CompoundClass::findOrFail($request->compoundclass);
 
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|min:3|max:255',
             'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'name'              => ['required','string','min:1','max:255',
+                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                    no se puede repetir ese nombre*/
+                                    Rule::unique('compound_classes')->where(function ($query) use ($request) {
+                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                    })->ignore($compound->id),
+                                ],
         ]);
 
         if ($validator->fails()) {
@@ -135,6 +147,9 @@ class CompoundClassController extends Controller
         $compound->is_deleted = true;
         $compound->deleted_at = Carbon::now();
         $compound->save();
+
+        //Actualizar registros en cascada relacionados
+        $this->deleteCompoundClassCascade($compound);
 
         return response()->json([
             "success" => true,

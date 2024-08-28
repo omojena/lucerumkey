@@ -9,6 +9,7 @@ use App\Models\Compound;
 use App\Models\Dosage;
 use App\Models\Email;
 use App\Models\Study;
+use App\Models\Subject;
 use App\Notifications\EmailStudyNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -218,7 +219,7 @@ class StudyController extends Controller
             ], 422); // Código de estado 422: Entity not passed validation
         }
 
-        if ($study->ownercompany != Auth::user()->company_id) {            
+        if ($study->ownercompany != Auth::user()->company_id) {             
             return response()->json([
                 "success" => false,
                 "msg" => "This user does not have an associated company."
@@ -270,6 +271,13 @@ class StudyController extends Controller
         $study->is_deleted = true;
         $study->deleted_at = Carbon::now();
         $study->save();
+
+        // Actualizar los registros Subject relacionados
+        $this->deleteSubjectCascade('study_id',$study->id);  
+        $this->deleteTimePointCascade('study_id',$study->id);
+        $this->deleteGroupPointCascade('study_id',$study->id);
+        $this->deleteExperimentalConditionPointCascade('study_id',$study->id);
+        $this->deleteDosageCascade('study_id',$study->id);
 
         return response()->json([
             "success" => true,

@@ -119,15 +119,13 @@ class GroupController extends Controller
             'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
             'index'             => ['required','integer'],
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => [
-                'required','string',
-                'min:1','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                Rule::unique('groups')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                }),
-            ],    
+            'name'              => ['required','string','min:1','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('groups')->where(function ($query) use ($request) {
+                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                        })->ignore($group->id),
+                                    ],    
         ]);
     
         if ($validator->fails()) {
@@ -197,6 +195,9 @@ class GroupController extends Controller
         $index_eliminado    = $group->index;
         $group->index = 0;                                    
         $group->save();
+
+        // Actualizar los registros en cascada relacionados
+        $this->deleteGroupCascade($group);
         
         /**reubicando index pocision */
         $this->reubicar_index_deleted($studyid,$index_eliminado);

@@ -104,6 +104,9 @@ class GeneticallyModifiedTypeController extends Controller
         $genetically->deleted_at = Carbon::now();
         $genetically->save();
 
+        // Actualizar los registros Subject relacionados
+        $this->deleteSubjectCascade('geneticmodtype',$genetically->id);
+
         return response()->json([
             "success" => true,
             "genetically" => $genetically,

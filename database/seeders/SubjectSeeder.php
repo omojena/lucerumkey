@@ -14,6 +14,7 @@ class SubjectSeeder extends Seeder
     public function run(): void
     {
         DB::table('subjects')->insert([
+            [
             'uid' => "uid",
             'study_id' => 1,
             'createdby' => 1,
@@ -23,6 +24,17 @@ class SubjectSeeder extends Seeder
             'geneticmodtype' => 1,
             'group_id' => 1,
             'sex' => 'M'
+            ],[
+                'uid' => "uid",
+                'study_id' => 1,
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'species_id' => 1,
+                'strain_id' => 1,
+                'geneticmodtype' => 1,
+                'group_id' => 1,
+                'sex' => 'M'
+            ]
         ]);
     }
 }

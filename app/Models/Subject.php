@@ -34,13 +34,13 @@ class Subject extends Model
     }
 
     public function Group() {
-        return $this->hasOne(Group::class,'group_id');
+        return $this->belongsTo(Group::class,'group_id');
     }
 
     public function GeneticType() {
         return $this->hasOne(GeneticallyModifiedType::class,'geneticmodtype');
     }
-
+ 
     public function Company() {
         return $this->hasOne(Company::class,'ownercompany');
     }

@@ -22,7 +22,7 @@ class Dosage extends Model
     public function Users(){
         return $this->belongsTo(User::class,'createdby');
     }
-
+ 
     public function DoseRoute(){
         return $this->belongsTo(DoseRoute::class,'route_id');
     }
@@ -31,8 +31,8 @@ class Dosage extends Model
         return $this->belongsTo(Study::class,'study_id');
     }
 
-    public function Level(){
-        return $this->belongsTo(LevelUnit::class,'levelunit_id');
+    public function LevelUnit(){
+        return $this->belongsTo(LevelUnit::class,'levelunit_id'); 
     }
 
     public function Compound(){

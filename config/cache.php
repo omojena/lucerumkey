@@ -54,6 +54,12 @@ return [
             'path' => storage_path('framework/cache/data'),
             'lock_path' => storage_path('framework/cache/data'),
         ],
+        
+        'http' => [
+            'max-age' => 60, // Tiempo de caché HTTP predeterminado en segundos
+            'public' => true, // Indica si la caché HTTP debe ser pública
+            's-maxage' => null, // Tiempo de caché HTTP para proxies en segundos
+        ],
 
         'memcached' => [
             'driver' => 'memcached',
