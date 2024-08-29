@@ -194,9 +194,7 @@ class DosageController extends Controller
     public function destroy(Request $request)
     {
         $dosage = Dosage::findorfail($request->dosage);
-        $dosage->is_deleted       = true;
-        $dosage->deleted_at = Carbon::now();
-        $dosage->save();
+        $dosage->delete();
 
         return response()->json([
             "success" => true,

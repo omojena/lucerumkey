@@ -18,10 +18,10 @@ return new class extends Migration
             $table->string('name')->unique();
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
+                    ->nullOnDelete();
             $table->foreignId('lastupdatedby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
+                    ->nullOnDelete();
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
             $table->timestamp('deleted_at')->nullable();

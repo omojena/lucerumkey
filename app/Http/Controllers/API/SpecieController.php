@@ -11,6 +11,8 @@ use App\Models\Specie;
 use App\Models\Subject;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -138,30 +140,36 @@ class SpecieController extends Controller
         try {
             DB::beginTransaction();
         
-            // Actualizar el registro Specie
             $specie = Specie::findOrFail($request->specie);
-            $specie->is_deleted = true;
-            $specie->deleted_at = Carbon::now();
-            $specie->save();
+            $specie->delete();            
             
-            // Actualizar los registros en cascada relacionados
-            $this->deleteSpeciesCascade($specie);           
-            
-        
             DB::commit();
-        
             return response()->json([
                 "success" => true,
                 "specie" => $specie->id,
                 "msg"   => "Deleted successfully"
             ], Response ::HTTP_OK);
 
-        } catch (\Exception $e) {
+        } catch(ModelNotFoundException $e){
             DB::rollBack();
             return response()->json([
                 "success" => false,
-                "msg"   => "Error deleting records"
-            ], 500);
+                "msg" => "Specie not found."
+            ], Response::HTTP_NOT_FOUND);
+
+        } catch (QueryException $e) {
+            DB::rollBack();
+            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
+                return response()->json([
+                    "success" => false,
+                    "msg" => "Cannot delete Specie because it is referenced by other records."
+                ], Response::HTTP_CONFLICT);
+            }    
+            // Manejar otros errores de consulta
+            return response()->json([
+                "success" => false,
+                "msg" => "An error occurred while deleting the Specie."
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 }

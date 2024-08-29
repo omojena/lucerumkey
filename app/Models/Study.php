@@ -54,7 +54,7 @@ class Study extends Model
     }
 
     public function Dosage(){
-        return $this->hasMany(Dosage::class,'id');
+        return $this->hasMany(Dosage::class,'study_id');
     }
 
     

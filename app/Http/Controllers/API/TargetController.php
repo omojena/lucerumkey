@@ -8,9 +8,12 @@ use App\Http\Requests\StoreTargetRequest;
 use App\Http\Requests\UpdateTargetRequest;
 use App\Http\Resources\TargetResource;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -70,7 +73,7 @@ class TargetController extends Controller
 
         return response()->json([
             "success" => true,
-            "targetclass" => $target->target->id,
+            "target" => $target->target->id,
             "msg"   => "Created successfully"
         ], Response::HTTP_CREATED);
         
@@ -132,9 +135,9 @@ class TargetController extends Controller
     
             return response()->json([
                 "success" => true,
-                "targetclass" => $target->target->id,
+                "target" => $target->target->id,
                 "msg"   => "Update successfully"
-            ], 200);
+            ], Response::HTTP_OK);
         }else{
             return response()->json([
                 "success" => false,
@@ -148,15 +151,38 @@ class TargetController extends Controller
      */
     public function destroy(Request $request)
     {
-        $target = Target::findorfail($request->target);
-        $target->is_deleted = true;
-        $target->deleted_at = Carbon::now();
-        $target->save();
+        try {
+            DB::beginTransaction();
+            $target = Target::findorfail($request->target);
+            $target->delete();
 
-        return response()->json([
-            "success" => true,
-            "targetclass" => $target->target->id,
-            "msg"   => "Deleted successfully"
-        ], 200);
+            DB::commit();
+            return response()->json([
+                "success" => true,
+                "target" => $target->target->id,
+                "msg"   => "Deleted successfully"
+            ], Response::HTTP_OK);
+
+        } catch (ModelNotFoundException $e) {
+            DB::rollBack();
+            return response()->json([
+                "success" => false,
+                "msg" => "Target not found."
+            ], Response::HTTP_NOT_FOUND);
+
+        } catch (QueryException $e){
+            DB::rollBack();
+            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
+                return response()->json([
+                    "success" => false,
+                    "msg" => "Cannot delete Target because it is referenced by other records."
+                ], Response::HTTP_CONFLICT);
+            }    
+            // Manejar otros errores de consulta
+            return response()->json([
+                "success" => false,
+                "msg" => "An error occurred while deleting the Target."
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 }

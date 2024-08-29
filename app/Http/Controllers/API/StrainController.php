@@ -6,9 +6,12 @@ use App\Http\Resources\StrainResource;
 use App\Models\Strain;
 use App\Models\Subject;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class StrainController extends Controller
@@ -102,18 +105,38 @@ class StrainController extends Controller
      */
     public function destroy(Request $request)
     {
-        $strain = Strain::findorfail($request->strain);
-        $strain->is_deleted   = true;
-        $strain->deleted_at = Carbon::now();
-        $strain->save();
+        try {
+            DB::beginTransaction();
+            $strain = Strain::findorfail($request->strain);
+            $strain->delete();
 
-        // Actualizar los registros Subject relacionados
-        $this->deleteStrainCascade($strain);
+            DB::commit();
+            return response()->json([
+                "success" => true,
+                "strain" => $strain->id,
+                "msg"   => "Deleted successfully"
+            ], Response::HTTP_OK);
 
-        return response()->json([
-            "success" => true,
-            "strain" => $strain->id,
-            "msg"   => "Deleted successfully"
-        ], Response::HTTP_OK);
+        } catch (ModelNotFoundException $e) {
+            DB::rollBack();
+            return response()->json([
+                "success" => false,
+                "msg" => "Strain not found."
+            ], Response::HTTP_NOT_FOUND);
+            
+        } catch (QueryException $e) {
+            DB::rollBack();
+            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
+                return response()->json([
+                    "success" => false,
+                    "msg" => "Cannot delete Strain because it is referenced by other records."
+                ], Response::HTTP_CONFLICT);
+            }    
+            // Manejar otros errores de consulta
+            return response()->json([
+                "success" => false,
+                "msg" => "An error occurred while deleting the Strain."
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 }

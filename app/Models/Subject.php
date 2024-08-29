@@ -18,7 +18,7 @@ class Subject extends Model
     protected $hidden = [
         'is_deleted',
         
-    ];
+    ]; 
 
     /**Relations */
     public function Study() {
@@ -40,8 +40,16 @@ class Subject extends Model
     public function GeneticType() {
         return $this->hasOne(GeneticallyModifiedType::class,'geneticmodtype');
     }
- 
+
     public function Company() {
         return $this->hasOne(Company::class,'ownercompany');
     }
+
+    public function EEG() {
+        return $this->hasMany(EEG::class,'subject_id');
+    }
+    public function SubjectAnalysis() {
+        return $this->hasMany(SubjectAnalysis::class,'subject_id');
+    }
+    
 }

@@ -26,7 +26,7 @@ return new class extends Migration
                         ->cascadeOnDelete();
                 $table->foreignId('target_id')->nullable()
                         ->constrained('targets')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
+                        ->restrictOnDelete();
                 $table->text('targetselectivity')->nullable();
                 $table->json('target_activity')->nullable();
                 $table->string('synonyms')->nullable();
@@ -39,13 +39,13 @@ return new class extends Migration
                 $table->boolean('abusepotential'); 
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
-                        ->cascadeOnDelete();                        
+                        ->nullOnDelete();
                 $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->foreignId('lastupdatedby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
-                        ->cascadeOnDelete(); 
+                        ->nullOnDelete();
                 $table->boolean('is_deleted')->default(false);
                 $table->timestamps();
                 $table->timestamp('deleted_at')->nullable();

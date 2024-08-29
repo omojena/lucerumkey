@@ -13,9 +13,9 @@ return new class extends Migration
         {
                 Schema::create('experimental_conditions', function (Blueprint $table) {
                         $table->id();
-                        $table->foreignId('dosage_id')
-                                ->constrained('dosages')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                        $table->foreignId('dosage_id')->nullable()
+                                ->constrained('dosages')->cascadeOnUpdate() 
+                                ->nullOnDelete();
                         $table->foreignId('study_id')->nullable()
                                 ->constrained('studies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();
@@ -27,10 +27,10 @@ return new class extends Migration
                                 ->cascadeOnDelete();
                         $table->foreignId('createdby')->nullable()
                                 ->constrained('users')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->nullOnDelete();
                         $table->foreignId('lastupdatedby')->nullable()
                                 ->constrained('users')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->nullOnDelete();
                         $table->foreignId('ownercompany')->nullable()
                                 ->constrained('companies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();

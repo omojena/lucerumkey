@@ -7,6 +7,8 @@ use App\Http\Requests\StoreLevelUnitRequest;
 use App\Http\Requests\UpdateLevelUnitRequest;
 use App\Http\Resources\LevelUnitResources;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -104,18 +106,36 @@ class LevelUnitController extends Controller
      */
     public function destroy(Request $request)
     {
-        $unit = LevelUnit::findorfail($request->levelunit);
-        $unit->is_deleted = true;
-        $unit->deleted_at = Carbon::now();
-        $unit->save();
+        try {
+            $unit = LevelUnit::findOrFail($request->levelunit);
+            $unit->delete();
+    
+            return response()->json([
+                "success" => true,
+                "LevelUnit" => $unit->id,
+                "msg"   => "Deleted successfully"
+            ], Response::HTTP_OK);
 
-        // Actualizar los registros en cascada relacionados
-        $this->deleteLevelUnitCascade($unit);
-
-        return response()->json([
-            "success" => true,
-            "study" => $unit->id,
-            "msg"   => "Deleted successfully"
-        ], Response::HTTP_OK);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                "success" => false,
+                "msg" => "LevelUnit not found."
+            ], Response::HTTP_NOT_FOUND);
+            
+        } catch (QueryException $e) {
+            // Capturamos el error de restricción de clave foránea
+            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
+                return response()->json([
+                    "success" => false,
+                    "msg" => "Cannot delete LevelUnit because it is referenced by other records."
+                ], Response::HTTP_CONFLICT);
+            }
+    
+            // Manejar otros errores de consulta
+            return response()->json([
+                "success" => false,
+                "msg" => "An error occurred while deleting the LevelUnit."
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 }

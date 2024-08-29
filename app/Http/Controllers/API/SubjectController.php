@@ -205,17 +205,10 @@ class SubjectController extends Controller
     public function destroy(Request $request)
     {
         $subject = Subject::findorfail($request->subject);
-        $subject->is_deleted = true;
-        $subject->deleted_at = Carbon::now();
-        $subject->save();
-
-        /**Delete all EEG by Subject */
-        $eegs = EEG::Where('subject_id',$request->subject)->get();
-        foreach($eegs as $eeg){
-            $eeg->is_deleted = true;
-            $eeg->deleted_at = Carbon::now();
-            $eeg->save();
-        }
+        $subject->delete();
+        //$subject->is_deleted = true;
+        //$subject->deleted_at = Carbon::now();
+        //$subject->save();        
 
         return response()->json([
             "success" => true,

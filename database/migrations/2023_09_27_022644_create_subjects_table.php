@@ -19,10 +19,10 @@ return new class extends Migration
                                 ->cascadeOnDelete();
                         $table->foreignId('species_id')
                                 ->constrained('species')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->restrictOnDelete();
                         $table->foreignId('strain_id')
                                 ->constrained('strains')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->restrictOnDelete();
                         $table->integer('geneticmodtype');
                         $table->foreignId('group_id')
                                 ->constrained('groups')->cascadeOnUpdate()
@@ -38,10 +38,10 @@ return new class extends Migration
                         
                         $table->foreignId('createdby')->nullable()
                                 ->constrained('users')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->nullOnDelete();
                         $table->foreignId('lastupdatedby')->nullable()
                                 ->constrained('users')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->nullOnDelete();
                         $table->foreignId('ownercompany')->nullable()
                                 ->constrained('companies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();

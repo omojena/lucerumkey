@@ -24,7 +24,7 @@ class Dosage extends Model
     }
  
     public function DoseRoute(){
-        return $this->belongsTo(DoseRoute::class,'route_id');
+        return $this->belongsTo(DoseRoute::class,'route_id'); 
     }
 
     public function Study(){
@@ -36,7 +36,7 @@ class Dosage extends Model
     }
 
     public function Compound(){
-        return $this->hasOne(Compound::class,'compound_id');
+        return $this->hasMany(Compound::class,'compound_id');
     }
 
     public function Company(){

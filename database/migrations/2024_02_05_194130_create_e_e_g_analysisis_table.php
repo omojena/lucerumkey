@@ -23,10 +23,10 @@ return new class extends Migration
             $table->enum('analysisstate',["Available","Error","Not","Computed","Not Computed"])->default("Not Computed");            
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
+                    ->nullOnDelete();
             $table->foreignId('lastupdatedby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete(); 
+                    ->nullOnDelete();
             $table->timestamps();
             $table->timestamp('deleted_at')->nullable();
         });

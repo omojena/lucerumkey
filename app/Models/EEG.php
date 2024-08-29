@@ -27,7 +27,7 @@ class EEG extends Model
     }
     
     public function Subject() {
-        return $this->hasOne(Subject::class,'subject_id');
+        return $this->belongsTo(Subject::class,'subject_id');
     }
 
     public function Study() {

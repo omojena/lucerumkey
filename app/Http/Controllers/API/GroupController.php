@@ -189,16 +189,12 @@ class GroupController extends Controller
                 "msg" => "This gruop has been deleted"
             ], 400);
         }
-        $group->is_deleted  = true;
-        $group->deleted_at = Carbon::now();         
         $studyid            = $group->study_id;
         $index_eliminado    = $group->index;
         $group->index = 0;                                    
         $group->save();
-
-        // Actualizar los registros en cascada relacionados
-        $this->deleteGroupCascade($group);
-        
+        $group->delete();
+                
         /**reubicando index pocision */
         $this->reubicar_index_deleted($studyid,$index_eliminado);
 

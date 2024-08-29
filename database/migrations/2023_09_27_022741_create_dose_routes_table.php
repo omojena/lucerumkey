@@ -16,10 +16,10 @@ return new class extends Migration
             $table->string('name');
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();
+                    ->nullOnDelete();
             $table->foreignId('lastupdatedby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();                    
+                    ->nullOnDelete();
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();            

@@ -18,21 +18,21 @@ return new class extends Migration
                                 ->constrained('studies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();
                         $table->foreignId('route_id')->nullable()
-                                ->constrained('dose_routes')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->constrained('dose_routes')->cascadeOnUpdate() 
+                                ->restrictOnDelete();
                         $table->foreignId('compound_id')->nullable()
                                 ->constrained('compounds')->cascadeOnUpdate() 
-                                ->cascadeOnDelete();
+                                ->restrictOnDelete();
                         $table->foreignId('levelunit_id')->nullable()
                                 ->constrained('level_units')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->restrictOnDelete();
                         $table->string('level');            
                         $table->foreignId('createdby')->nullable()
                                 ->constrained('users')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->nullOnDelete();
                         $table->foreignId('lastupdatedby')->nullable()
                                 ->constrained('users')->cascadeOnUpdate()
-                                ->cascadeOnDelete();
+                                ->nullOnDelete();
                         $table->foreignId('ownercompany')->nullable()
                                 ->constrained('companies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();

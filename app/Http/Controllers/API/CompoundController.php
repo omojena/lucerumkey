@@ -8,9 +8,12 @@ use App\Models\Compound;
 use App\Models\Dosage;
 use App\Models\Study;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -195,20 +198,38 @@ class CompoundController extends Controller
      */
     public function destroy(Request $request)
     {
-        $compound = Compound::findorfail($request->compound);
-        $compound->is_deleted = true;
-        $compound->deleted_at = Carbon::now();
-        $compound->save();
+        try {
+            DB::beginTransaction();
+            $compound = Compound::findorfail($request->compound);
+            $compound->delete();
 
-        
-        // Actualizar los registros Subject relacionados
-        $this->deleteDosageCascade('compound_id',$compound->id);  
-
-        return response()->json([
-            "success"   => true,
-            "compound"  => $compound->id,
-            "message"   => "Deleted successfully"
-        ], Response::HTTP_OK);
+            DB::commit();
+            return response()->json([
+                "success"   => true,
+                "compound"  => $compound->id,
+                "message"   => "Deleted successfully"
+            ], Response::HTTP_OK);
+        }catch(ModelNotFoundException $e){
+            DB::rollBack();
+            return response()->json([
+                "success" => false,
+                "msg" => "Compound not found."
+            ], Response::HTTP_NOT_FOUND);
+            
+        }catch(QueryException $e){
+            DB::rollBack();
+            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
+                return response()->json([
+                    "success" => false,
+                    "msg" => "Cannot delete Compound because it is referenced by other records."
+                ], Response::HTTP_CONFLICT);
+            }    
+            // Manejar otros errores de consulta
+            return response()->json([
+                "success" => false,
+                "msg" => "An error occurred while deleting the Compound."
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
 

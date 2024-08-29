@@ -19,10 +19,10 @@ return new class extends Migration
             $table->enum('state',['Empty']);
             $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
+                        ->nullOnDelete();
             $table->foreignId('lastupdatedby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
-                        ->cascadeOnDelete();            
+                        ->nullOnDelete();
             $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();

@@ -22,11 +22,13 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
-                    ->cascadeOnDelete();            
+                    ->nullOnDelete();
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-            $table->foreignId('lastupdatedby')->nullable();
+            $table->foreignId('lastupdatedby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->nullOnDelete();
             $table->boolean('is_deleted')->default('false');
             $table->timestamps();
             $table->timestamp('deleted_at')->nullable();

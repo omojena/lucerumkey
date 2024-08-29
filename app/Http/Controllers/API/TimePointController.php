@@ -188,12 +188,13 @@ class TimePointController extends Controller
                 "msg" => "This timePoint has been deleted"
             ], 400);
         } 
-        $timePoint->is_deleted  = true;
-        $timePoint->deleted_at = Carbon::now();
+        //$timePoint->is_deleted  = true;
+        //$timePoint->deleted_at = Carbon::now();        
         $studyid                = $timePoint->study_id;
         $indiceEliminado        = $timePoint->index;
         $timePoint->index       = 0;
         $timePoint->save();
+        $timePoint->delete();
 
         /**reubicando index pocision */
         $this->reubicar_index_deleted($studyid, $indiceEliminado);

@@ -8,9 +8,11 @@ use App\Http\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\Log;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 //use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -173,14 +175,24 @@ class CompanyController extends Controller
      */
     public function destroy(Request $request)
     {
-        $company = Company::findorfail($request->company);
-        $company->is_deleted = true;
-        $company->deleted_at = Carbon::now();
-        $company->save();
+        try{
+            DB::beginTransaction();
+            $company = Company::findorfail($request->company);
+            $company->delete();
+            
+            DB::commit();
+            return response()->json([
+                "success" => true,
+                "message" => "Deleted correctly"
+            ], Response::HTTP_OK);
+        } catch (ModelNotFoundException $e)
+        {
+            DB::rollBack();
+            return response()->json([
+                "success" => false,
+                "msg" => "Specie not found."
+            ], Response::HTTP_NOT_FOUND);    
+        }
         
-        return response()->json([
-            "success" => true,
-            "message" => "Deleted correctly"
-        ], Response::HTTP_OK);
     }
 }

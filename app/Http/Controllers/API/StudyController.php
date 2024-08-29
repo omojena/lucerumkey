@@ -268,17 +268,11 @@ class StudyController extends Controller
     public function destroy(Request $request)
     {
         $study = Study::findorfail($request->study);
-        $study->is_deleted = true;
-        $study->deleted_at = Carbon::now();
-        $study->save();
-
-        // Actualizar los registros Subject relacionados
-        $this->deleteSubjectCascade('study_id',$study->id);  
-        $this->deleteTimePointCascade('study_id',$study->id);
-        $this->deleteGroupPointCascade('study_id',$study->id);
-        $this->deleteExperimentalConditionPointCascade('study_id',$study->id);
-        $this->deleteDosageCascade('study_id',$study->id);
-
+        $study->delete();
+        //$study->is_deleted = true;
+        //$study->deleted_at = Carbon::now();
+        //$study->save();
+        
         return response()->json([
             "success" => true,
             "study" => $study->id,
