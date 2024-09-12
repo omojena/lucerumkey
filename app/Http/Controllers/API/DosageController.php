@@ -8,9 +8,11 @@ use App\Http\Resources\LevelUnitbyDosageResources;
 use App\Models\Dosage;
 use App\Models\Study;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -286,5 +288,45 @@ class DosageController extends Controller
                 //return $dosage;
         return LevelUnitbyDosageResources::collection($dosage); 
                 
+    }
+
+    /**
+     * Hard delete dosage by id study and id compound
+     */
+    public function DeleteDosagebyCompound(Request $request){
+
+        try {
+            $id_study = $request->study;
+            $id_compound = $request->compound;
+
+            $dosages = Dosage::where('study_id', $id_study)
+            ->where('compound_id', $id_compound)
+            ->get();
+
+            // Verificar si hay dosis para eliminar
+            if ($dosages->isEmpty()) {
+                return response()->json([
+                    "success" => false,
+                    "msg" => "No dosages found for the given study and compound."
+                ], Response::HTTP_NOT_FOUND);
+            }
+            
+            $dosages->each(function ($dosage) {
+                $dosage->delete();
+            });
+
+            // Confirmar la transacción
+            DB::commit();
+            return response()->json([
+                "success" => true,
+                "msg" => "Dosages deleted successfully."
+            ], Response::HTTP_OK);
+        
+        }catch (\Throwable $th) {
+
+            throw $th;
+
+        }
+        
     }
 }

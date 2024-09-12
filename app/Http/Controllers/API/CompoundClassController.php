@@ -149,7 +149,7 @@ class CompoundClassController extends Controller
         $compound->save();
 
         //Actualizar registros en cascada relacionados
-        $this->deleteCompoundClassCascade($compound);
+        //$this->deleteCompoundClassCascade($compound);
 
         return response()->json([
             "success" => true,

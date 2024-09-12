@@ -15,7 +15,7 @@ return new class extends Migration
                         $table->id();
                         $table->foreignId('dosage_id')->nullable()
                                 ->constrained('dosages')->cascadeOnUpdate() 
-                                ->nullOnDelete();
+                                ->nullOnDelete(); 
                         $table->foreignId('study_id')->nullable()
                                 ->constrained('studies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();

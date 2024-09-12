@@ -126,6 +126,7 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
     /**Dosage */
     Route::resource('dosage',DosageController::class);
     Route::put('dosage_delete/{dosage}',[DosageController::class,'destroy']);
+    Route::post('dosages_delete',[DosageController::class,'DeleteDosagebyCompound']);
 
     /**Dosage Route */
     Route::resource('dosageroute',DoseRouteController::class);

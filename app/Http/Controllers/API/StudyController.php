@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -267,17 +268,21 @@ class StudyController extends Controller
      */
     public function destroy(Request $request)
     {
-        $study = Study::findorfail($request->study);
-        $study->delete();
-        //$study->is_deleted = true;
-        //$study->deleted_at = Carbon::now();
-        //$study->save();
+        try {
+            DB::beginTransaction();
+            $study = Study::findorfail($request->study);
+            $study->delete();
+            DB::commit();
+            return response()->json([
+                "success" => true,
+                "study" => $study->id,
+                "msg"   => "Deleted successfully"
+            ], Response::HTTP_OK);
+        } catch (\Throwable $th) {
+            DB::rollBack();
+            throw $th;
+        }
         
-        return response()->json([
-            "success" => true,
-            "study" => $study->id,
-            "msg"   => "Deleted successfully"
-        ], Response::HTTP_OK);
     }
 
     /**

@@ -127,47 +127,43 @@ class CompanyController extends Controller
      */
     public function update(Request $request)
     {
-        $company = Company::findorfail($request->company);
-        $validator = Validator::make($request->all(), [
-            'companyname'       => 'required|max:255,|string|unique:companies,companyname,'.$company->id,
-            'countryoforigin'   => 'required|max:255,|string',
-            'address'           => 'required|max:255,|string|unique:companies,address,'.$company->id,
-            'registeringcode'   => 'required|unique:companies,registeringcode,'.$company->id,
-            'codecreationdate'  => 'nullable',
-            'expirydate'        => 'nullable',
-            'createdby'         => 'nullable',
-        ]);
+        try {
+            $company = Company::findorfail($request->company);
+            $validator = Validator::make($request->all(), [
+                'companyname'       => 'required|max:255,|string|unique:companies,companyname,'.$company->id,
+                'countryoforigin'   => 'required|max:255,|string',
+                'address'           => 'required|max:255,|string|unique:companies,address,'.$company->id,
+                'registeringcode'   => 'required|unique:companies,registeringcode,'.$company->id,
+                'codecreationdate'  => 'nullable',
+                'expirydate'        => 'nullable',
+                'createdby'         => 'nullable',
+            ]);
 
         if ($validator->fails()) {
                 return response()->json([
                     'error' => 'Error de validación',
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
-        }
-
-        if (!$company) {
-            return response()->json([
-                "success" => false,
-                "message" => "Company not found",
-            ], Response::HTTP_NOT_FOUND);
         }else{
-        $company->companyname       = $request->get('companyname');
-        $company->uid               = Hash::make($request->get('companyname'));
-        $company->countryoforigin   = $request->get('countryoforigin');
-        $company->address           = $request->get('address');
-        $company->registeringcode   = Hash::make($request->get('registeringcode'));
-        $company->codecreationdate  = Carbon::now();
-        $company->expirydate        = $request->get('expirydate');
-        $company->lastupdatedby     = Auth::user()->id;
-        $company->save();
+            $company->companyname       = $request->get('companyname');
+            $company->uid               = Hash::make($request->get('companyname'));
+            $company->countryoforigin   = $request->get('countryoforigin');
+            $company->address           = $request->get('address');
+            $company->registeringcode   = Hash::make($request->get('registeringcode'));
+            $company->codecreationdate  = Carbon::now();
+            $company->expirydate        = $request->get('expirydate');
+            $company->lastupdatedby     = Auth::user()->id;
+            $company->save();
 
-            return response()->json([
-            "success" => true,
-            'message' => "Company update correctly",
-            'id' => $company->id
-            ], Response::HTTP_OK);
+                return response()->json([
+                "success" => true,
+                'message' => "Company update correctly",
+                'id' => $company->id
+                ], Response::HTTP_OK);
         }
-        
+        } catch (\Throwable $th) {
+            throw $th;
+        }        
     }
 
     /**
@@ -185,14 +181,10 @@ class CompanyController extends Controller
                 "success" => true,
                 "message" => "Deleted correctly"
             ], Response::HTTP_OK);
-        } catch (ModelNotFoundException $e)
+        } catch (\Throwable $th)
         {
             DB::rollBack();
-            return response()->json([
-                "success" => false,
-                "msg" => "Specie not found."
-            ], Response::HTTP_NOT_FOUND);    
-        }
-        
+            throw $th;
+        }        
     }
 }

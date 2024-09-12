@@ -204,11 +204,13 @@ class CompoundController extends Controller
             $compound->delete();
 
             DB::commit();
+            
             return response()->json([
                 "success"   => true,
                 "compound"  => $compound->id,
                 "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
+
         }catch(ModelNotFoundException $e){
             DB::rollBack();
             return response()->json([

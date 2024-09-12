@@ -22,7 +22,7 @@ return new class extends Migration
                                 ->restrictOnDelete();
                         $table->foreignId('compound_id')->nullable()
                                 ->constrained('compounds')->cascadeOnUpdate() 
-                                ->restrictOnDelete();
+                                ->restrictOnDelete(); 
                         $table->foreignId('levelunit_id')->nullable()
                                 ->constrained('level_units')->cascadeOnUpdate()
                                 ->restrictOnDelete();
