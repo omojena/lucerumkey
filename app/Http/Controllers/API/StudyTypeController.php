@@ -21,7 +21,14 @@ class StudyTypeController extends Controller
     public function index()
     {
         $studyType = StudyType::Where('is_deleted',false)->with('TargetActivity')->get();
-        return StudyTypeResource::collection($studyType);
+        if($studyType->isEmpty()) {
+            return response()->json([
+                "success" => false,
+                'messages' => 'This model is empty'
+            ]);
+        }else{
+            return StudyTypeResource::collection($studyType);
+        }
     }
 
     /**

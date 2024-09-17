@@ -33,7 +33,10 @@ class SubjectController extends Controller
         $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->with('Study', 'Specie', 'Strain')->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            return response()->json(['mensaje' => 'No found records']);
+            return response()->json([
+                "success" => false,
+                'messages' => 'This model is empty'
+            ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos
             return SubjectResources::collection($subject);
@@ -60,7 +63,7 @@ class SubjectController extends Controller
             'clinicalstatus'    => 'nullable|string|min:4',
             'createdby'         => 'nullable',
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'uid'               => ['required','string','min:3','max:255',
+            'uid'               => ['required','string','min:1','max:255',
                                     /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                     no se puede repetir ese nombre, menos cuando el estudio este eliminado *///ok
                                     Rule::unique('subjects')->where(function ($query) use ($request) {
@@ -143,7 +146,7 @@ class SubjectController extends Controller
             'clinicalstatus'    => 'nullable|string|min:4',
             'lastupdatedby'     => 'nullable',
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')], 
-            'uid'               => ['nullable','string','min:3','max:255',
+            'uid'               => ['nullable','string','min:1','max:255',
                                     /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                     no se puede repetir ese nombre*///OK
                                     Rule::unique('subjects')->where(function ($query) use ($request) {
@@ -206,9 +209,6 @@ class SubjectController extends Controller
     {
         $subject = Subject::findorfail($request->subject);
         $subject->delete();
-        //$subject->is_deleted = true;
-        //$subject->deleted_at = Carbon::now();
-        //$subject->save();        
 
         return response()->json([
             "success" => true,

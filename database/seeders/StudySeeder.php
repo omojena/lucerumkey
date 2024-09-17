@@ -15,7 +15,7 @@ class StudySeeder extends Seeder
     {
         DB::table('studies')->insert([
             [
-                'type_id' => 1,
+                //'type_id' => 1,
                 'createdby' => 1,
                 'ownercompany' => 1,
                 'state' => 'Data entered',
@@ -23,7 +23,7 @@ class StudySeeder extends Seeder
                 'channeltype' => 'true',
                 //'locked_by' => 1,
             ],[
-                'type_id' => 1,
+                //'type_id' => 1,
                 'createdby' => 1,
                 'ownercompany' => 1,
                 'state' => 'Data entered',

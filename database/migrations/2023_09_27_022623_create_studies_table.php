@@ -14,7 +14,7 @@ public function up(): void
         Schema::create('studies', function (Blueprint $table) {
                 $table->id(); 
                 $table->foreignId('type_id')->nullable()
-                        ->constrained('study_types')->cascadeOnUpdate()
+                        ->constrained('study_types')->nullable()->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->foreignId('design_id')->nullable()
                         ->constrained('study_designs')->cascadeOnUpdate() 
@@ -24,7 +24,7 @@ public function up(): void
                 $table->boolean('channeltype');
                 $table->integer('version')->default(0);
                 $table->enum('state',["Verification required","Design completed","Data entered","Analysis requested",
-                                        "Verified","Analysis in progress","Analysis completed"]);
+                                        "Verified","Analysis in progress","Analysis completed",'Dash'])->default('Dash');
                 $table->string('datacollectionf')->nullable();
                 $table->boolean('locked')->default(false);
                 $table->foreignId('lockedby')->nullable()

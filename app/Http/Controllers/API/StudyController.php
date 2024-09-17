@@ -64,7 +64,8 @@ class StudyController extends Controller
         if ($study->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
-                'mensaje' => 'This user does not have an associated company.'
+                "success" => false,
+                'messages' => 'This model is empty'
             ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos         
@@ -83,11 +84,11 @@ class StudyController extends Controller
     public function store(Request $request)
     { 
         $validator = Validator::make($request->all(), [
-            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            'typeid'            => ['nullable','integer',Rule::exists('study_types', 'id')],
             'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
             'channeltype'       => 'required',
-            'state'             => 'required|in:"Verification required","Design completed","Data entered","Analysis requested",
-                                                "Verified","Analysis in progress","Analysis completed"',
+            'state'             => 'nullable|in:Dash,Verification required,Design completed,Data entered,Analysis requested,
+                                                Verified,Analysis in progress,Analysis completed',
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
             'name'              => ['required','string','min:3','max:255',
@@ -118,7 +119,7 @@ class StudyController extends Controller
         $study->uid             = $request->uid;
         $study->name            = $request->name;
         $study->channeltype     = $request->channeltype;
-        $study->state           = $request->state;
+        $study->state           = $request->state ?? 'Dash';
         // $study->locked          = $request->locked;
         // $study->lockedby        = $request->lockedby;
         // $study->lockedmoment    = $request->lockedmoment;
@@ -173,10 +174,10 @@ class StudyController extends Controller
     {
         $study = Study::findorfail($request->study);
         $validator = Validator::make($request->all(), [
-            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            'typeid'            => ['nullable','integer',Rule::exists('study_types', 'id')],
             'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
             'channeltype'       => 'required',
-            'state'             => 'required|in:"Verification required","Design completed","Data entered","Analysis requested",
+            'state'             => 'nullable|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed"',
             'locked'            => 'nullable|boolean',
             'lockedby'          => ['nullable','integer',Rule::exists('users', 'id')],

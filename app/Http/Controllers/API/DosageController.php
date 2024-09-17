@@ -27,8 +27,10 @@ class DosageController extends Controller
         $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute')->get();
         if ($dosage->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'messages' => 'This model is empty'
+            ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos
             return DosageResources::collection($dosage);
@@ -47,7 +49,7 @@ class DosageController extends Controller
             'routeid'       => ['required','integer',Rule::exists('dose_routes', 'id')],
             'compoundid'    => ['required','integer',Rule::exists('compounds', 'id')],
             'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
-            'level'         => 'required',
+            'level'         => 'required|integer|min:0',
             'levelunit'     => 'nullable',
             'name'          => ['required','string','min:3','max:255',
                                 /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
@@ -98,7 +100,6 @@ class DosageController extends Controller
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
         } else {
-            // El registro no está vacío, devolver los recursos
             return DosageResources::collection(collect([$dosage]));
         }
     }

@@ -26,8 +26,10 @@ class SubjectAnalysisController extends Controller
         $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'messages' => 'This model is empty'
+            ]);
         } else {
             // El registro no está vacío, devolver los recursos
             return SubjectAnalysisResource::collection($subject);

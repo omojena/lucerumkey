@@ -29,11 +29,16 @@ class SpecieController extends Controller
     {
         $specie = Specie::Where('is_deleted',false)->get();
         if($specie->isEmpty()){
-            return "vacio";
+            // El registro está vacío, muestra un mensaje
+            return response()->json([
+                "success" => false,
+                'messages' => 'This model is empty'
+            ]);
+        }else{
+            // El registro no está vacío, devolver los recursos
+            return SpecieResource::collection($specie);
         }
-        return SpecieResource::collection($specie);
     }
-
     
     /**
      * Store a newly created resource in storage.
