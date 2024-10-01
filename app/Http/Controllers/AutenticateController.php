@@ -7,6 +7,7 @@ use App\Events\RealTimeEvent;
 use App\Models\Email;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Models\UserToken;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use JWTAuth;
@@ -37,31 +38,50 @@ class AutenticateController extends Controller
      */
     public function authenticate(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'username'  => 'required|string',
-            'password'  => 'required|string', 
-        ]);
-
-        if($validator->fails()){
-                return response()->json($validator->errors(),400);
-        }
-        
-        $user = User::Where('username',$request->username)->first();
+        try {
+            $validator = Validator::make($request->all(), [
+                'username'  => 'required|string',
+                'password'  => 'required|string',  
+            ]);
     
+            if($validator->fails()){
+                    return response()->json($validator->errors(),400);
+            }
+            
+            $user = User::Where('username',$request->username)->first();
+        
             $credentials = $request->only('username', 'password');
             try {
-                if (! $token = FacadesJWTAuth::attempt($credentials)) {
+                if (!$token = FacadesJWTAuth::attempt($credentials)) {
                     return response()->json(['error' => 'invalid_credentials'], 400);
                 }
+                
+    
+                // Elimina el token anterior, si existe
+                UserToken::where('user_id', $user->id)->delete();
+    
+                // Almacena el nuevo token en la base de datos
+                UserToken::create([
+                    'user_id' => $user->id,
+                    'token' => $token,
+                ]);
+
+                $username = $user->username;
+                $id = $user->id;
+                
+                return response()->json(compact('id', 'username', 'token')); 
+    
             } catch (JWTException $e) {
                 return response()->json(['error' => 'could_not_create_token'], 500);
             }
-            $username = $user->username;
-            $id = $user->id;
-            return response()->json(compact('id','username','token'));
+
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+        
     }
 
-    /**Registro de usuarios */
+    /**Records de users */
     public function register(Request $request)
     {
         $validator = Validator::make($request->all(), [

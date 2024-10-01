@@ -13,10 +13,26 @@ class StudyTypeSeeder extends Seeder
      */
     public function run(): void
     {
-        /*DB::table('study_types')->insert([
-            [    
+        DB::table('study_types')->insert([
+            [
+                'name' => 'study_type',
+                'createdby'  => 1,
+                'ownercompany' => 1,
+                'lastupdatedby' => 1  
+            ],
+            [
+                'name' => 'study_type2',
+                'createdby'  => 1,
+                'ownercompany' => 1,
+                'lastupdatedby' => 1  
+            ],
+            [
+                'name' => 'study_type3',
+                'createdby'  => 1,
+                'ownercompany' => 1,
+                'lastupdatedby' => 1  
             ]
             
-        ]);*/
+        ]);
     }
 }

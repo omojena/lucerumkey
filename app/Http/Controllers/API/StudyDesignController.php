@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateStudyDesignRequest;
 use App\Http\Resources\StudyDesignResource;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,15 @@ class StudyDesignController extends Controller
     public function index()
     {
         $design = StudyDesign::Where('is_deleted',false)->get();
-        return StudyDesignResource::collection($design);
+        if ($design->isEmpty()){
+            return response()->json([
+                'success' => false,
+                'message' => 'This model is empty'
+            ], Response::HTTP_OK);
+        }else{
+            return StudyDesignResource::collection($design);
+        }
+        
     }
 
     /**

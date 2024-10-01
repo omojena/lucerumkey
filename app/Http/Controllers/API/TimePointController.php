@@ -8,6 +8,7 @@ use App\Models\ExperimentalCondition;
 use App\Models\Study;
 use App\Models\TimePoint;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -180,34 +181,71 @@ class TimePointController extends Controller
      */
     public function destroy(Request $request)
     {
-        $timePoint = TimePoint::findorfail($request->timepoint);
-        /**Verifico que el time poit no esta eliminado */
-        if($timePoint->is_deleted == true){
+        try {
+            // Verificar roles permitidos
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                $timePoint = TimePoint::findOrFail($request->timepoint);
+    
+                // Verificar si el ownercompany coincide
+                if ($timePoint->ownercompany == Auth::user()->company_id) {
+                    $studyid = $timePoint->study_id;
+                    $indiceEliminado = $timePoint->index;
+    
+                    // Actualizar el índice y eliminar el TimePoint
+                    $timePoint->save();
+                    $timePoint->delete();
+    
+                    // Reubicar el índice
+                    $this->reubicar_index_deleted($studyid, $indiceEliminado);
+    
+                    return response()->json([
+                        "success" => true,
+                        "timePoint" => $timePoint->id,
+                        "msg" => "Deleted successfully"
+                    ], Response::HTTP_OK);
+                }
+    
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied: Owner company does not match.'
+                ], 403);
+    
+            } elseif (Auth::user()->role == 4) {
+                $timePoint = TimePoint::findOrFail($request->timepoint);
+    
+                $studyid = $timePoint->study_id;
+                $indiceEliminado = $timePoint->index;
+    
+                // Actualizar el índice y eliminar el TimePoint
+                $timePoint->save();
+                $timePoint->delete();
+    
+                // Reubicar el índice
+                $this->reubicar_index_deleted($studyid, $indiceEliminado);
+    
+                return response()->json([
+                    "success" => true,
+                    "timePoint" => $timePoint->id,
+                    "msg" => "Deleted successfully"
+                ], Response::HTTP_OK);
+            }
+    
             return response()->json([
-                "success" => false,
-                "msg" => "This timePoint has been deleted"
-            ], 400);
-        } 
-        //$timePoint->is_deleted  = true;
-        //$timePoint->deleted_at = Carbon::now();        
-        $studyid                = $timePoint->study_id;
-        $indiceEliminado        = $timePoint->index;
-        $timePoint->index       = 0;
-        $timePoint->save();
-        $timePoint->delete();
+                'success' => false,
+                'message' => 'Access denied: You do not have the right role.'
+            ], 403);
 
-        /**reubicando index pocision */
-        $this->reubicar_index_deleted($studyid, $indiceEliminado);
-
-        // Actualizar los registros en cascada relacionados
-        $this->deleteTimePointCascade($timePoint);
-
-        return response()->json([
-            "success" => true,
-            "timePointid"  => $timePoint->id,
-            "msg"  => "Deleted successfully"
-            
-        ], Response::HTTP_OK);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'TimePoint not found.'
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
 
@@ -242,7 +280,7 @@ class TimePointController extends Controller
                     ->get();
         if ($timePoint->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            return response()->json(['mensaje' => 'not found records']);
+            return response()->json(['message' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return TimePointResource::collection($timePoint);
@@ -256,7 +294,7 @@ class TimePointController extends Controller
                     ->get();
         if ($timePoint->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            return response()->json(['mensaje' => 'not found records']);
+            return response()->json(['message' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return TimePointResource::collection($timePoint);
@@ -270,11 +308,11 @@ class TimePointController extends Controller
         $study = Study::Where('is_deleted', false)->find($request->studyid);
 
         if (!$study) {
-            return response()->json(['mensaje' => 'Not Found']);
+            return response()->json(['message' => 'Not Found']);
         }
 
         if ($study->manualsubjects) {
-            return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
+            return response()->json(['message' => 'This studio has the subjects manual in true']);
         }
 
         $timePoints = TimePoint::where('is_deleted', false)

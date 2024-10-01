@@ -84,8 +84,8 @@ class StudyController extends Controller
     public function store(Request $request)
     { 
         $validator = Validator::make($request->all(), [
-            'typeid'            => ['nullable','integer',Rule::exists('study_types', 'id')],
-            'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
+            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
             'channeltype'       => 'required',
             'state'             => 'nullable|in:Dash,Verification required,Design completed,Data entered,Analysis requested,
                                                 Verified,Analysis in progress,Analysis completed',
@@ -174,8 +174,8 @@ class StudyController extends Controller
     {
         $study = Study::findorfail($request->study);
         $validator = Validator::make($request->all(), [
-            'typeid'            => ['nullable','integer',Rule::exists('study_types', 'id')],
-            'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
+            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
             'channeltype'       => 'required',
             'state'             => 'nullable|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed"',

@@ -14,7 +14,7 @@ public function up(): void
         Schema::create('studies', function (Blueprint $table) {
                 $table->id(); 
                 $table->foreignId('type_id')->nullable()
-                        ->constrained('study_types')->nullable()->cascadeOnUpdate()
+                        ->constrained('study_types')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->foreignId('design_id')->nullable()
                         ->constrained('study_designs')->cascadeOnUpdate() 

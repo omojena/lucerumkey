@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\DosageRouteResource;
 use App\Models\DoseRoute;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -121,11 +122,11 @@ class DoseRouteController extends Controller
         
             return response()->json([
                 "success" => true,
-                "doseRoute" => $doseRoute->id,
+                "doseRoute" => $doseRoute->id, 
                 "msg"   => "Deleted successfully"
             ], Response::HTTP_OK);
 
-        } catch(ModelNotFoundException $e){
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 "msg" => "DoseRoute not found."
@@ -139,11 +140,12 @@ class DoseRouteController extends Controller
                     "msg" => "Cannot delete DoseRoute because it is referenced by other records."
                 ], Response::HTTP_CONFLICT);
             }
-    
+        
+        } catch (\Exception $e){
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred while deleting the DoseRoute."
+                "msg" => "An error occurred while deleting the DoseRoute.". $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
         

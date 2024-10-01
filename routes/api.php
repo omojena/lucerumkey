@@ -54,7 +54,7 @@ use App\Http\Middleware\JwtMiddleware;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
-
+ 
 Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-maxage=60'], 'prefix' => 'v1'], function() {
 
     /**
@@ -69,7 +69,7 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
     Route::post('user',[UserController::class,'store'])->middleware(['user','internaluser']);
     Route::get('user/{user}',[UserController::class,'show']);
     Route::put('user/{user}',[UserController::class,'update']);
-    Route::put('user_deleted/{user}',[UserController::class,'destroy']);
+    Route::put('user_deleted/{user}',[UserController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /** Email */
     Route::resource('email', EmailController::class);
@@ -84,11 +84,11 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
 
     /**Subject */
     Route::resource('subject',SubjectController::class);
-    Route::put('subject_delete/{subject}',[SubjectController::class,'destroy']);
+    Route::put('subject_delete/{subject}',[SubjectController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**TimePoint */
     Route::resource('timepoint',TimePointController::class);
-    Route::put('timepoint_delete/{timepoint}',[TimePointController::class,'destroy']);
+    Route::put('timepoint_delete/{timepoint}',[TimePointController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**Employee */
     Route::resource('employee',EmployeeController::class);
@@ -98,7 +98,7 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
     /* The above code is defining routes in a PHP Laravel application. Here is a breakdown of what each
     route is doing: */
     Route::resource('study',StudyController::class);
-    Route::put('study_delete/{study}',[StudyController::class,'destroy']);
+    Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
     Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
     Route::get('unlocked_study_id/{study}',[StudyController::class,'unlockedStudyById']);
     
@@ -117,7 +117,7 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
 
     /**Compound */
     Route::resource('compound',CompoundController::class);
-    Route::put('compound_delete/{compound}',[CompoundController::class,'destroy']);
+    Route::put('compound_delete/{compound}',[CompoundController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**Compound SubClass */
     Route::resource('compoundsubclass',CompoundSubclassController::class);
@@ -125,17 +125,18 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
 
     /**Dosage */
     Route::resource('dosage',DosageController::class);
-    Route::put('dosage_delete/{dosage}',[DosageController::class,'destroy']);
+    Route::put('dosage_delete/{dosage}',[DosageController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
     Route::post('dosages_delete',[DosageController::class,'DeleteDosagebyCompound']);
 
     /**Dosage Route */
     Route::resource('dosageroute',DoseRouteController::class);
-    Route::put('dosageroute_delete/{dosageroute}',[DoseRouteController::class,'destroy']);
+    Route::put('dosageroute_delete/{dosageroute}',[DoseRouteController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**EEG */
     Route::resource('eeg',EEGController::class);
     Route::put('eeg_delete/{eeg}',[EEGController::class,'destroy']);
     //Route::post('uploadfileegg',[EEGController::class,'destroy']);
+
     /**EEG TYPE */
     Route::resource('eegtype',EEGTypeController::class);
     Route::put('eegtype_delete/{eegtype}',[EEGTypeController::class,'destroy']);
@@ -146,7 +147,7 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
 
     /**Experimental Condition */
     Route::resource('experimental',ExperimentalConditionController::class);
-    Route::put('experimental_delete/{experimental}',[ExperimentalConditionController::class,'destroy']);
+    Route::put('experimental_delete/{experimental}',[ExperimentalConditionController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**genetically */
     Route::resource('genetically',GeneticallyModifiedTypeController::class);
@@ -154,9 +155,8 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
 
     /**Group */
     Route::resource('group',GroupController::class);
-    Route::put('group_delete/{group}',[GroupController::class,'destroy']);
-    Route::get('is_deleted',[GroupController::class,'index_is_deleted']);
-    
+    Route::put('group_delete/{group}',[GroupController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::get('is_deleted',[GroupController::class,'index_is_deleted']); 
 
     /**Result files */
     Route::resource('resultfiles',ResultFilesController::class);
@@ -164,15 +164,15 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
 
     /**Specie  */
     Route::resource('specie',SpecieController::class);
-    Route::put('specie_delete/{specie}',[SpecieController::class,'destroy']);
+    Route::put('specie_delete/{specie}',[SpecieController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**Strain  */
     Route::resource('strain',StrainController::class);
-    Route::put('strain_delete/{strain}',[StrainController::class,'destroy']);
+    Route::put('strain_delete/{strain}',[StrainController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**Target Class  */
     Route::resource('targetclass',TargetClassController::class);
-    Route::put('targetclass_delete/{targetclass}',[TargetClassController::class,'destroy']);
+    Route::put('targetclass_delete/{targetclass}',[TargetClassController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
 
     /**Target */
     Route::resource('target',TargetController::class);
@@ -195,7 +195,7 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
     Route::put('analysis_delete/{analysi}',[AnalysisController::class,'destroy']);
 
     Route::resource('levelunit',LevelUnitController::class);
-    Route::put('levelunit_delete/{levelunit}',[LevelUnitController::class,'destroy']);	
+    Route::put('levelunit_delete/{levelunit}',[LevelUnitController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);	
     Route::get('levelunit_by_dosage/{dosage}',[DosageController::class,'LevelUnitByDosage']);
     Route::get('levelunit_by_dosage_all',[DosageController::class,'LevelUnitByDosage_all']);
 
@@ -203,7 +203,6 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
      * Table Target Activity
      */
     Route::resource('target_activity',TargetActivityController::class);
-
 
     /**GetBy y getAll StudyID */
     Route::get('subject_allstudy',[SubjectController::class,'getAll_StudyId']);
@@ -233,6 +232,7 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
     Route::get('resultfiles_allstudy',[ResultFilesController::class,'getAll_StudyId']);
     Route::get('resultfiles_bystudy/{studyid}',[ResultFilesController::class,'getBy_StudyId']);
 
+//--------------------------------------------------------------------------------------------------------------------------------//
     /**File Test */
     Route::post('upload_files_eeg',[FileTestController::class,'upLoad_file_eegId']);
     Route::post('download_fileseeg',[FileTestController::class,'download_file_eegId']);
@@ -241,11 +241,8 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
     Route::post('upload_study',[FileStudyController::class,'upLoad_file_studyId']);
     Route::post('download_filestudy',[FileStudyController::class,'download_file_study']);
 
-    
+// ------------------------------------------------------------------------------------------------------------------------------//
 
-    // ----------------------------------------------------------------//
-    //Rutas cambio 3DB
-    /**rutas */
     Route::get('timepoint_by_studyID/{studyid}',[TimePointController::class,'TimepointByStudyId']);
     Route::get('experimental_by_studyID/{studyid}',[ExperimentalConditionController::class,'ExperimentalByStudyId']);
     Route::get('group_by_studyID/{studyid}',[GroupController::class,'GroupByStudyId']);
@@ -256,8 +253,8 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
      * timepoints, groups, experimental conditions, dosages y subjects(si el estudio tiene el campo manualSubjects en falso)
      *  que lo conforman(que tienen ese id que se envia como study id).
      */
-
     Route::get('getall/{study}',[SubjectController::class,'GetallStudyId']);
+
     /**
      * Se requiere un endpoint tal que a partir de una lista de id de Compound, obtener todos los estudios relacionados.
      */
@@ -268,19 +265,21 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
      */
     Route::post('list_compund_byID',[CompoundController::class,'list_compound_by_id']);
 
-
     /***
      * Delete dosage by study and compound ID(Eliminar todos los dosages a partir del id de un compound y un estudio)
      */
     Route::post('delete_dosage_by_compound_study_ids',[DosageController::class,'DeleteDosage']);
+
     /**
      * Delete experimental condition by list IDs(eliminar varios experimental condition dado una lista).
      */
     Route::post('delete_experimental_by_list',[ExperimentalConditionController::class,'Deleted_by_list']);
+
     /**
      * Delete Subject condition by list IDs(eliminar varios subject condition dado una lista).
      */
     Route::post('delete_subject_by_list',[SubjectController::class,'Deleted_by_list']);
+
     /**
      * Delete EEG condition by list IDs(eliminar varios eeg condition dado una lista).
      */
@@ -290,20 +289,25 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
      * 
      */
     Route::get('eeg_by_subject/{subject}',[EEGController::class,'get_all_egg_by_subject']);
+//-----------------------------------------------------------------------------------------------------------------------------------------------------//
+    /** News end poitn by Hard Deletes users  */
 
+    Route::put('delete_timepoints/{timepoint}',[TimePointController::class,'destroy']);
+    Route::put('delete_groups/{group}',[GroupController::class,'destroy']);
+    Route::put('delete_subjects/{subject}',[SubjectController::class,'destroy']);
+    Route::put('delete_experimentals/{experimental}',[ExperimentalConditionController::class,'destroy']);
 
 
 });
 
-Route::group(['prefix'=>'v1'],function(){
 
-    
+
+
+Route::group(['prefix'=>'v1'],function(){    
     Route::post('login', [AutenticateController::class,'authenticate']);
-
     /**Code verified */
     Route::post('sendexpirytcode',[EmailController::class,'SendExpirytCode']);
     Route::post('verifycode',[EmailController::class,'VerifyEmailCode']);
-
 });
 
 Route::get('/websocket', [AutenticateController::class,'llamarEvento']);

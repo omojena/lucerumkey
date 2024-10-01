@@ -166,16 +166,22 @@ class EEGController extends Controller
      */
     public function destroy(Request $request)
     {
-        $eeg = EEG::findOrFail($request->eeg);
-        $eeg->is_deleted = true;
-        $eeg->deleted_at = Carbon::now();
-        $eeg->save();
-
-        return response()->json([
-            "success" => true,
-            "eeg" => $eeg->id,
-            "msg" => "Deleted successfully"
-        ], Response::HTTP_OK);
+        try {
+            $eeg = EEG::findOrFail($request->eeg);
+            $eeg->is_deleted = true;
+            $eeg->deleted_at = Carbon::now();
+            $eeg->save();
+    
+            return response()->json([
+                "success" => true,
+                "eeg" => $eeg->id,
+                "msg" => "Deleted successfully"
+            ], Response::HTTP_OK);    
+                        
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+        
     }
 
     public function getBy_StudyId(Request $request){

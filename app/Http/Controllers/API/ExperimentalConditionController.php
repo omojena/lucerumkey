@@ -8,6 +8,7 @@ use App\Http\Resources\ExperimentalConditionResource;
 use App\Models\Study;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
@@ -126,16 +127,50 @@ class ExperimentalConditionController extends Controller
      */
     public function destroy(Request $request)
     {
-        $experimentalCondition = ExperimentalCondition::findOrFail($request->experimental);
-        $experimentalCondition->is_deleted = true;
-        $experimentalCondition->deleted_at = Carbon::now();
-        $experimentalCondition->save();
+        try {
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+            $experimentalCondition = ExperimentalCondition::findOrFail($request->experimental);
+            
+            // Verificar si el ownercompany coincide
+            if($experimentalCondition->ownercompany == Auth::user()->company_id){
+            $experimentalCondition->is_deleted = true;
+            $experimentalCondition->deleted_at = Carbon::now();
+            $experimentalCondition->save();
 
-        return response()->json([
-            "success" => true,
-            "experimental" => $experimentalCondition->id,
-            "msg" => "Deleted successfully"
-        ], 200);
+            return response()->json([
+                "success" => true,
+                "experimental" => $experimentalCondition->id,
+                "msg" => "Deleted successfully"
+            ], Response::HTTP_OK);
+        }
+            return response()->json([
+                'success' => false,
+                'message' => 'Access denied: Owner company does not match.'
+            ], 403);
+        }elseif (Auth::user()->role == 4){
+            $experimentalCondition = ExperimentalCondition::findOrFail($request->experimental);
+            $experimentalCondition->is_deleted = true;
+            $experimentalCondition->deleted_at = Carbon::now();
+            $experimentalCondition->save();
+
+            return response()->json([
+                "success" => true,
+                "experimental" => $experimentalCondition->id,
+                "msg" => "Deleted successfully"
+            ], Response::HTTP_OK);
+        }
+            return response()->json([
+                'success' => false,
+                'message' => 'Access denied: You do not have the right role.'
+            ], 403);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
     /**

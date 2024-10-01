@@ -16,6 +16,7 @@ use App\Models\Study;
 use App\Models\TimePoint;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -207,16 +208,53 @@ class SubjectController extends Controller
      */
     public function destroy(Request $request)
     {
-        $subject = Subject::findorfail($request->subject);
-        $subject->delete();
+        try{
+            if(Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3){
+                $subject = Subject::findorfail($request->subject);
+                if ($subject->ownercompany == Auth::user()->company_id){                    
+                        $subject->delete();
 
-        return response()->json([
-            "success" => true,
-            "subject" => $subject->id,
-            "msg" => "Deleted successfully"
-        ], Response::HTTP_OK);
+                    return response()->json([
+                        "success" => true,
+                        "subject" => $subject->id,
+                        "msg" => "Deleted successfully"
+                    ], Response::HTTP_OK);
+                }
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied: Owner company does not match.'
+                ], 403);    
+
+            }elseif (Auth::user()->role == 4) {
+                $subject = Subject::findorfail($request->subject);
+                $subject->delete();
+
+                return response()->json([
+                    "success" => true,
+                    "subject" => $subject->id,
+                    "msg" => "Deleted successfully"
+                ], Response::HTTP_OK);
+            }
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied: You do not have the right role.'
+                ], 403);      
+            } catch (ModelNotFoundException $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'TimePoint not found.'
+                ], Response::HTTP_NOT_FOUND);
+            } catch (\Exception $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'An error occurred: ' . $e->getMessage()
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
     }
 
+    /**
+     * Otras funciones extras
+     */
     public function getBy_StudyId(Request $request){
         $subject = Subject::Where('is_deleted',false)
                     ->where('ownercompany', Auth::user()->company_id)

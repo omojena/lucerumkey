@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tymon\JWTAuth\Exceptions\TokenExpiredException;
 
@@ -76,6 +77,13 @@ class Handler extends ExceptionHandler
             ], Response::HTTP_NOT_FOUND);
         }
 
+        if($exception instanceof MethodNotAllowedHttpException){
+            return response()->json([
+                "success" => false,
+                "error" => $exception->getMessage()
+            ], Response::HTTP_METHOD_NOT_ALLOWED);
+        }
+
         // Manejo del error de token no válido
         if ($exception instanceof UnauthorizedHttpException) {
             return response()->json([
@@ -91,6 +99,8 @@ class Handler extends ExceptionHandler
                 'error' => 'Service Temporarily Unavailable'
             ], Response::HTTP_SERVICE_UNAVAILABLE);
         }
+
+
         
         return parent::render($request,$exception);
     }

@@ -141,33 +141,32 @@ class GroupController extends Controller
             ], 400);
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
-            $group->name        = $request->name;
-            $group->study_id    = $request->studyid;  
-            $study->version++; 
-            $group->ownercompany  = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $group->lastupdatedby = Auth::user()->id;
-            $ultimoIndexGuardado = Group::where('is_deleted',false)->where('study_id', $request->studyid)
-                                            ->latest('index')->pluck('index')
-                                            ->first();
-            if($request->index > $ultimoIndexGuardado){
-                $group->index = $ultimoIndexGuardado + 1; //ultimo index guardado, es el ultimo elemento de la lista de index 
-            }
-            $old_index = Group::where('is_deleted',false)->where('study_id',$request->studyid)
-                                ->where('index',$group->index)->pluck('index')
-                                ->first();
-            /**reubicando index pocision */
-            $this->reubicar_index_modified($request->studyid, $request->index, $old_index);
-            $group->index       = $request->index; 
-            $group->save();
-            $study->save();
-            
+                $group->name        = $request->name;
+                $group->study_id    = $request->studyid;  
+                $study->version++; 
+                $group->ownercompany  = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $group->lastupdatedby = Auth::user()->id;
+                $ultimoIndexGuardado = Group::where('is_deleted',false)->where('study_id', $request->studyid)
+                                                ->latest('index')->pluck('index')
+                                                ->first();
+                if($request->index > $ultimoIndexGuardado){
+                    $group->index = $ultimoIndexGuardado + 1; //ultimo index guardado, es el ultimo elemento de la lista de index 
+                }
+                $old_index = Group::where('is_deleted',false)->where('study_id',$request->studyid)
+                                    ->where('index',$group->index)->pluck('index')
+                                    ->first();
+                /**reubicando index pocision */
+                $this->reubicar_index_modified($request->studyid, $request->index, $old_index);
+                $group->index       = $request->index; 
+                $group->save();
+                $study->save();            
 
-            return response()->json([
-                "success"       => true,
-                "group"         => $group->id,
-                "old_index"     => $old_index,
-                "msg"  => "Update successfully"
-            ], 200);
+                return response()->json([
+                    "success"       => true,
+                    "group"         => $group->id,
+                    "old_index"     => $old_index,
+                    "msg"  => "Update successfully"
+                ], Response::HTTP_OK);
             }else{
                 return response()->json([
                     "success" => false,
@@ -181,45 +180,73 @@ class GroupController extends Controller
      */
     public function destroy(Request $request)
     {
-        $group = Group::findorfail($request->group);
-        /**Verifico que el time poit no esta eliminado */
-        if($group->is_deleted == true){
+        try {
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                $group = Group::findorfail($request->group);
+                if ($group->ownercompany == Auth::user()->company_id) {
+                    $studyid            = $group->study_id;
+                    $index_eliminado    = $group->index;
+                    $group->save();
+                    $group->delete();
+                            
+                    /**reubicando index pocision */
+                    $this->reubicar_index_deleted($studyid,$index_eliminado);
+
+                    /**Delete all experimentals by group */
+                    /* $experimentals = ExperimentalCondition::where('group_id',$request->group)->get();
+                        foreach($experimentals as $experimental){
+                            $experimental->is_deleted = true;
+                            $experimental->save();
+                        }*/
+
+                        /**Delete all subjects by group */
+                        /*$subjects = Subject::where('group_id',$request->group)->get();
+                        foreach($subjects as $subject){
+                            $subject->is_deleted = true;
+                            $subject->save();
+                        }*/                        
+                        return response()->json([
+                            "success" => true,
+                            "groupid" => $group->id,
+                            "msg"  => "Deleted successfully"
+                        ], 200);
+                }
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied: Owner company does not match.'
+                ], 403);    
+            }elseif ( Auth::user()->role == 4){
+                $group = Group::findorfail($request->group);
+                $studyid            = $group->study_id;
+                $index_eliminado    = $group->index;
+                $group->save();
+                $group->delete();
+
+                /**reubicando index pocision */
+                $this->reubicar_index_deleted($studyid,$index_eliminado);
+
+                return response()->json([
+                    "success" => true,
+                    "groupid" => $group->id,
+                    "msg"  => "Deleted successfully"
+                ], 200);
+            }
             return response()->json([
-                "success" => false,
-                "msg" => "This gruop has been deleted"
-            ], 400);
-        }
-        $studyid            = $group->study_id;
-        $index_eliminado    = $group->index;
-        $group->index = 0;                                    
-        $group->save();
-        $group->delete();
-                
-        /**reubicando index pocision */
-        $this->reubicar_index_deleted($studyid,$index_eliminado);
+                'success' => false,
+                'message' => 'Access denied: You do not have the right role.'
+            ], 403);
 
-        /**Delete all experimentals by group */
-        $experimentals = ExperimentalCondition::where('group_id',$request->group)->get();
-        foreach($experimentals as $experimental){
-            $experimental->is_deleted = true;
-            $experimental->save();
-        }
-
-        /**Delete all subjects by group */
-        $subjects = Subject::where('group_id',$request->group)->get();
-        foreach($subjects as $subject){
-            $subject->is_deleted = true;
-            $subject->save();
-        }
-        
-        return response()->json([
-            "success" => true,
-            "groupid" => $group->id,
-            "msg"  => "Deleted successfully"
-        ], 200);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
-
+    /** Others functions  */
     /**
      * Reeubicar index
      */

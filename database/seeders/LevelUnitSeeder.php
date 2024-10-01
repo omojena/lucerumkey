@@ -15,14 +15,30 @@ class LevelUnitSeeder extends Seeder
     {
         DB::table('level_units')->insert([
             [
-                'name'          => 'Level1',
+                'name'          => 'mcg',
                 'createdby'     => 1,
             ],[
-                'name'          => 'Level2',
+                'name'          => 'mg',
                 'createdby'     => 1,
             ],
             [
-                'name'          => 'level3',
+                'name'          => 'g',
+                "createdby"      => 1,
+            ],
+            [
+                'name'          => 'mL',
+                "createdby"      => 1,
+            ],
+            [
+                'name'          => 'mg/mL',
+                "createdby"      => 1,
+            ],
+            [
+                'name'          => 'g/mL',
+                "createdby"      => 1,
+            ],
+            [
+                'name'          => 'u',
                 "createdby"      => 1,
             ]
             ]);

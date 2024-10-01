@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\UserToken;
 use Closure;
 use JWTAuth;
 use Exception;
@@ -22,22 +23,27 @@ class JwtMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        try {
-            $user = FacadesJWTAuth::parseToken()->authenticate();
-        } catch (Exception $e) {
-            if ($e instanceof \Tymon\JWTAuth\Exceptions\TokenInvalidException) {
-                return response()->json(['status' => 'Token is Invalid']);
-            }
-            if ($e instanceof \Tymon\JWTAuth\Exceptions\TokenExpiredException) {
-                return response()->json(['status' => 'Token is Expired']);
-            } else {
-                return response()->json(['status' => 'Authorization Token not found']);
-            }
-        }
-        
-            return $next($request);
+        // Obtén el token de la solicitud
+        $token = $request->bearerToken();
+
+        // Verifica si el token es válido
+        if (!$token || !UserToken::where('token', $token)->exists()) {
+            return response()->json(['error' => 'Token no válido o ha expirado'], 401);
         }
 
-        
+        // Verifica el token JWT
+        try {
+            $user = JWTAuth::setToken($token)->authenticate();
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Token no válido'], 401);
+        }
+
+        // Si el usuario es autenticado, puedes agregarlo al request
+        $request->auth = $user;
+
+        return $next($request);
     }
+
+        
+}
 
