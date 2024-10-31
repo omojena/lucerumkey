@@ -22,7 +22,7 @@ return new class extends Migration
                     ->constrained('users')->cascadeOnUpdate()
                     ->nullOnDelete();
             $table->foreignId('lastupdatedby')->nullable()
-                    ->constrained('users')->cascadeOnUpdate()
+                    ->constrained('users')->cascadeOnUpdate() 
                     ->nullOnDelete();
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()

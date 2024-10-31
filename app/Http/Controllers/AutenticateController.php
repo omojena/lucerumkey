@@ -129,6 +129,15 @@ class AutenticateController extends Controller
 
 
     public function Logout(Request $request){
+        $token = $request->bearerToken();
+    
+        // Buscar el token en la base de datos y lo marcar como inactivo
+        $userToken = UserToken::where('token', $token)->first();        
+        if ($userToken) {
+            $userToken->is_active = false;
+            $userToken->save();
+        }
+
         auth()->logout();
         return response()->json([
             'res' => true,

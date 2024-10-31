@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Models\Study;
 use App\Models\Subject;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -26,8 +27,10 @@ class GroupController extends Controller
         $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($group->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'mensaje' => 'This model is empty.'
+            ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos
             return GroupResource::collection($group);
@@ -38,13 +41,12 @@ class GroupController extends Controller
     public function index_is_deleted()
     {
         $group = Group::Where('is_deleted',true)->get();
-        if($group->empty()){
-            return response()->json(["message" => "No hay registro está vacío"]);
+        if($group->isEmpty()){
+            return response()->json(["message" => "This model is empty"]);
         }
-            return GroupResource::collection($group);
+        return GroupResource::collection($group);
     }
-
-    
+        
     /**
      * Store a newly created resource in storage.
      */
@@ -94,16 +96,16 @@ class GroupController extends Controller
      */
     public function show(Group $group)
     {
-        $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)->first();
-        
-        if (!$group) {
+        try{
+            $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)->first();
+            return GroupResource::collection(collect([$group]));
+        } catch(\Throwable $th){
+            return $th;
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return GroupResource::collection(collect([$group]));
+            ], Response::HTTP_NOT_FOUND);
         }
     }
 
@@ -272,19 +274,28 @@ class GroupController extends Controller
      * Create a new
      */
     public function getBy_StudyId(Request $request){
-        $group = Group::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id',$request->studyid)
-                    ->get();
-        if ($group->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
+        try{
+            $group = Group::Where('is_deleted',false)
+                        ->Where('ownercompany', Auth::user()->company_id)
+                        ->where('study_id',$request->studyid)
+                        ->get();
+            if ($group->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This model is empty.'
+                ], Response::HTTP_NOT_FOUND);
+            } else {
+                return GroupResource::collection($group);
+            }
+        } catch(\Throwable $th){
+            return $th;
+
+        } catch(ModelNotFoundException $e){
             return response()->json([
-                'message' => 'not found records'
+                'success' => false,
+                'message' => 'This model not found.'
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return GroupResource::collection($group);
-        } 
+        }
     }
 
     public function getAll_StudyId(){
@@ -295,7 +306,8 @@ class GroupController extends Controller
         if ($group->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
-                'message' => 'not found records'
+                'success' => false,
+                'message' => 'This model is empty.'
             ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
@@ -307,25 +319,35 @@ class GroupController extends Controller
      * Obtener el Group por id de studio siempre que sea falso el manual subject 
      */
     public function GroupByStudyId(Request $request){
-        $study = Study::Where('is_deleted', false)->find($request->studyid);
+        try {
+            $study = Study::Where('is_deleted', false)->find($request->studyid);
+        
+            if ($study->manualsubjects) {
+                return response()->json([
+                    "success" => true,
+                    'message' => 'This studio has the subjects manual in true'
+                ], Response::HTTP_OK);
+            }
+            $groups = Group::where('is_deleted', false)
+                        ->where('study_id', $request->studyid)
+                        ->get();
 
-        if (!$study) {
-            return response()->json(['message' => 'Not Found']);
-        }
+            if ($groups->isEmpty()) {
+                return response()->json([
+                    'message' => 'Not Found Records'
+                ], Response::HTTP_NOT_FOUND);
+            }
+            return GroupResource::collection($groups);
 
-        if ($study->manualsubjects) {
-            return response()->json(['message' => 'This studio has the subjects manual in true']);
-        }
+        } catch (\Throwable $th) {
+            throw $th;
 
-        $groups = Group::where('is_deleted', false)
-                    ->where('study_id', $request->studyid)
-                    ->get();
-
-        if ($groups->isEmpty()) {
+        } catch (ModelNotFoundException $e){
             return response()->json([
+                'success' => false,
                 'message' => 'Not Found'
             ], Response::HTTP_NOT_FOUND);
         }
-            return GroupResource::collection($groups);
+        
     }
 }

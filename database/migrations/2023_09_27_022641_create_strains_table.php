@@ -14,6 +14,9 @@ return new class extends Migration
         Schema::create('strains', function (Blueprint $table) {
             $table->id();
             $table->string('name')->unique(); 
+            $table->foreignId('specie_id')->nullable()
+                    ->constrained('species')->cascadeOnUpdate()
+                    ->nullOnDelete();
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->nullOnDelete();

@@ -7,6 +7,7 @@ use App\Http\Requests\StoreEEGTypeRequest;
 use App\Http\Requests\UpdateEEGTypeRequest;
 use App\Http\Resources\EEGTypeResource;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -63,16 +64,19 @@ class EEGTypeController extends Controller
      */
     public function show(EEGType $eegtype)
     {
-        $eEGType = EEGType::Where('is_deleted',false)->Where('id',$eegtype->id)->first();
+        try {
+            $eEGType = EEGType::Where('is_deleted',false)->Where('id',$eegtype->id)->first();    
+            // El registro no está vacío, devolver los recursos
+            return EEGTypeResource::collection(collect([$eEGType]));
+            
+        } catch (\Throwable $th) {
+            throw $th;
 
-        if (!$eEGType) {
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return EEGTypeResource::collection(collect([$eEGType]));
         }
     }
 

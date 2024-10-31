@@ -58,18 +58,18 @@ class LevelUnitController extends Controller
      */
     public function show(LevelUnit $levelunit)
     {
-        $unit = LevelUnit::Where('is_deleted',false)->Where('id',$levelunit->id)->first();
-        if (!$unit) {
-            // El registro está vacío, muestra un mensaje
+        try {
+            $unit = LevelUnit::Where('is_deleted',false)->Where('id',$levelunit->id)->first();    
+            // El registro no está vacío, devolver los recursos
+            return LevelUnitResources::collection(collect([$unit])); 
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return LevelUnitResources::collection(collect([$unit])); 
-        }
-        
+        }   
     }
 
     /**

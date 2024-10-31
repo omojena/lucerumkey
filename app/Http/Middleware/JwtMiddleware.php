@@ -27,7 +27,8 @@ class JwtMiddleware
         $token = $request->bearerToken();
 
         // Verifica si el token es válido
-        if (!$token || !UserToken::where('token', $token)->exists()) {
+        $userToken = UserToken::where('token', $token)->first();
+        if (!$token || !UserToken::where('token', $token)->exists() || !$userToken->is_active) {
             return response()->json(['error' => 'Token no válido o ha expirado'], 401);
         }
 

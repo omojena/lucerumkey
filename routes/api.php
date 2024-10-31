@@ -54,8 +54,8 @@ use App\Http\Middleware\JwtMiddleware;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
- 
-Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-maxage=60'], 'prefix' => 'v1'], function() {
+//'jwt.verify',
+Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-maxage=60'], 'prefix' => 'v1'], function() {
 
     /**
      * Endpoints de registration
@@ -155,6 +155,7 @@ Route::group(['middleware' => ['jwt.verify', 'cache.headers:public,max-age=60,s-
 
     /**Group */
     Route::resource('group',GroupController::class);
+    Route::get('group_not_deleted',[GroupController::class,'index_is_deleted']);
     Route::put('group_delete/{group}',[GroupController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
     Route::get('is_deleted',[GroupController::class,'index_is_deleted']); 
 

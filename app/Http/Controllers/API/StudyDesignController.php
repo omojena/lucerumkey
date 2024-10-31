@@ -8,6 +8,7 @@ use App\Http\Requests\StoreStudyDesignRequest;
 use App\Http\Requests\UpdateStudyDesignRequest;
 use App\Http\Resources\StudyDesignResource;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -69,15 +70,18 @@ class StudyDesignController extends Controller
      */
     public function show(Request $request)
     {
-        $design = StudyDesign::Where('is_deleted',false)->findorfail($request->studydesign)->first();
-        if (!$design) {
+        try {
+            $design = StudyDesign::Where('is_deleted',false)->findorfail($request->studydesign)->first();    
+            return StudyDesignResource::collection(collect([$design]));
+            
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return StudyDesignResource::collection(collect([$design]));
         }
     }
 

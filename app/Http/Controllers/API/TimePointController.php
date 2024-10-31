@@ -89,20 +89,21 @@ class TimePointController extends Controller
      */
     public function show(TimePoint $timepoint)
     {
-        $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$timepoint->id)->first();
-        if (!$timePoint) {
-            // El registro está vacío, muestra un mensaje
+        try {
+            $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$timepoint->id)->first();
+            // El registro no está vacío, devolver los recursos
+            return TimePointResource::collection(collect([$timePoint]));
+
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return TimePointResource::collection(collect([$timePoint]));
-        }
-    }
-
-    
+            ], Response::HTTP_NOT_FOUND);
+        }   
+    }    
 
     /**
      * Update the specified resource in storage.

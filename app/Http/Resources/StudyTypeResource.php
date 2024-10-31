@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\TargetActivity;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,19 +16,27 @@ class StudyTypeResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $TargetActivity = json_decode($this->target_activity);//decodificando el json
-        $targetactivity = []; //variable para almacenar las instancias encontradas 
-        
-        foreach ($TargetActivity as $target) {
-            $targetInstance = TargetActivity::find($target);
-            if ($targetInstance) {
-                $targetactivity[] = $targetInstance;
+        // Decodificar el JSON a un array
+        $TargetActivity = json_decode($this->target_activity, true); // true para obtener un array asociativo
+        $targetactivity = []; // Variable para almacenar las instancias encontradas 
+
+        // Verificar si la decodificación fue exitosa y es un array
+        if (is_array($TargetActivity)) {
+            foreach ($TargetActivity as $target) {
+                // Buscar cada ID en el modelo TargetActivity
+                $targetInstance = TargetActivity::find($target);
+                if ($targetInstance) {
+                    $targetactivity[] = $targetInstance; // Almacenar la instancia encontrada
+                }
             }
+        }else{
+            
         }
+
         return [
             "id"                => $this->id,
             "name"              => $this->name,
-            "TargetActivity"    => $targetactivity,
+            "TargetActivity"    => $targetactivity, // Devolver las instancias encontradas
             "createdby"         => $this->createdby,
             "ownercompany"      => $this->ownercompany,
             "lastupdatedby"     => $this->lastupdatedby,

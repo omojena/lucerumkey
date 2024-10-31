@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\TargetActivity;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
@@ -15,8 +17,21 @@ class TargetActivityController extends Controller
      */
     public function index()
     {
-        $targetActivity = TargetActivity::all();
-        return $targetActivity;
+        try {
+            $targetActivity = TargetActivity::all();
+            if($targetActivity->isEmpty()){
+                return response()->json([
+                    "success" => false,
+                    "message" => "This model is empty"
+                ],Response::HTTP_OK);
+            }else{
+                return $targetActivity;    
+            }
+
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+        
     }
 
     /**
@@ -24,12 +39,36 @@ class TargetActivityController extends Controller
      */
     public function store(Request $request)
     {
-        $targetActivity = new TargetActivity();
-        $targetActivity->target_activity = $request->target_activity;
-        $targetActivity->save();
-        return response()->json([
-            "menssage" => "ok"
-        ],201);
+        try {
+            $validator = Validator::make($request->all(),[
+                'target_activity' => 'required|string'
+            ]);
+
+            if($validator->fails()){
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }
+
+            $targetActivity = new TargetActivity();
+            $targetActivity->target_activity = $request->target_activity;
+            $targetActivity->save();
+            return response()->json([
+                "success" => true,
+                "message" => "Target activity created successfully"
+            ],Response::HTTP_CREATED);
+
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred: " . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+        
     }
 
     /**
@@ -37,7 +76,17 @@ class TargetActivityController extends Controller
      */
     public function show(TargetActivity $targetActivity)
     {
-        //
+        try {
+            $targetActivity = TargetActivity::find($targetActivity);
+            return $targetActivity;
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "This model not found"
+            ],Response::HTTP_NOT_FOUND);
+        } 
     }
 
     /**
@@ -45,29 +94,39 @@ class TargetActivityController extends Controller
      */
     public function update(Request $request)
     {
-        $targetActivity = TargetActivity::findorfail($request->target_activity);
-        $validator = Validator::make($request->all(), [
-            'target_activity'   => ['required'],
-        ]);
-        
-        if ($validator->fails()) {
+        try {
+            $targetActivity = TargetActivity::findorfail($request->target_activity);
+            $validator = Validator::make($request->all(), [
+                'target_activity'   => ['required'],
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }
+            $targetActivity->target_activity = $request->target_activity;
+            $targetActivity->save();
             return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
+                "success" => true,
+                "msg" => "Target Activity updated successfully"
+            ], Response::HTTP_OK);       
 
-        if (!$targetActivity) {
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 "msg" => "This model not found"
             ], Response::HTTP_NOT_FOUND);
 
-        }else{
-
-            $targetActivity->target_activity = $request->target_activity;
-            $targetActivity->save();
-            
+        } catch(Exception $e){
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred: " . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -76,15 +135,28 @@ class TargetActivityController extends Controller
      */
     public function destroy(Request $request)
     {
-        $targetActivity = TargetActivity::findorfail($request->target_activity);
-        $targetActivity->is_deleted = true;
-        $targetActivity->deleted_at = Carbon::now();
-        $targetActivity->save();
+        try {
+            $targetActivity = TargetActivity::findorfail($request->target_activity);
+            $targetActivity->is_deleted = true;
+            $targetActivity->deleted_at = Carbon::now();
+            $targetActivity->save();
 
-        return response()->json([
-            "success" => true,
-            "TargetAnalysis" => $targetActivity->id,
-            "msg"   => "Deleted successfully"
-        ], Response::HTTP_OK);
+            return response()->json([
+                "success" => true,
+                "TargetAnalysis" => $targetActivity->id,
+                "msg"   => "Deleted successfully"
+            ], Response::HTTP_OK);    
+
+        } catch (\Throwable $th) {
+            return $th;
+
+        } catch(ModelNotFoundException  $e){
+            return response()->json([
+                "success" => false,
+                "message" => "This model not found"
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        
     }
 }

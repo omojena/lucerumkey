@@ -33,7 +33,7 @@ class StudyType extends Model
     }
 
     public function TargetActivity() {
-        return $this->belongsTo(TargetActivity::class,'id');
+        return $this->hasMany(TargetActivity::class,'target_activity');
     }
 
     

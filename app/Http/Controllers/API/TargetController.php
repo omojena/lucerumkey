@@ -27,15 +27,13 @@ class TargetController extends Controller
         $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($target->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json(['message' => 'This user does not have an associated company.']);
         } else {
             // El registro no está vacío, devolver los recursos
             return TargetResource::collection($target);
         }
         
     }
-
     
     /**
      * Store a newly created resource in storage.
@@ -54,7 +52,7 @@ class TargetController extends Controller
         
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
@@ -74,7 +72,7 @@ class TargetController extends Controller
         return response()->json([
             "success" => true,
             "target" => $target->target->id,
-            "msg"   => "Created successfully"
+            "message"   => "Created successfully"
         ], Response::HTTP_CREATED);
         
     }
@@ -84,16 +82,19 @@ class TargetController extends Controller
      */
     public function show(Target $target)
     {
-        $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$target->id)->first();
-        if (!$target) {
-            // El registro está vacío, muestra un mensaje
+        try {
+            $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$target->id)->first();
+            // El registro no está vacío, devolver los recursos
+            return TargetResource::collection(collect([$target]));
+
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return TargetResource::collection(collect([$target]));
         }
     }
 
@@ -117,7 +118,7 @@ class TargetController extends Controller
         
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
@@ -136,12 +137,12 @@ class TargetController extends Controller
             return response()->json([
                 "success" => true,
                 "target" => $target->target->id,
-                "msg"   => "Update successfully"
+                "message"   => "Update successfully"
             ], Response::HTTP_OK);
         }else{
             return response()->json([
                 "success" => false,
-                "msg" => "This user does not have an associated company."
+                "message" => "This user does not have an associated company."
             ], 400);
         }     
     }
@@ -160,14 +161,14 @@ class TargetController extends Controller
             return response()->json([
                 "success" => true,
                 "target" => $target->target->id,
-                "msg"   => "Deleted successfully"
+                "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
 
         } catch (ModelNotFoundException $e) {
             DB::rollBack();
             return response()->json([
                 "success" => false,
-                "msg" => "Target not found."
+                "message" => "Target not found."
             ], Response::HTTP_NOT_FOUND);
 
         } catch (QueryException $e){
@@ -175,13 +176,13 @@ class TargetController extends Controller
             if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
                 return response()->json([
                     "success" => false,
-                    "msg" => "Cannot delete Target because it is referenced by other records."
+                    "message" => "Cannot delete Target because it is referenced by other records."
                 ], Response::HTTP_CONFLICT);
             }    
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred while deleting the Target."
+                "message" => "An error occurred while deleting the Target."
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }        
     }

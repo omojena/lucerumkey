@@ -30,7 +30,7 @@ class EEGAnalysisiController extends Controller
     public function show(EEGAnalysisi $eEGAnalysisi)
     {
         //
-    }
+    }   
 
     /**
      * Update the specified resource in storage.

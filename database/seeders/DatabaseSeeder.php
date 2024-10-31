@@ -44,7 +44,9 @@ class DatabaseSeeder extends Seeder
                 GeneticallyModifiedTypeSeeder::class,
                 ResultFilesSeeder::class,
                 SubjectAnalysisSeeder::class,
-                AnalysisRequestSeeder::class
+                AnalysisRequestSeeder::class,
+                AnalysisSeeder::class,
+
             ]);
     }
 }

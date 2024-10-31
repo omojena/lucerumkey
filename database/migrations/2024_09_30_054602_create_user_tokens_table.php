@@ -14,7 +14,10 @@ return new class extends Migration
         Schema::create('user_tokens', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->string('token',512)->unique(); // Asegúrate de que el token sea único
+            $table->string('token',512)->unique(); 
+            $table->timestamp('last_active')->nullable();
+            $table->boolean('is_active')->default(true);
+
             $table->timestamps();
         });
     }

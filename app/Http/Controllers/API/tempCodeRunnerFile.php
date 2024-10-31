@@ -1,4 +1,10 @@
 <?php
+
+use App\Models\Compound;
+use App\Models\Dosage;
+use App\Models\Study;
+use Illuminate\Support\Facades\Auth;
+
 $study_ids = Study::where('is_deleted', false)
     ->where('ownercompany', Auth::user()->company_id)
     ->pluck('id');

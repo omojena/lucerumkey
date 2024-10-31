@@ -275,20 +275,15 @@ class DosageController extends Controller
     }
 
     public function LevelUnitByDosage(Request $request){
-        $dosage = Dosage::Where('is_deleted', false)->where('id',$request->dosage)->with('Level')->get();
+        $dosage = Dosage::Where('is_deleted', false)->where('id',$request->dosage)->with('LevelUnit')->get();
         return LevelUnitbyDosageResources::collection($dosage);
     }
 
     public function LevelUnitByDosage_all(Request $request){
         $dosage = Dosage::where('is_deleted', false)
-                ->with('Level')
+                ->with('LevelUnit')
                 ->get();
-                /*->unique(function ($item) {
-                    return $item->LevelUnit->id; // Puedes utilizar una propiedad única de LevelUnit
-                });*/
-                //return $dosage;
-        return LevelUnitbyDosageResources::collection($dosage); 
-                
+        return LevelUnitbyDosageResources::collection($dosage);                 
     }
 
     /**

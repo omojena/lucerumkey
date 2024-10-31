@@ -13,6 +13,7 @@ class Kernel extends HttpKernel
         'user' => \App\Http\Middleware\UserMiddleware::class,
         'companyadmin' => \App\Http\Middleware\CompanyAdminMiddleware::class,
         'internaluser' => \App\Http\Middleware\InternalUserMiddleware::class,
+        'update.last.active' => \App\Http\Middleware\UpdateLastActiveToken::class,
     ];
     /**
      * The application's global HTTP middleware stack.

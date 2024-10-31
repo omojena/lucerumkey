@@ -68,13 +68,14 @@ class SpecieController extends Controller
             return response()->json([
                 "success" => true,
                 "specie" => $specie->id,
-                "msg" => "Created successfully"
+                "message" => "Created successfully"
             ], Response::HTTP_CREATED);
+            
         } catch (Exception $e) {
             // Manejar cualquier excepción que pueda ocurrir
             Log::error('Error al crear la especie: ' . $e->getMessage());
             return response()->json([
-                'error' => 'Ocurrió un error al crear la especie',
+                'error' => 'An error occurred while created the species',
             ], 500);
         }
     }
@@ -84,16 +85,19 @@ class SpecieController extends Controller
      */
     public function show(Specie $specie)
     {
-        $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->first();
+        try{
+            $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->first();
+            // El registro no está vacío, devolver los recursos
+            return SpecieResource::collection(collect([$specie]));
 
-        if (!$specie) {
+        } catch (\Throwable $th) {
+            return $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return SpecieResource::collection(collect([$specie]));
+            ], Response::HTTP_NOT_FOUND);
         }
     }
 
@@ -125,14 +129,14 @@ class SpecieController extends Controller
             return response()->json([
                 "success" => true,
                 "specie" => $specie->id,
-                "msg" => "Update successfully"
+                "message" => "Update successfully"
             ], Response::HTTP_OK);
 
         } catch (Exception $e) {
             // Manejar cualquier excepción que pueda ocurrir
             Log::error('Error al actualizar la especie: ' . $e->getMessage());
             return response()->json([
-                'error' => 'Ocurrió un error al actualizar la especie',
+                'error' => 'An error occurred while updating the species',
             ], 500);
         }
     }
@@ -152,14 +156,14 @@ class SpecieController extends Controller
             return response()->json([
                 "success" => true,
                 "specie" => $specie->id,
-                "msg"   => "Deleted successfully"
+                "message"   => "Deleted successfully"
             ], Response ::HTTP_OK);
 
         } catch(ModelNotFoundException $e){
             DB::rollBack();
             return response()->json([
                 "success" => false,
-                "msg" => "Specie not found."
+                "message" => "Specie not found."
             ], Response::HTTP_NOT_FOUND);
 
         } catch (QueryException $e) {
@@ -167,13 +171,13 @@ class SpecieController extends Controller
             if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
                 return response()->json([
                     "success" => false,
-                    "msg" => "Cannot delete Specie because it is referenced by other records."
+                    "message" => "Cannot delete Specie because it is referenced by other records."
                 ], Response::HTTP_CONFLICT);
             }    
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred while deleting the Specie."
+                "message" => "An error occurred while deleting the Specie."
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

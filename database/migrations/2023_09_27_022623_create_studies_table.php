@@ -24,7 +24,7 @@ public function up(): void
                 $table->boolean('channeltype');
                 $table->integer('version')->default(0);
                 $table->enum('state',["Verification required","Design completed","Data entered","Analysis requested",
-                                        "Verified","Analysis in progress","Analysis completed",'Dash'])->default('Dash');
+                                        "Verified","Analysis in progress","Analysis completed",'Draft'])->default('Draft');
                 $table->string('datacollectionf')->nullable();
                 $table->boolean('locked')->default(false);
                 $table->foreignId('lockedby')->nullable()

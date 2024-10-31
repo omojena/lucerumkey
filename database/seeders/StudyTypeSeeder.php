@@ -15,19 +15,36 @@ class StudyTypeSeeder extends Seeder
     {
         DB::table('study_types')->insert([
             [
-                'name' => 'study_type',
+                'name' => 'Spectral(EGG)',
+                'target_activity' =>"[1,2,3]",
                 'createdby'  => 1,
                 'ownercompany' => 1,
                 'lastupdatedby' => 1  
             ],
             [
-                'name' => 'study_type2',
+                'name' => 'PCA(EEG)',
+                'target_activity' =>"[1,2,3]",
                 'createdby'  => 1,
                 'ownercompany' => 1,
                 'lastupdatedby' => 1  
             ],
             [
-                'name' => 'study_type3',
+                'name' => 'LDA(EEG)',
+                'target_activity' =>1,
+                'createdby'  => 1,
+                'ownercompany' => 1,
+                'lastupdatedby' => 1  
+            ],
+            [
+                'name' => 'Seizure risk',
+                'target_activity' =>"[1,2,3]",
+                'createdby'  => 1,
+                'ownercompany' => 1,
+                'lastupdatedby' => 1  
+            ],
+            [
+                'name' => 'Sleep Scoring',
+                'target_activity' =>"[1,2,3]",
                 'createdby'  => 1,
                 'ownercompany' => 1,
                 'lastupdatedby' => 1  

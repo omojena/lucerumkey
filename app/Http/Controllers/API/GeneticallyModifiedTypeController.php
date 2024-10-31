@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Models\GeneticallyModifiedType;
 use App\Http\Resources\GeneticallyResource;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -17,7 +18,14 @@ class GeneticallyModifiedTypeController extends Controller
     public function index()
     {
         $genetically = GeneticallyModifiedType::Where('is_deleted',false)->get();
-        return GeneticallyResource::collection($genetically);
+        if($genetically->isEmpty()){
+            return response()->json([
+                "success" => false,
+                'message' => "This model is empty"
+            ], 200);
+        }else{
+            return GeneticallyResource::collection($genetically);
+        }
     }
 
     /**
@@ -54,15 +62,17 @@ class GeneticallyModifiedTypeController extends Controller
      */
     public function show(GeneticallyModifiedType $genetically)
     {
-        $genetically = GeneticallyModifiedType::Where('is_deleted',false)->Where('id',$genetically->id)->first();
-        if (!$genetically) {
+        try {
+            $genetically = GeneticallyModifiedType::Where('is_deleted',false)->Where('id',$genetically->id)->first();
+            // El registro no está vacío, devolver los recursos
+            return GeneticallyResource::collection(collect([$genetically]));
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return GeneticallyResource::collection(collect([$genetically]));
         }
     }
 

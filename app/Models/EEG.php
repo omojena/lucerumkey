@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Hash;
 
 class EEG extends Model
 {
@@ -16,6 +17,24 @@ class EEG extends Model
     protected $hidden = [
         'is_deleted',
     ]; 
+
+    public static function generateUID($subjectid, $experimentalconditionid)
+    {
+        // Combina los IDs y genera un hash
+        $stringToHash = $subjectid . '-' . $experimentalconditionid;
+        return Hash::make($stringToHash);
+    }
+
+    public static function createRecord($subjectid, $experimentalconditionid)
+    {
+        $uid = self::generateUID($subjectid, $experimentalconditionid);
+
+        return self::create([
+            'subject_id' => $subjectid,
+            'experimental_condition_id' => $experimentalconditionid,
+            'name' => $uid,
+        ]);
+    }
 
     /**Relations */
     public function Users(){

@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateStudyTypeRequest;
 use App\Http\Resources\StudyTypeResource;
 use App\Models\TargetActivity;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 //use GuzzleHttp\Psr7\Response;
 use Illuminate\Http\Response;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class StudyTypeController extends Controller
      */
     public function index()
     {
-        $studyType = StudyType::Where('is_deleted',false)->with('TargetActivity')->get();
+        $studyType = StudyType::Where('is_deleted',false)->get();
         if($studyType->isEmpty()) {
             return response()->json([
                 "success" => false,
@@ -78,17 +79,20 @@ class StudyTypeController extends Controller
      */
     public function show(StudyType $studytype)
     {
-        $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)->first();
+        try {
+            $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)->first();
+            // El registro no está vacío, devolver los recursos
+            return StudyTypeResource::collection(collect([$studyType]));
 
-        if (!$studyType) {
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return StudyTypeResource::collection(collect([$studyType]));
-        }
+        }        
     }
 
     /**

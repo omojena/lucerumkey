@@ -22,6 +22,6 @@ class TargetActivity extends Model
     }
 
     public function StudyType(){
-        return $this->hasManyThrough(StudyType::class,'target_activity');
+        return $this->hasMany(StudyType::class,'target_activity');
     }
 }

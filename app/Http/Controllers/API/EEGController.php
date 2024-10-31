@@ -1,8 +1,6 @@
 <?php
 
-
 namespace App\Http\Controllers\API;
-
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EEGResource;
 use App\Models\EEG;
@@ -40,19 +38,19 @@ class EEGController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'subjectid'             => 'required',
-            'studyid'               => 'required',
-            'subjectid'             => 'required',
-            'experimentalconditionid' => 'required',
-            'filepath'                => 'nullable',
-            'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'                  => ['required','string','min:3','max:255',
+            'subjectid'                 => 'required',
+            'studyid'                   => 'required',
+            'subjectid'                 => 'required',
+            'experimentalconditionid'   => 'required',
+            'filepath'                  => 'nullable',
+            'ownercompany'              => ['nullable','integer',Rule::exists('companies', 'id')],
+            //'name'                  => ['required','string','min:3','max:255',
                                         /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                         no se puede repetir ese nombre*/
-                                        Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
-                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                                        }),
-                                    ], 
+            //                            Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
+            //                                return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+            //                            }),
+            //                        ], 
         ]);
 
         if ($validator->fails()) {
@@ -63,14 +61,14 @@ class EEGController extends Controller
         }
 
         $eeg = new EEG();
-        $eeg->name              = $request->name;
         $eeg->subject_id        = $request->subjectid;
         $eeg->study_id          = $request->studyid;
         $eeg->experimentalcondition_id = $request->experimentalconditionid;
+        $eeg->name              = EEG::generateUID($request->subjectid, $request->experimentalconditionid);
         $eeg->filepath          = $request->filepath;
         $eeg->createdby         = Auth::user()->id;
         $eeg->lastupdatedby     = Auth::user()->id;
-        $eeg->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+        $eeg->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;       
         $eeg->save();
 
         return response()->json([
@@ -184,15 +182,15 @@ class EEGController extends Controller
         
     }
 
-    public function getBy_StudyId(Request $request){
+    public function getBy_StudyId(Request $request)
+    {
         $eeg = EEG::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
                     ->get();
         if ($eeg->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json(['mensaje' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return EEGResource::collection($eeg);
@@ -206,8 +204,7 @@ class EEGController extends Controller
                     ->get();
         if ($eeg->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json(['mensaje' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return EEGResource::collection($eeg);
@@ -224,7 +221,7 @@ class EEGController extends Controller
                 $keys->save();
             }
         }
-        return response()->json(["msg" => "Listado eliminado con exito"], 200);
+        return response()->json(["msg" => "Listing successfully deleted"], 200);
     }
 
     /**

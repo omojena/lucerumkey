@@ -12,6 +12,7 @@ use App\Models\Study;
 use App\Models\Subject;
 use App\Notifications\EmailStudyNotification;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +31,6 @@ class StudyController extends Controller
         $study_ids = Study::where('is_deleted', false)
                         ->where('ownercompany', Auth::user()->company_id)
                         ->pluck('id');
-
         $list_name = [];
         $unique_elements = [];
 
@@ -72,8 +72,7 @@ class StudyController extends Controller
             return response()->json([
                 "Study" => StudyResource::collection($study),
                 "Names_Compound" => $list_name
-            ], Response::HTTP_OK);           
-
+            ], Response::HTTP_OK);
         }
     }
 
@@ -87,7 +86,7 @@ class StudyController extends Controller
             'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
             'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
             'channeltype'       => 'required',
-            'state'             => 'nullable|in:Dash,Verification required,Design completed,Data entered,Analysis requested,
+            'state'             => 'nullable|in:Draft,Verification required,Design completed,Data entered,Analysis requested,
                                                 Verified,Analysis in progress,Analysis completed',
             'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
             'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
@@ -109,7 +108,7 @@ class StudyController extends Controller
     
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
@@ -134,7 +133,7 @@ class StudyController extends Controller
         return response()->json([
             "success" => true,
             "study" => $study->id,
-            "msg"   => "Created successfully"
+            "message"   => "Created successfully"
         ], Response::HTTP_CREATED);
     }
 
@@ -143,22 +142,27 @@ class StudyController extends Controller
      */
     public function show(Study $study)
     {
-        $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$study->id)->first();
-        $list = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('study_id',$study->id)->pluck('compound_id')->all(); 
-        $list_name_compound = [];
-        foreach ($list as $key){
-            $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->where('id',$key)->first();
-            $list_name_compound[] = $compound->name;
-        }
-        $names = implode(', ', $list_name_compound);
-        if ($study) {
-            // El registro no está vacío, devolver los recursos
-            return response()->json([
-                "Study" => StudyResource::collection(collect([$study])),
-                "Names_Compound" => $names
-            ], Response::HTTP_OK); 
-        } else {
-            // El registro está vacío, muestra un mensaje
+        try {
+            $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$study->id)->first();
+            $list = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('study_id',$study->id)->pluck('compound_id')->all(); 
+            $list_name_compound = [];
+            foreach ($list as $key){
+                $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->where('id',$key)->first();
+                $list_name_compound[] = $compound->name;
+            }
+            $names = implode(', ', $list_name_compound);    
+            if ($study) {
+                // El registro no está vacío, devolver los recursos
+                return response()->json([
+                    "Study" => StudyResource::collection(collect([$study])),
+                    "Names_Compound" => $names
+                ], Response::HTTP_OK); 
+            }
+
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
@@ -172,13 +176,14 @@ class StudyController extends Controller
      */
     public function update(Request $request)
     {
+        try {
         $study = Study::findorfail($request->study);
         $validator = Validator::make($request->all(), [
             'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
             'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
             'channeltype'       => 'required',
             'state'             => 'nullable|in:"Verification required","Design completed","Data entered","Analysis requested",
-                                                "Verified","Analysis in progress","Analysis completed"',
+                                                "Verified","Analysis in progress","Analysis completed","Draft"',
             'locked'            => 'nullable|boolean',
             'lockedby'          => ['nullable','integer',Rule::exists('users', 'id')],
             'lockedmoment'      => 'nullable',
@@ -216,7 +221,7 @@ class StudyController extends Controller
     
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entity not passed validation
         }
@@ -224,7 +229,7 @@ class StudyController extends Controller
         if ($study->ownercompany != Auth::user()->company_id) {             
             return response()->json([
                 "success" => false,
-                "msg" => "This user does not have an associated company."
+                "message" => "This user does not have an associated company."
             ], Response::HTTP_BAD_REQUEST);
 
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
@@ -249,18 +254,33 @@ class StudyController extends Controller
             //enviar email notificando al ultimo usuario del cambio del studio
             if($request->state == 'Analysis completed'){
                 $email = Email::where('user_id', Auth::user()->id)->first();
-                $email->notify(new EmailStudyNotification());
+                $email->notify(new EmailStudyNotification()); // notification email sent to user for change 
             }
             return response()->json([
                 "success" => true,
                 "study" => $study->id,
-                "msg"   => "Update successfully"
+                "message"   => "Update successfully"
             ], Response::HTTP_OK);
         }else{
             return response()->json([
                 "success" => false,
-                "msg" => "This study not locked by this user."
+                "message" => "This study not locked by this user."
             ], Response::HTTP_BAD_REQUEST);
+        }
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch(ModelNotFoundException  $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+
+        } catch (\Exception $e){
+            return response()->json([
+                'success' => false,
+                'error' => 'An error occurred while updating the study',
+            ], 500);
         }
     }
 
@@ -273,17 +293,19 @@ class StudyController extends Controller
             DB::beginTransaction();
             $study = Study::findorfail($request->study);
             $study->delete();
+
             DB::commit();
+
             return response()->json([
                 "success" => true,
                 "study" => $study->id,
-                "msg"   => "Deleted successfully"
+                "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
+
         } catch (\Throwable $th) {
             DB::rollBack();
             throw $th;
-        }
-        
+        }        
     }
 
     /**
@@ -339,14 +361,14 @@ class StudyController extends Controller
         if ($study->locked == true){
             return response()->json([
                 "success" => false,
-                "msg" => "This study is unlocked"
+                "message" => "This study is unlocked"
             ], Response::HTTP_OK);
         }else{
             $study->locked = true;
             $study->save();
             return response()->json([
                 "success" => true,
-                "msg" => "The study is unlocked successfully"
+                "message" => "The study is unlocked successfully"
             ], Response::HTTP_OK );
         }
     }
@@ -366,9 +388,8 @@ class StudyController extends Controller
             "study" => $study->id,
             "user_id" => Auth::user()->id,
             "user_name" => Auth::user()->username,
-            "msg"   => "locked successfully"
+            "message"   => "locked successfully"
         ], Response::HTTP_OK);
-
     }
 
     /**

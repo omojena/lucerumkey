@@ -112,17 +112,21 @@ class SubjectController extends Controller
      */
     public function show(Subject $subject)
     {
-        $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->get();
-        if (!$subject) {
-            // El registro está vacío, muestra un mensaje
+        try {
+            $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)
+                                ->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->get();
+            // El registro no está vacío, devolver los recursos
+            return SubjectResources::collection(collect([$subject]));
+
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e) {
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return SubjectResources::collection(collect([$subject]));
-        } 
+        }
     }
 
     /**

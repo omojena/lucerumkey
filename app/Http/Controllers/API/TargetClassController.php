@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\TargetClassResource;
 use App\Models\TargetClass;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -73,17 +74,20 @@ class TargetClassController extends Controller
      */
     public function show(TargetClass $targetclass)
     {
-        $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$targetclass->id)->first();
-        if (!$targetClass) {
-            // El registro está vacío, muestra un mensaje
+        try{
+            $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$targetclass->id)->first();
+            // El registro no está vacío, devolver los recursos
+            return TargetClassResource::collection(collect([$targetClass]));
+            
+        } catch(\Throwable $th){
+            return $th;
+
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return TargetClassResource::collection(collect([$targetClass]));
-        }
+        }        
     }
 
     /**

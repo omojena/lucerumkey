@@ -7,6 +7,7 @@ use App\Models\ExperimentalCondition;
 use App\Http\Resources\ExperimentalConditionResource;
 use App\Models\Study;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +38,7 @@ class ExperimentalConditionController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422);
         }
@@ -53,7 +54,7 @@ class ExperimentalConditionController extends Controller
         return response()->json([
             "success" => true,
             "experimental" => $experimentalCondition->id,
-            "msg" => "Created successfully"
+            "message" => "Created successfully"
         ], 201);
     }
 
@@ -94,7 +95,7 @@ class ExperimentalConditionController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422);
         }
@@ -112,12 +113,12 @@ class ExperimentalConditionController extends Controller
             return response()->json([
                 "success" => true,
                 "experimental" => $experimentalCondition->id,
-                "msg" => "Updated successfully"
+                "message" => "Updated successfully"
             ], 200);
         } else {
             return response()->json([
                 "success" => false,
-                "msg" => "This study is not locked by this user."
+                "message" => "This study is not locked by this user."
             ], 400);
         }
     }
@@ -140,7 +141,7 @@ class ExperimentalConditionController extends Controller
             return response()->json([
                 "success" => true,
                 "experimental" => $experimentalCondition->id,
-                "msg" => "Deleted successfully"
+                "message" => "Deleted successfully"
             ], Response::HTTP_OK);
         }
             return response()->json([
@@ -156,7 +157,7 @@ class ExperimentalConditionController extends Controller
             return response()->json([
                 "success" => true,
                 "experimental" => $experimentalCondition->id,
-                "msg" => "Deleted successfully"
+                "message" => "Deleted successfully"
             ], Response::HTTP_OK);
         }
             return response()->json([
@@ -174,7 +175,7 @@ class ExperimentalConditionController extends Controller
     }
 
     /**
-     * obtener experiment condition por estudio 
+     * Obtener experiment condition por estudio 
      */
     public function getBy_StudyId(Request $request){
         $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
@@ -182,8 +183,7 @@ class ExperimentalConditionController extends Controller
                     ->get();
         if ($experimentalCondition->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json(['message' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return ExperimentalConditionResource::collection($experimentalCondition);
@@ -196,8 +196,7 @@ class ExperimentalConditionController extends Controller
                     ->get();
         if ($experimentalCondition->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json(['message' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return ExperimentalConditionResource::collection($experimentalCondition);
@@ -208,21 +207,27 @@ class ExperimentalConditionController extends Controller
      * Obtener el ExperimentalCondition por id de studio siempre que sea falso el manual subject 
      */
     public function ExperimentalByStudyId(Request $request){
-        $study = Study::Where('is_deleted', false)->find($request->studyid);
+        //verificar este endpoint 
+        try {
+            $study = Study::Where('is_deleted', false)->find($request->studyid);
 
-        if (!$study) {
-            return response()->json(['mensaje' => 'Not Found']);
-        }
-    
-        $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
-                    ->where('study_id', $request->studyid)
-                    ->get();
+            if (!$study) {
+                return response()->json(['message' => 'Not Found']);
+            }
+        
+            $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
+                        ->where('study_id', $request->studyid)
+                        ->get();
 
-        if ($experimentalConditions->isEmpty()) {
-            return response()->json(['mensaje' => 'Not Found']);
-        }
+            if ($experimentalConditions->isEmpty()) {
+                return response()->json(['message' => 'Not Found Records']);
+            }
 
-        return ExperimentalConditionResource::collection($experimentalConditions);
+            return ExperimentalConditionResource::collection($experimentalConditions);
+            
+        } catch (\Throwable $th) {
+            throw $th;
+        } 
     }
 
     /**
@@ -238,7 +243,7 @@ class ExperimentalConditionController extends Controller
                 $exper->save();
             }
         }
-        return response()->json(["msg" => "Listado eliminado con exito"], 200);
+        return response()->json(["message" => "Listing  successfully deleted"], 200);
     }
 
 }

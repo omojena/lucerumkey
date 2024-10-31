@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateSubjectAnalysisRequest;
 use App\Http\Resources\SubjectAnalysisResource;
 use App\Models\Study;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -84,15 +85,19 @@ class SubjectAnalysisController extends Controller
      */
     public function show(Request $request)
     {
-        $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->subjectanalysi)->first();
-        if (!$subject) {
+        try {
+            $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->subjectanalysi)->first();
+            // El registro no está vacío, devolver los recursos
+            return SubjectAnalysisResource::collection(collect([$subject]));
+
+        } catch (\Throwable $th) {
+            throw $th;
+            
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return SubjectAnalysisResource::collection(collect([$subject]));
         }
     }
 
