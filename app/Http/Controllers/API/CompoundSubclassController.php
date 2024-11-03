@@ -27,8 +27,10 @@ class CompoundSubclassController extends Controller
             ->get();
 
         if ($compoundSubclass->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => true,
+                'message' => 'This model is empty.'
+            ], Response::HTTP_OK);
         } else {
             return CompoundSubClassResource::collection($compoundSubclass);
         }

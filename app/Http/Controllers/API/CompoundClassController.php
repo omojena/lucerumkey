@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CompoundClassResource;
 use App\Models\CompoundClass;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -27,8 +29,8 @@ class CompoundClassController extends Controller
 
         if ($compound->isEmpty()) {
             return response()->json([
-                    "success" => false,
-                    'message' => 'This user does not have an associated company.'
+                    "success" => true,
+                    'message' => 'This model is empty.'
                 ], Response::HTTP_OK);
         } else {
             return CompoundClassResource::collection($compound);
@@ -40,37 +42,46 @@ class CompoundClassController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => ['required','string','min:1','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('compound_classes')->where(function ($query) use ($request) {
-                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                    }),
-                                ],
-        ]);
-
-        if ($validator->fails()) {
+        try {
+            $validator = Validator::make($request->all(), [
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+                'name'              => ['required','string','min:1','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('compound_classes')->where(function ($query) use ($request) {
+                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                        }),
+                                    ],
+            ]);
+    
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422);
+            } else {
+                $compound = new CompoundClass();
+                $compound->name             = $request->name;
+                $compound->uid              = Hash::make($request->name);
+                $compound->createdby        = Auth::user()->id;
+                $compound->lastupdatedby    = Auth::user()->id;
+                $compound->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $compound->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "compound" => $compound->id,
+                    "message" => "Created Successfully"
+                ], Response::HTTP_CREATED);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (Exception $e) {
             return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422);
-        }
-
-        $compound = new CompoundClass();
-        $compound->name             = $request->name;
-        $compound->uid              = Hash::make($request->name);
-        $compound->createdby        = Auth::user()->id;
-        $compound->lastupdatedby    = Auth::user()->id;
-        $compound->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $compound->save();
-
-        return response()->json([
-            "success" => true,
-            "compound" => $compound->id,
-            "message" => "Created Successfully"
-        ], Response::HTTP_CREATED);
+                "success" => false,
+                "msg" => "An error occurred: "  . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     /**
@@ -78,18 +89,21 @@ class CompoundClassController extends Controller
      */
     public function show(CompoundClass $compoundclass)
     {
-        $compound = CompoundClass::where('is_deleted', false)
+        try {
+            $compound = CompoundClass::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
             ->where('id', $compoundclass->id)
             ->first();
+            return CompoundClassResource::collection(collect([$compound]));
 
-        if (!$compound) {
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e) {
             return response()->json([
                 "success" => false,
                 'message' => "This model not found"
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            return CompoundClassResource::collection(collect([$compound]));
         }
     }
 
@@ -98,44 +112,62 @@ class CompoundClassController extends Controller
      */
     public function update(Request $request)
     {
-        $compound = CompoundClass::findOrFail($request->compoundclass);
+        try {
+            $compound = CompoundClass::findOrFail($request->compoundclass);
 
-        $validator = Validator::make($request->all(), [
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => ['required','string','min:1','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('compound_classes')->where(function ($query) use ($request) {
-                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                    })->ignore($compound->id),
-                                ],
-        ]);
+            $validator = Validator::make($request->all(), [
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+                'name'            => ['required','string','min:1','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('compound_classes')->where(function ($query) use ($request) {
+                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                        })->ignore($compound->id),
+                                    ],
+            ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422);
-        }
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422);
+            } elseif ($compound->ownercompany == Auth::user()->company_id) {
+                $compound->name             = $request->name;
+                $compound->uid              = Hash::make($request->name);
+                $compound->lastupdatedby    = Auth::user()->id;
+                $compound->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $compound->save();
+    
+                return response()->json([
+                    "success" => true,
+                    "compound" => $compound->id,
+                    "message" => "Update Successfully"
+                ], Response::HTTP_OK);
 
-        if ($compound->ownercompany == Auth::user()->company_id) {
-            $compound->name             = $request->name;
-            $compound->uid              = Hash::make($request->name);
-            $compound->lastupdatedby    = Auth::user()->id;
-            $compound->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $compound->save();
+            } else {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This user does not have an associated company."
+                ], Response::HTTP_BAD_REQUEST);
+            } 
 
-            return response()->json([
-                "success" => true,
-                "compound" => $compound->id,
-                "message" => "Update Successfully"
-            ], Response::HTTP_OK);
-        } else {
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "message" => "This user does not have an associated company."
-            ], Response::HTTP_BAD_REQUEST);
+                "message" => "This model not found."
+            ], Response::HTTP_NOT_FOUND);
+
+        } catch (Exception $e){
+            return response()->json([
+                "success" => false,
+                "msg" => "An error occurred: "  . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+        
+        
     }
 
     /**
@@ -143,18 +175,34 @@ class CompoundClassController extends Controller
      */
     public function destroy(Request $request)
     {
-        $compound = CompoundClass::findOrFail($request->compoundClass);
-        $compound->is_deleted = true;
-        $compound->deleted_at = Carbon::now();
-        $compound->save();
+        try {
+            $compound = CompoundClass::findOrFail($request->compoundClass);
+            $compound->is_deleted = true;
+            $compound->deleted_at = Carbon::now();
+            $compound->save();
 
-        //Actualizar registros en cascada relacionados
-        //$this->deleteCompoundClassCascade($compound);
+            //Actualizar registros en cascada relacionados
+            //$this->deleteCompoundClassCascade($compound);
+            return response()->json([
+                "success" => true,
+                "compound" => $compound->id,
+                "message" => "Deleted Successfully"
+            ], Response::HTTP_OK);
 
-        return response()->json([
-            "success" => true,
-            "compound" => $compound->id,
-            "message" => "Deleted Successfully"
-        ], Response::HTTP_OK);
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "This model not found."
+            ], Response::HTTP_OK);
+
+        } catch (Exception $e){
+            return response()->json([
+                "success" => false,
+                "msg" => "An error occurred: "  . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 }

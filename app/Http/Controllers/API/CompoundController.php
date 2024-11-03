@@ -8,6 +8,7 @@ use App\Models\Compound;
 use App\Models\Dosage;
 use App\Models\Study;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -28,10 +29,9 @@ class CompoundController extends Controller
     {
         $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('EfectonSleep')->get();
         if ($compound->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
             return response()->json([
-                "success" => false,
-                'message' => 'This user does not have an associated company.'
+                "success" => true,
+                'message' => 'This model is empty.'
             ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos
@@ -46,63 +46,73 @@ class CompoundController extends Controller
      */ 
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
-            'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
-            'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
-            'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
-            'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
-            'targetselectivity'     => 'nullable|min:1|string',
-            'synonyms'              => 'nullable|min:1|string',
-            'tradenames'            => 'nullable|min:1|string',
-            'chemicalstructure'     => 'nullable|min:1|string',
-            'casregistrynumber'     => 'nullable|min:1|string', 
-            'indication'            =>'nullable|min:1|string',
-            'bioactivity'           =>'nullable|min:1|string',
-            'description'           =>'nullable|min:1|string',
-            'abusepotential'        =>'required|boolean',
-            'name'                  => ['required','string','min:1','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                        no se puede repetir ese nombre*/
-                                        Rule::unique('compounds')->where(function ($query) use ($request) {
-                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                        }),
-                                    ],    
-        ]);
+        try {
+            $validator = Validator::make($request->all(), [
+                'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
+                'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
+                'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
+                'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
+                'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
+                'targetselectivity'     => 'nullable|min:1|string',
+                'synonyms'              => 'nullable|min:1|string',
+                'tradenames'            => 'nullable|min:1|string',
+                'chemicalstructure'     => 'nullable|min:1|string',
+                'casregistrynumber'     => 'nullable|min:1|string', 
+                'indication'            =>'nullable|min:1|string',
+                'bioactivity'           =>'nullable|min:1|string',
+                'description'           =>'nullable|min:1|string',
+                'abusepotential'        =>'required|boolean',
+                'name'                  => ['required','string','min:1','max:255',
+                                            /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                            no se puede repetir ese nombre*/
+                                            Rule::unique('compounds')->where(function ($query) use ($request) {
+                                                return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                            }),
+                                        ],    
+            ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }else{
+                $compound = new Compound();
+                $compound->name                 = $request->name;
+                $compound->uid                  = Hash::make($request->name);
+                $compound->effectonsleep_id     = $request->effectonsleepid;
+                $compound->compoundclass_id     = $request->compoundclassid;
+                $compound->compoundsubclass_id  = $request->compoundsubclassid;
+                $compound->target_id            = $request->targetid;
+                $compound->targetselectivity    = $request->targetselectivity;
+                $compound->synonyms             = $request->synonyms;
+                $compound->tradenames           = $request->tradenames;
+                $compound->chemicalstructure    = $request->chemicalstructure;
+                $compound->casregistrynumber    = $request->casregistrynumber;
+                $compound->indication           = $request->indication;
+                $compound->description          = $request->description;
+                $compound->bioactivity          = $request->bioactivity;
+                $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
+                $compound->createdby            = Auth::user()->id;
+                $compound->lastupdatedby        = Auth::user()->id;
+                $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $compound->save();
     
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }else{
-            $compound = new Compound();
-            $compound->name                 = $request->name;
-            $compound->uid                  = Hash::make($request->name);
-            $compound->effectonsleep_id     = $request->effectonsleepid;
-            $compound->compoundclass_id     = $request->compoundclassid;
-            $compound->compoundsubclass_id  = $request->compoundsubclassid;
-            $compound->target_id            = $request->targetid;
-            $compound->targetselectivity    = $request->targetselectivity;
-            $compound->synonyms             = $request->synonyms;
-            $compound->tradenames           = $request->tradenames;
-            $compound->chemicalstructure    = $request->chemicalstructure;
-            $compound->casregistrynumber    = $request->casregistrynumber;
-            $compound->indication           = $request->indication;
-            $compound->description          = $request->description;
-            $compound->bioactivity          = $request->bioactivity;
-            $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
-            $compound->createdby            = Auth::user()->id;
-            $compound->lastupdatedby        = Auth::user()->id;
-            $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $compound->save();
+                return response()->json([
+                    "success"       => true,
+                    "Compoundid"    => $compound->id,
+                    "message"           => "Created successfully"
+                ], Response::HTTP_CREATED);
+            }            
+        } catch (\Throwable $th) {
+            throw $th;
 
+        } catch (Exception $e) {
             return response()->json([
-                "success"       => true,
-                "Compoundid"    => $compound->id,
-                "message"           => "Created successfully"
-            ], Response::HTTP_CREATED);
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+        
     }
 
     /**
@@ -110,17 +120,21 @@ class CompoundController extends Controller
      */
     public function show(Compound $compound)
     {
-        $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$compound->id)->with('EfectonSleep')->first();
-        if (!$compound) {
-            // El registro está vacío, muestra un mensaje
+        try {
+            $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                                ->Where('id',$compound->id)->with('EfectonSleep')->first();            
+            // El registro no está vacío, devolver los recursos
+            return CompoundResources::collection(collect([$compound]));
+
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return CompoundResources::collection(collect([$compound]));
-        }
+}
     }
 
     /**
@@ -128,68 +142,83 @@ class CompoundController extends Controller
      */
     public function update(Request $request)
     {
-        $compound = Compound::findorfail($request->compound);
-        
-        $validator = Validator::make($request->all(), [
-            'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
-            'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
-            'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
-            'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
-            'targetselectivity'     => 'nullable|min:1|string',
-            'synonyms'              => 'nullable|min:1|string',
-            'tradenames'            => 'nullable|min:1|string',
-            'chemicalstructure'     => 'nullable|min:1|string',
-            'casregistrynumber'     => 'nullable|min:1|string', 
-            'indication'            =>'nullable|min:1|string',
-            'bioactivity'           =>'nullable|min:1|string',
-            'description'           =>'nullable|min:1|string',
-            'abusepotential'        =>'required|boolean',
-            'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'                  => ['required','string','min:3','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                        no se puede repetir ese nombre*/
-                                        Rule::unique('compounds')->where(function ($query) use ($request) {
-                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                        })->ignore($compound->id),
-                                    ],    
-        ]);
+        try {
+            $compound = Compound::findorfail($request->compound);
+            $validator = Validator::make($request->all(), [
+                'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
+                'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
+                'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
+                'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
+                'targetselectivity'     => 'nullable|min:1|string',
+                'synonyms'              => 'nullable|min:1|string',
+                'tradenames'            => 'nullable|min:1|string',
+                'chemicalstructure'     => 'nullable|min:1|string',
+                'casregistrynumber'     => 'nullable|min:1|string', 
+                'indication'            =>'nullable|min:1|string',
+                'bioactivity'           =>'nullable|min:1|string',
+                'description'           =>'nullable|min:1|string',
+                'abusepotential'        =>'required|boolean',
+                'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
+                'name'                  => ['required','string','min:3','max:255',
+                                            /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                            no se puede repetir ese nombre*/
+                                            Rule::unique('compounds')->where(function ($query) use ($request) {
+                                                return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                            })->ignore($compound->id),
+                                        ],    
+            ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }elseif($compound->ownercompany == Auth::user()->company_id){
+                $compound->name                 = $request->name;
+                $compound->uid                  = Hash::make($request->name);
+                $compound->effectonsleep_id     = $request->effectonsleepid;
+                $compound->compoundclass_id     = $request->compoundclassid;
+                $compound->compoundsubclass_id  = $request->compoundsubclassid;
+                $compound->target_id            = $request->targetid;
+                $compound->targetselectivity    = $request->targetselectivity;
+                $compound->synonyms             = $request->synonyms;
+                $compound->tradenames           = $request->tradenames;
+                $compound->chemicalstructure    = $request->chemicalstructure;
+                $compound->casregistrynumber    = $request->casregistrynumber;
+                $compound->indication           = $request->indication;
+                $compound->description          = $request->description;
+                $compound->bioactivity          = $request->bioactivity;
+                $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
+                $compound->createdby            = Auth::user()->id;
+                $compound->lastupdatedby        = Auth::user()->id;
+                $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $compound->save();
     
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }elseif($compound->ownercompany == Auth::user()->company_id){
-            $compound->name                 = $request->name;
-            $compound->uid                  = Hash::make($request->name);
-            $compound->effectonsleep_id     = $request->effectonsleepid;
-            $compound->compoundclass_id     = $request->compoundclassid;
-            $compound->compoundsubclass_id  = $request->compoundsubclassid;
-            $compound->target_id            = $request->targetid;
-            $compound->targetselectivity    = $request->targetselectivity;
-            $compound->synonyms             = $request->synonyms;
-            $compound->tradenames           = $request->tradenames;
-            $compound->chemicalstructure    = $request->chemicalstructure;
-            $compound->casregistrynumber    = $request->casregistrynumber;
-            $compound->indication           = $request->indication;
-            $compound->description          = $request->description;
-            $compound->bioactivity          = $request->bioactivity;
-            $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
-            $compound->createdby            = Auth::user()->id;
-            $compound->lastupdatedby        = Auth::user()->id;
-            $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $compound->save();
+                return response()->json([
+                    "success"   => true,
+                    "compound"  => $compound->id,
+                    "message"       => "Update successfully"
+                ], Response::HTTP_OK);
+            }else{
+                return response()->json([
+                    "success" => false,
+                    "message" => "This user does not have an associated company."
+                ], Response::HTTP_BAD_REQUEST);
+            }
 
-            return response()->json([
-                "success"   => true,
-                "compound"  => $compound->id,
-                "message"       => "Update successfully"
-            ], Response::HTTP_OK);
-        }else{
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "message" => "This user does not have an associated company."
-            ], Response::HTTP_BAD_REQUEST);
+                "message" => "This model not found."
+            ], Response::HTTP_NOT_FOUND);
+
+        } catch (Exception $e){
+            return response()->json([
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -215,7 +244,7 @@ class CompoundController extends Controller
             DB::rollBack();
             return response()->json([
                 "success" => false,
-                "msg" => "Compound not found."
+                "msg" => "This model not found."
             ], Response::HTTP_NOT_FOUND);
             
         }catch(QueryException $e){
@@ -229,7 +258,7 @@ class CompoundController extends Controller
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred while deleting the Compound."
+                "msg" => "An error occurred: "  . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

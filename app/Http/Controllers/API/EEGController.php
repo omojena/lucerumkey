@@ -6,6 +6,8 @@ use App\Http\Resources\EEGResource;
 use App\Models\EEG;
 use App\Models\Study;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -25,8 +27,10 @@ class EEGController extends Controller
             ->get();
 
         if ($eeg->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => true,
+                'message' => 'This model is empty.'
+            ], Response::HTTP_BAD_REQUEST);
         } else {
             return EEGResource::collection($eeg);
         }
@@ -37,45 +41,56 @@ class EEGController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'subjectid'                 => 'required',
-            'studyid'                   => 'required',
-            'subjectid'                 => 'required',
-            'experimentalconditionid'   => 'required',
-            'filepath'                  => 'nullable',
-            'ownercompany'              => ['nullable','integer',Rule::exists('companies', 'id')],
-            //'name'                  => ['required','string','min:3','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                        no se puede repetir ese nombre*/
-            //                            Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
-            //                                return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-            //                            }),
-            //                        ], 
-        ]);
+        try {
+            $validator = Validator::make($request->all(), [
+                'subjectid'                 => 'required',
+                'studyid'                   => 'required',
+                'subjectid'                 => 'required',
+                'experimentalconditionid'   => 'required',
+                'filepath'                  => 'nullable',
+                'ownercompany'              => ['nullable','integer',Rule::exists('companies', 'id')],
+                //'name'                  => ['required','string','min:3','max:255',
+                                            /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                            no se puede repetir ese nombre*/
+                //                            Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
+                //                                return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                //                            }),
+                //                        ], 
+            ]);
+    
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422);
+            } else {    
+                $eeg = new EEG();
+                $eeg->subject_id        = $request->subjectid;
+                $eeg->study_id          = $request->studyid;
+                $eeg->experimentalcondition_id = $request->experimentalconditionid;
+                $eeg->name              = EEG::generateUID($request->subjectid, $request->experimentalconditionid);
+                $eeg->filepath          = $request->filepath;
+                $eeg->createdby         = Auth::user()->id;
+                $eeg->lastupdatedby     = Auth::user()->id;
+                $eeg->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;       
+                $eeg->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "eeg" => $eeg->id,
+                    "msg" => "Created successfully"
+                ], Response::HTTP_CREATED);    
+            }
+        } catch (\Throwable $th) {
+            throw $th;
 
-        if ($validator->fails()) {
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422);
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-
-        $eeg = new EEG();
-        $eeg->subject_id        = $request->subjectid;
-        $eeg->study_id          = $request->studyid;
-        $eeg->experimentalcondition_id = $request->experimentalconditionid;
-        $eeg->name              = EEG::generateUID($request->subjectid, $request->experimentalconditionid);
-        $eeg->filepath          = $request->filepath;
-        $eeg->createdby         = Auth::user()->id;
-        $eeg->lastupdatedby     = Auth::user()->id;
-        $eeg->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;       
-        $eeg->save();
-
-        return response()->json([
-            "success" => true,
-            "eeg" => $eeg->id,
-            "msg" => "Created successfully"
-        ], Response::HTTP_CREATED);
+        
     }
 
     /**
@@ -83,20 +98,23 @@ class EEGController extends Controller
      */
     public function show(Request $request)
     {
-        $eeg = EEG::where('is_deleted', false)
+        try {
+            $eeg = EEG::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
             ->where('id', $request->eeg)
-            ->first();
+            ->first();            
+            // El registro no está vacío, devolver los recursos
+            return EEGResource::collection(collect([$eeg]));
+            
+        } catch (\Throwable $th) {
+            throw $th;
 
-        if (!$eeg) {
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return EEGResource::collection(collect([$eeg]));
-        }
+        }        
     }
 
     /**
@@ -104,58 +122,67 @@ class EEGController extends Controller
      */
     public function update(Request $request)
     {
-        $eeg = EEG::findOrFail($request->eeg);
-        $study = Study::find($request->studyid);
+        try {
+            $eeg = EEG::findOrFail($request->eeg);
+            $study = Study::find($request->studyid);
 
-        $validator = Validator::make($request->all(), [
-            'studyid'           => 'required',
-            'experimentalconditionid' => 'required',
-            'subjectid'         => 'required',
-            'filepath'          => 'nullable',
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => ['required','string','min:3','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
-                                        return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                                    })->ignore($eeg->id),
-                                ], 
-        ]);
+            $validator = Validator::make($request->all(), [
+                'studyid'           => 'required',
+                'experimentalconditionid' => 'required',
+                'subjectid'         => 'required',
+                'filepath'          => 'nullable',
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+                'name'              => ['required','string','min:3','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
+                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                        })->ignore($eeg->id),
+                                    ], 
+            ]);
 
-        if ($validator->fails()) {
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ], 422);
+            }
+            if ($study->ownercompany != Auth::user()->company_id) {
+                return response()->json([
+                    "success" => false,
+                    "msg" => "This user does not have an associated company."
+                ], Response::HTTP_BAD_REQUEST);
+            } elseif (!$study->locked || ($study->locked && $study->lockedby == Auth::user()->id)) {
+                $eeg->name                      = $request->name;
+                $eeg->study_id                  = $request->studyid;
+                $study->version++;
+                $eeg->experimentalcondition_id  = $request->experimentalconditionid;
+                $eeg->subject_id                = $request->subjectid;
+                $eeg->filepath                  = $request->filepath;
+                $eeg->lastupdatedby             = Auth::user()->id;
+                $eeg->ownercompany              = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $study->save();
+                $eeg->save();
+    
+                return response()->json([
+                    "success" => true,
+                    "eeg" => $eeg->id,
+                    "msg" => "Update successfully"
+                ], Response::HTTP_OK);
+            } else {
+                return response()->json([
+                    "success" => false,
+                    "msg" => "This study is not locked by this user."
+                ], Response::HTTP_BAD_REQUEST);
+            }
+            
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(Exception $e){
             return response()->json([
-                'error' => 'Error de validación',
-                'messages' => $validator->errors(),
-            ], 422);
-        }
-
-        if ($study->ownercompany != Auth::user()->company_id) {
-            return response()->json([
-                "success" => false,
-                "msg" => "This user does not have an associated company."
-            ], Response::HTTP_BAD_REQUEST);
-        } elseif (!$study->locked || ($study->locked && $study->lockedby == Auth::user()->id)) {
-            $eeg->name                      = $request->name;
-            $eeg->study_id                  = $request->studyid;
-            $study->version++;
-            $eeg->experimentalcondition_id  = $request->experimentalconditionid;
-            $eeg->subject_id                = $request->subjectid;
-            $eeg->filepath                  = $request->filepath;
-            $eeg->lastupdatedby             = Auth::user()->id;
-            $eeg->ownercompany              = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $study->save();
-            $eeg->save();
-
-            return response()->json([
-                "success" => true,
-                "eeg" => $eeg->id,
-                "msg" => "Update successfully"
-            ], Response::HTTP_OK);
-        } else {
-            return response()->json([
-                "success" => false,
-                "msg" => "This study is not locked by this user."
-            ], Response::HTTP_BAD_REQUEST);
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
