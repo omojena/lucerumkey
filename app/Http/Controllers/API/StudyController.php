@@ -396,7 +396,7 @@ class StudyController extends Controller
      * Get All Studies and locked user by
      */
     public function AllStudies(){
-        $study = Study::where('is_deleted',false)->where('locked',true)->with('UsersLocked')->get();
+        $study = Study::where('is_deleted',false)->where('locked',true)->with('Users')->get();
         return AllStudiesResource::collection($study);
     }
 

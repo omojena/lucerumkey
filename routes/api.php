@@ -32,6 +32,7 @@ use App\Http\Controllers\FileStudyController;
 use App\Http\Controllers\FileTestController;
 use App\Http\Controllers\LevelUnitController;
 use App\Http\Controllers\LockedConstroller;
+use App\Http\Controllers\StudySubjectFileController;
 use App\Http\Controllers\TargetActivityController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,7 @@ use App\Http\Controllers\UserController;
 use App\Models\Subject;
 use App\Models\TimePoint;
 use App\Http\Middleware\JwtMiddleware;
+use App\Models\StudySubjectFile;
 
 /*
 |--------------------------------------------------------------------------
@@ -238,8 +240,10 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::post('upload_files_eeg',[FileTestController::class,'upLoad_file_eegId']);
     Route::post('download_fileseeg',[FileTestController::class,'download_file_eegId']);
     
-    /**File Study */
+    /**File Study */ //replace study subject file
     Route::post('upload_study',[FileStudyController::class,'upLoad_file_studyId']);
+    Route::post('upload_studys',[StudySubjectFileController::class,'upLoad_file_studyId']);
+    Route::post('delete_studys',[StudySubjectFileController::class,'deleteFileByStudyid']);
     Route::post('download_filestudy',[FileStudyController::class,'download_file_study']);
 
 // ------------------------------------------------------------------------------------------------------------------------------//

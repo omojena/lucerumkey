@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\StudySubjectFile;
 use App\Http\Requests\StoreStudySubjectFileRequest;
 use App\Http\Requests\UpdateStudySubjectFileRequest;
+use App\Models\Study;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class StudySubjectFileController extends Controller
@@ -49,6 +51,7 @@ class StudySubjectFileController extends Controller
             $studysubject->createdby        = Auth()->user()->id;
             $studysubject->lastupdatedby    = Auth()->user()->id;
             $studysubject->ownercompany     = Auth()->user()->id;
+
             return response()->json([
                 "success" => false,
                 "message" => "Study Subject file created successfully"
@@ -92,12 +95,116 @@ class StudySubjectFileController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(StudySubjectFile $studySubjectFile)
+    public function destroy(Request $request)
     {
         try {
-            //code...
+            
         } catch (\Throwable $th) {
-            //throw $th;
+            throw $th;
+        }
+    }
+
+    /** 
+     * deleted file by study id 
+     */
+    public function deleteFileByStudyid(Request $request){
+        try {
+            $studyid = $request->studyid;
+            $file = StudySubjectFile::where('study_id', $studyid)->first();
+            Storage::delete('public/' . $file->path);
+            $file->delete();
+
+            return response()->json([
+                "success" => true,
+                "message" => "File deleted successfully"
+            ], Response::HTTP_OK);
+
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'An error occurred while deleted file: ' . $e->getMessage()
+            ], 500);
+        }        
+    }
+
+    public function upLoad_file_studyId(Request $request)
+    {
+        try {
+            
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'An error occurred while upload the file: ' . $e->getMessage()
+            ], 500);
+        }
+
+        $existingFile = StudySubjectFile::where('study_id', $request->study)->where('file', $request->file('file')->getClientOriginalName())->first();
+        $study = Study::find($request->study);
+
+        if ($existingFile) {
+            // El registro existe
+            // Borra el archivo existente
+            Storage::delete('public/' . $existingFile->path);
+            
+            // Actualiza los datos del registro existente
+            $existingFile->study_id         = $request->study;    
+            $existingFile->file             = $request->file('file')->getClientOriginalName();
+            $newFilePath                    = $request->file('file')->storeAs('FilesStudy', $existingFile->file, 'public');
+            $existingFile->path             = $newFilePath;
+            $fullFilePath                   = storage_path('app/public/' . $newFilePath);
+            $existingFile->lastupdatedby    = Auth()->user()->id;
+            $existingFile->save();
+            // Se le pasa aqui la url completa donde se guarda el fichero subido */
+            $study->batchfileaddress        = $fullFilePath;
+            $study->save();           
+            
+            return response()->json([
+                'success' => true,
+                "message" => "El archivo existente ha sido actualizado"
+            ]);
+        } else {
+            // El registro no existe, crea uno nuevo */
+            $newFile = new StudySubjectFile();
+            $newFile->study_id      = $request->study;
+            $newFile->file          = $request->file('file')->getClientOriginalName();
+            $newFilePath            = $request->file('file')->storeAs('FilesStudy', $newFile->file, 'public');
+            $newFile->path          = $newFilePath;
+            $newFile->createdby     = Auth()->user()->id;
+            $fullFilePath           = storage_path('app/public/' . $newFilePath);
+            $newFile->save();
+            // Se le pasa aqui la url completa donde se guarda el fichero subido */
+            $study->batchfileaddress = $fullFilePath;
+            $study->save();
+            
+            return response()->json([
+                'path' => $newFile->file, 
+                "msg" => "Archivo subido correctamente"
+            ]);
+        }    
+    }
+
+    /**
+     * Download Dicoms
+     */
+    public function download_file_study(Request $request)
+    {
+        $tps = StudySubjectFile::where('study_id', $request->study)->where('file',$request->file)->first();
+                        
+        if($tps)
+        {
+            $pathToFile = Storage::path('public/FilesStudy/' . $tps->file);
+            $fileSize = Storage::disk('public')->size('FilesStudy/' . $tps->file);
+            $headers = [
+                'Content-Type' => 'application/json',
+                'file_name' => 'attachment; filename="' . $tps->file . '"',
+                'file_size' => $fileSize * 8,                
+            ];
+            
+            return response()->download($pathToFile, $tps->file,$headers);
         }
     }
 }

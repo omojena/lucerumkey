@@ -16,8 +16,8 @@ class AllStudiesResource extends JsonResource
     {
         return [
             "id" => $this->id,
-            "user_id" => $this->UsersLocked->id,
-            "user_name" => $this->UsersLocked->username,
+            "user_id" => $this->Users->id,
+            "user_name" => $this->Users->username,
         ];
     }
 }
