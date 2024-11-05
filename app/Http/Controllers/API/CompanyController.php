@@ -67,7 +67,7 @@ class CompanyController extends Controller
 
     if ($validator->fails()) {
         return response()->json([
-            'error' => 'Error de validación',
+            'error' => 'Validation error',
             'messages' => $validator->errors(),
         ], 422); // Código de estado 422: Entidad no procesable
     }
@@ -141,7 +141,7 @@ class CompanyController extends Controller
 
         if ($validator->fails()) {
                 return response()->json([
-                    'error' => 'Error de validación',
+                    'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
         }else{

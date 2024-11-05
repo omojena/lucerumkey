@@ -68,14 +68,14 @@ class SubjectController extends Controller
                                     /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                     no se puede repetir ese nombre, menos cuando el estudio este eliminado *///ok
                                     Rule::unique('subjects')->where(function ($query) use ($request) {
-                                        return $query->where('study_id', $request->studyid)->where('ownercompany', Auth::user()->id)->where('is_deleted', false); 
+                                        return $query->where('study_id', $request->studyid)->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false); 
                                     }),
                                 ],  
         ]);
     
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }
@@ -162,7 +162,7 @@ class SubjectController extends Controller
     
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
         }

@@ -53,7 +53,7 @@ class SpecieController extends Controller
         
             if ($validator->fails()) {
                 return response()->json([
-                    'error' => 'Error de validación',
+                    'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422);
             }
@@ -116,7 +116,7 @@ class SpecieController extends Controller
         
             if ($validator->fails()) {
                 return response()->json([
-                    'error' => 'Error de validación',
+                    'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422);
             }

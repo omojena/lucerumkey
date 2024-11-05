@@ -65,12 +65,12 @@ class AnalysisRequestController extends Controller
             'configuration'     => 'required|string',
             'invalid'           => 'nullable|boolean',
             'notes'             => 'nullable|string',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
         ]);
 
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422);
         }
@@ -157,7 +157,7 @@ class AnalysisRequestController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422);
         }

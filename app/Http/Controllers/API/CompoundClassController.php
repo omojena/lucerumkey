@@ -56,7 +56,7 @@ class CompoundClassController extends Controller
     
             if ($validator->fails()) {
                 return response()->json([
-                    'error' => 'Error de validación',
+                    'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422);
             } else {
@@ -128,7 +128,7 @@ class CompoundClassController extends Controller
 
             if ($validator->fails()) {
                 return response()->json([
-                    'error' => 'Error de validación',
+                    'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422);
             } elseif ($compound->ownercompany == Auth::user()->company_id) {

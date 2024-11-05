@@ -55,7 +55,7 @@ class CompoundSubclassController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422);
         }
@@ -115,7 +115,7 @@ class CompoundSubclassController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'error' => 'Error de validación',
+                'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422);
         }

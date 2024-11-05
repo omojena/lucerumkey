@@ -60,19 +60,19 @@ class EEGController extends Controller
     
             if ($validator->fails()) {
                 return response()->json([
-                    'error' => 'Error de validación',
+                    'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422);
             } else {    
                 $eeg = new EEG();
-                $eeg->subject_id        = $request->subjectid;
-                $eeg->study_id          = $request->studyid;
-                $eeg->experimentalcondition_id = $request->experimentalconditionid;
-                $eeg->name              = EEG::generateUID($request->subjectid, $request->experimentalconditionid);
-                $eeg->filepath          = $request->filepath;
-                $eeg->createdby         = Auth::user()->id;
-                $eeg->lastupdatedby     = Auth::user()->id;
-                $eeg->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;       
+                $eeg->subject_id                = $request->subjectid;
+                $eeg->study_id                  = $request->studyid;
+                $eeg->experimentalcondition_id  = $request->experimentalconditionid;
+                $eeg->name                      = EEG::generateUID($request->subjectid, $request->experimentalconditionid);
+                $eeg->filepath                  = $request->filepath;
+                $eeg->createdby                 = Auth::user()->id;
+                $eeg->lastupdatedby             = Auth::user()->id;
+                $eeg->ownercompany              = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;       
                 $eeg->save();
         
                 return response()->json([
@@ -143,7 +143,7 @@ class EEGController extends Controller
 
             if ($validator->fails()) {
                 return response()->json([
-                    'error' => 'Error de validación',
+                    'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422);
             }
