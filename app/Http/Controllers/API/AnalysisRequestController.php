@@ -7,6 +7,7 @@ use App\Http\Resources\AnalysisequestResource;
 use App\Models\AnalysisRequest;
 use App\Models\Study;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -32,11 +33,13 @@ class AnalysisRequestController extends Controller
             ->where('ownercompany', Auth::user()->company_id)
             ->get();
 
-        if ($analysis->isEmpty()) {
+        if ($analysis->isEmpty()) 
+        {
             return response()->json([
                 "success" => false,
-                'mensaje' => 'This user does not have an associated company.'
+                'mensaje' => 'This model is empty'
             ], Response::HTTP_OK);
+
         } else {
             return AnalysisequestResource::collection($analysis);
         }
@@ -59,38 +62,47 @@ class AnalysisRequestController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'studyversion'      => 'required|integer',
-            'configuration'     => 'required|string',
-            'invalid'           => 'nullable|boolean',
-            'notes'             => 'nullable|string',
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
-
-        if ($validator->fails()) {
+        try {
+            $validator = Validator::make($request->all(), [
+                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+                'studyversion'      => 'required|integer',
+                'configuration'     => 'required|string',
+                'invalid'           => 'nullable|boolean',
+                'notes'             => 'nullable|string',
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);    
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422);
+            } else{            
+                $analysis = new AnalysisRequest();
+                $analysis->study_id             = $request->studyid;
+                $analysis->studyversion         = $request->studyversion;
+                $analysis->configuration        = $request->configuration;
+                $analysis->invalid              = $request->has('invalid') ? $request->invalid : false;
+                $analysis->notes                = $request->notes;
+                $analysis->createdby            = Auth::user()->id;
+                $analysis->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $analysis->lastupdatedby        = Auth::user()->id;
+                $analysis->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "AnalysisRequestid" => $analysis->id,
+                    "message" => "AnalysisRequest created correctly"
+                ], Response::HTTP_CREATED);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422);
+                "success" => false,
+                "message" => "An error occurred while created Analysis Request: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
         
-        $analysis = new AnalysisRequest();
-        $analysis->study_id             = $request->studyid;
-        $analysis->studyversion         = $request->studyversion;
-        $analysis->configuration        = $request->configuration;
-        $analysis->invalid              = $request->has('invalid') ? $request->invalid : false;
-        $analysis->notes                = $request->notes;
-        $analysis->createdby            = Auth::user()->id;
-        $analysis->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $analysis->lastupdatedby        = Auth::user()->id;
-        $analysis->save();
-
-        return response()->json([
-            "success" => true,
-            "AnalysisRequestid" => $analysis->id,
-            "message" => "AnalysisRequest created correctly"
-        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -110,19 +122,25 @@ class AnalysisRequestController extends Controller
      */
     public function show(AnalysisRequest $analysisrequest)
     {
-        $analysis = AnalysisRequest::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $analysisrequest->id)
-            ->first();
-
-        if (!$analysis) {
+        try {
+            $analysis = AnalysisRequest::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                                    ->where('id', $analysisrequest->id)->first();
+            if (!$analysis) {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This model not associated with this user"
+                ], Response::HTTP_BAD_REQUEST);
+            }else{
+                return AnalysisequestResource::collection(collect([$analysis]));
+            }            
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                'message' => "This model not found"
+                "message" => "Model not found"
             ], Response::HTTP_NOT_FOUND);
-        } else {
-            return AnalysisequestResource::collection(collect([$analysis]));
-        }
+        } 
     }
 
     /**
@@ -143,51 +161,66 @@ class AnalysisRequestController extends Controller
      */
     public function update(Request $request)
     {
-        $analysis = AnalysisRequest::findOrFail($request->analysisrequest);
-        $study = Study::find($request->studyid);
+        try {
+            $analysis = AnalysisRequest::findOrFail($request->analysisrequest);
+            $study = Study::find($request->studyid);
 
-        $validator = Validator::make($request->all(), [
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'studyversion'      => 'required|integer',
-            'configuration'     => 'required|string',
-            'invalid'           => 'nullable|boolean',
-            'notes'             => 'nullable|string',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
+            $validator = Validator::make($request->all(), [
+                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+                'studyversion'      => 'required|integer',
+                'configuration'     => 'required|string',
+                'invalid'           => 'nullable|boolean',
+                'notes'             => 'nullable|string',
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422);
-        }
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422);
+            }
+            if ($analysis->ownercompany != Auth::user()->company_id) {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This user does not have an associated company."
+                ], Response::HTTP_BAD_REQUEST);
+                
+            } elseif ($study->locked == false || ($study->locked == true && $study->lockedby == Auth::user()->id)) {
+                $analysis->study_id         = $request->studyid;
+                $analysis->studyversion     = $request->studyversion;
+                $analysis->configuration    = $request->configuration;
+                $analysis->invalid          = $request->has('invalid') ? $request->invalid : false;
+                $analysis->notes            = $request->notes;
+                $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $analysis->lastupdatedby    = Auth::user()->id;
+                $analysis->save();
 
-        if ($analysis->ownercompany != Auth::user()->company_id) {
+                return response()->json([
+                    "success" => true,
+                    "AnalysisRequest" => $analysis->id,
+                    "message" => "AnalysisRequest updated correctly"
+                ], Response::HTTP_OK);
+            } else{
+                return response()->json([
+                    "success" => false,
+                    "message" => "This study is not locked by this user."
+                ], Response::HTTP_BAD_REQUEST);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "message" => "This user does not have an associated company."
-            ], Response::HTTP_BAD_REQUEST);
-        } elseif ($study->locked == false || ($study->locked == true && $study->lockedby == Auth::user()->id)) {
-            $analysis->study_id         = $request->studyid;
-            $analysis->studyversion     = $request->studyversion;
-            $analysis->configuration    = $request->configuration;
-            $analysis->invalid          = $request->has('invalid') ? $request->invalid : false;
-            $analysis->notes            = $request->notes;
-            $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $analysis->lastupdatedby    = Auth::user()->id;
-            $analysis->save();
+                "message" => "Model not found"
+            ], Response::HTTP_NOT_FOUND);
 
-            return response()->json([
-                "success" => true,
-                "AnalysisRequest" => $analysis->id,
-                "message" => "AnalysisRequest updated correctly"
-            ], Response::HTTP_OK);
-        } else{
+        } catch (\Exception $e) {
             return response()->json([
                 "success" => false,
-                "message" => "This study is not locked by this user."
-            ], Response::HTTP_BAD_REQUEST);
-        }
+                "message" => "An error occurred while update Analysis Request: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     /**
@@ -206,16 +239,32 @@ class AnalysisRequestController extends Controller
      */
     public function destroy(Request $request)
     {
-        $analysis = AnalysisRequest::findOrFail($request->analysisrequest);
-        $analysis->is_deleted = true;
-        $analysis->deleted_at = Carbon::now();
-        $analysis->save();
+        try {
+            $analysis = AnalysisRequest::findOrFail($request->analysisrequest);
+            $analysis->is_deleted = true;
+            $analysis->deleted_at = Carbon::now();
+            $analysis->save();
 
-        return response()->json([
-            "success" => true,
-            "AnalysisRequest" => $analysis->id,
-            "message" => "Deleted successfully"
-        ], Response::HTTP_OK);
+            return response()->json([
+                "success" => true,
+                "AnalysisRequest" => $analysis->id,
+                "message" => "Deleted successfully"
+            ], Response::HTTP_OK);
+            
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "Model not found"
+            ], Response::HTTP_NOT_FOUND);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred while update Analysis Request: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }               
     }
 
     /**

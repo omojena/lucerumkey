@@ -68,7 +68,7 @@ class SubjectController extends Controller
                                     /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                     no se puede repetir ese nombre, menos cuando el estudio este eliminado *///ok
                                     Rule::unique('subjects')->where(function ($query) use ($request) {
-                                        return $query->where('study_id', $request->studyid)->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false); 
+                                        return $query->where('study_id', $request->studyid)->where('is_deleted', false); 
                                     }),
                                 ],  
         ]);
@@ -114,7 +114,7 @@ class SubjectController extends Controller
     {
         try {
             $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)
-                                ->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->get();
+                                ->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->first();
             // El registro no está vacío, devolver los recursos
             return SubjectResources::collection(collect([$subject]));
 

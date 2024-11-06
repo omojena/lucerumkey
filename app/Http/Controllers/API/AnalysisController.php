@@ -8,6 +8,8 @@ use App\Http\Requests\StoreAnalysisRequest;
 use App\Http\Requests\UpdateAnalysisRequest;
 use App\Http\Resources\AnalysisResource;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -39,32 +41,42 @@ class AnalysisController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'requestid'    => ['required','integer',Rule::exists('analysis_requests', 'id')],
-            'state'        => 'required|in:"Empty"',
-            'ownercompany' => ['nullable','integer',Rule::exists('companies', 'id')],
+        try {
+            $validator = Validator::make($request->all(), [
+                'requestid'    => ['required','integer',Rule::exists('analysis_requests', 'id')],
+                'state'        => 'required|in:"Empty"',
+                'ownercompany' => ['nullable','integer',Rule::exists('companies', 'id')],    
+            ]);
 
-        ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }        
+            $analysis = new Analysis();
+            $analysis->request_id       = $request->requestid;
+            $analysis->state            = $request->state;
+            $analysis->createdby        = Auth::user()->id;
+            $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+            $analysis->lastupdatedby    = Auth::user()->id;
+            $analysis->save();
     
-        if ($validator->fails()) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }        
-        $analysis = new Analysis();
-        $analysis->request_id       = $request->requestid;
-        $analysis->state            = $request->state;
-        $analysis->createdby        = Auth::user()->id;
-        $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $analysis->lastupdatedby    = Auth::user()->id;
-        $analysis->save();
+                "success" => true,
+                "Analysisid" => $analysis->id,
+                "message" => "Analysis created correctly"
+            ], Response::HTTP_CREATED);
 
-        return response()->json([
-            "success" => true,
-            "Analysisid" => $analysis->id,
-            "message" => "Analysis created correctly"
-        ], Response::HTTP_CREATED);
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (\Exception $e){
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred while created Analysis: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
     /**
@@ -72,15 +84,26 @@ class AnalysisController extends Controller
      */
     public function show(Request $request)
     {
-        $analysis = Analysis::Where('is_deleted',false)->findorfail($request->analysi)->get();
-        if($analysis->isEmpty()){
+        try {
+            $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->findorfail($request->analysi);
+            if (!$analysis) {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This model not associated with this user"
+                ], Response::HTTP_BAD_REQUEST);
+            }else{
+                return AnalysisResource::collection(collect([$analysis])); 
+            }
+            
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "message" => "This model not found"
+                "message" => "Model not found."
             ], Response::HTTP_NOT_FOUND);
-        }else{
-            return AnalysisResource::collection($analysis);
-        }        
+        }       
     }
 
     /**
@@ -88,32 +111,47 @@ class AnalysisController extends Controller
      */
     public function update(Request $request)
     {
-        $analysis = Analysis::findorfail($request->analysi);
+        try {
+            $analysis = Analysis::findorfail($request->analysi);
+            $validator = Validator::make($request->all(), [
+                'requestid'     => ['required','integer',Rule::exists('analysis_requests', 'id')],
+                'state'         => 'required|in:"Empty"',
+                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }else {
+                $analysis->request_id       = $request->requestid;
+                $analysis->state            = $request->state;
+                $analysis->createdby        = Auth::user()->id;
+                $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $analysis->lastupdatedby    = Auth::user()->id;
+                $analysis->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "Analysisid" => $analysis->id,
+                    "message" => "Analysis updated correctly"
+                ], Response::HTTP_OK);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
 
-        $validator = Validator::make($request->all(), [
-            'requestid'    => ['required','integer',Rule::exists('analysis_requests', 'id')],
-            'state'        => 'required|in:"Empty"',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
-    
-        if ($validator->fails()) {
+        } catch (ModelNotFoundException $e){
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+                "success" => false,
+                "message" => "Model not found"
+            ], Response::HTTP_NOT_FOUND);
+            
+        } catch (\Exception $e){
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred while update Analysis: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-        $analysis->request_id       = $request->requestid;
-        $analysis->state            = $request->state;
-        $analysis->createdby        = Auth::user()->id;
-        $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $analysis->lastupdatedby    = Auth::user()->id;
-        $analysis->save();
-
-        return response()->json([
-            "success" => true,
-            "Analysisid" => $analysis->id,
-            "message" => "Analysis updated correctly"
-        ], Response::HTTP_OK);
     }
 
     /**
@@ -121,15 +159,32 @@ class AnalysisController extends Controller
      */
     public function destroy(Request $request)
     {
-        $analysis = Analysis::findorfail($request->analysi);
-        $analysis->is_deleted        = true;
-        $analysis->deleted_at = Carbon::now();
-        $analysis->save();
+        try {
+            $analysis = Analysis::findorfail($request->analysi);
+            $analysis->is_deleted        = true;
+            $analysis->deleted_at = Carbon::now();
+            $analysis->save();
 
-        return response()->json([
-            "success" => true,
-            "Analysisid" => $analysis->id,
-            "message"   => "Deleted successfully"
-        ], Response::HTTP_OK);
+            return response()->json([
+                "success" => true,
+                "Analysisid" => $analysis->id,
+                "message"   => "Deleted successfully"
+            ], Response::HTTP_OK);
+
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "Model not found"
+            ], Response::HTTP_NOT_FOUND);
+
+        } catch (\Exception $e){
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred while update Analysis: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 }
