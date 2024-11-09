@@ -29,7 +29,7 @@ class EEGController extends Controller
         if ($eeg->isEmpty()) {
             return response()->json([
                 "success" => true,
-                'message' => 'This model is empty.'
+                'message' => 'This model is associated with a company'
             ], Response::HTTP_BAD_REQUEST);
         } else {
             return EEGResource::collection($eeg);
@@ -68,6 +68,7 @@ class EEGController extends Controller
                 $eeg->subject_id                = $request->subjectid;
                 $eeg->study_id                  = $request->studyid;
                 $eeg->experimentalcondition_id  = $request->experimentalconditionid;
+                /*Generate uid automatic*/
                 $eeg->name                      = EEG::generateUID($request->subjectid, $request->experimentalconditionid);
                 $eeg->filepath                  = $request->filepath;
                 $eeg->createdby                 = Auth::user()->id;
@@ -78,7 +79,7 @@ class EEGController extends Controller
                 return response()->json([
                     "success" => true,
                     "eeg" => $eeg->id,
-                    "msg" => "Created successfully"
+                    "message" => "Created successfully"
                 ], Response::HTTP_CREATED);    
             }
         } catch (\Throwable $th) {
@@ -89,8 +90,7 @@ class EEGController extends Controller
                 "success"       => false,
                 "message" => "An error occurred: " . $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-        
+        }        
     }
 
     /**
@@ -150,7 +150,7 @@ class EEGController extends Controller
             if ($study->ownercompany != Auth::user()->company_id) {
                 return response()->json([
                     "success" => false,
-                    "msg" => "This user does not have an associated company."
+                    "message" => "This user does not have an associated company."
                 ], Response::HTTP_BAD_REQUEST);
             } elseif (!$study->locked || ($study->locked && $study->lockedby == Auth::user()->id)) {
                 $eeg->name                      = $request->name;
@@ -167,12 +167,12 @@ class EEGController extends Controller
                 return response()->json([
                     "success" => true,
                     "eeg" => $eeg->id,
-                    "msg" => "Update successfully"
+                    "message" => "Update successfully"
                 ], Response::HTTP_OK);
             } else {
                 return response()->json([
                     "success" => false,
-                    "msg" => "This study is not locked by this user."
+                    "message" => "This study is not locked by this user."
                 ], Response::HTTP_BAD_REQUEST);
             }
             
@@ -183,6 +183,12 @@ class EEGController extends Controller
                 "success"       => false,
                 "message" => "An error occurred: " . $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
+
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "This model not found."
+            ], Response::HTTP_NOT_FOUND);
         }
     }
 
@@ -200,11 +206,21 @@ class EEGController extends Controller
             return response()->json([
                 "success" => true,
                 "eeg" => $eeg->id,
-                "msg" => "Deleted successfully"
+                "message" => "Deleted successfully"
             ], Response::HTTP_OK);    
                         
         } catch (\Throwable $th) {
             throw $th;
+        } catch(Exception $e){
+            return response()->json([
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "This model not found."
+            ], Response::HTTP_NOT_FOUND);
         }
         
     }
@@ -217,7 +233,7 @@ class EEGController extends Controller
                     ->get();
         if ($eeg->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            return response()->json(['mensaje' => 'not found records']);
+            return response()->json(['message' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return EEGResource::collection($eeg);
@@ -231,7 +247,7 @@ class EEGController extends Controller
                     ->get();
         if ($eeg->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            return response()->json(['mensaje' => 'not found records']);
+            return response()->json(['message' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return EEGResource::collection($eeg);
@@ -248,7 +264,7 @@ class EEGController extends Controller
                 $keys->save();
             }
         }
-        return response()->json(["msg" => "Listing successfully deleted"], 200);
+        return response()->json(["message" => "Listing successfully deleted"], 200);
     }
 
     /**
@@ -257,12 +273,10 @@ class EEGController extends Controller
     public function get_all_egg_by_subject(Request $request){
         $id = $request->subject;
         $eeg = EEG::where('is_deleted', false)->where('subject_id',$id)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->get();
-
-        if ($eeg->isEmpty()) {
-            $mensaje = 'Not have record';
-            return response()->json(['mensaje' => $mensaje]);
+            ->where('ownercompany', Auth::user()->company_id)->get();
+            
+        if ($eeg->isEmpty()) {            
+            return response()->json(['message' => 'Not have record']);
         } else {
             return EEGResource::collection($eeg);
         }

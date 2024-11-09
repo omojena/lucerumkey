@@ -30,7 +30,7 @@ class CompoundClassController extends Controller
         if ($compound->isEmpty()) {
             return response()->json([
                     "success" => true,
-                    'message' => 'This model is empty.'
+                    'message' => 'This model is associated with a company'
                 ], Response::HTTP_OK);
         } else {
             return CompoundClassResource::collection($compound);
@@ -76,10 +76,10 @@ class CompoundClassController extends Controller
             }
         } catch (\Throwable $th) {
             throw $th;
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred: "  . $e->getMessage()
+                "message" => "An error occurred: "  . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }        
     }
@@ -160,7 +160,7 @@ class CompoundClassController extends Controller
                 "message" => "This model not found."
             ], Response::HTTP_NOT_FOUND);
 
-        } catch (Exception $e){
+        } catch (\Exception $e){
             return response()->json([
                 "success" => false,
                 "msg" => "An error occurred: "  . $e->getMessage()
@@ -198,10 +198,10 @@ class CompoundClassController extends Controller
                 "message" => "This model not found."
             ], Response::HTTP_OK);
 
-        } catch (Exception $e){
+        } catch (\Exception $e){
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred: "  . $e->getMessage()
+                "message" => "An error occurred: "  . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

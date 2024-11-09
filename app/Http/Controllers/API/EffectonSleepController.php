@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\EfectonSleepResource;
 use App\Models\EffectonSleep;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
@@ -27,28 +29,37 @@ class EffectonSleepController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name'  => 'required|unique:effecton_sleeps,name'
-        ]);
-    
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
+        try {
+            $validator = Validator::make($request->all(), [
+                'name'  => 'required|unique:effecton_sleeps,name'
+            ]);
         
-        $effectonSleep = new EffectonSleep();
-        $effectonSleep->name            = $request->name;
-        $effectonSleep->createdby       = Auth::user()->id;
-        $effectonSleep->lastupdatedby   = Auth::user()->id;
-        $effectonSleep->save();
-
-        return response()->json([
-            "success" => true,
-            "effectonSleep" => $effectonSleep->id,
-            "msg" => "Created successfully"
-        ] , 201);
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }else{        
+                $effectonSleep = new EffectonSleep();
+                $effectonSleep->name            = $request->name;
+                $effectonSleep->createdby       = Auth::user()->id;
+                $effectonSleep->lastupdatedby   = Auth::user()->id;
+                $effectonSleep->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "effectonSleep" => $effectonSleep->id,
+                    "msg" => "Created successfully"
+                ] , Response::HTTP_CREATED);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);            
+        }        
     }
 
     /**
@@ -56,45 +67,63 @@ class EffectonSleepController extends Controller
      */
     public function show(Request $request)
     {
-        $effectonSleep = EffectonSleep::Where('is_deleted',false)->Where('id',$request->effectionsleep)->first();
-        if (!$effectonSleep) {
+        try{
+            $effectonSleep = EffectonSleep::Where('is_deleted',false)->Where('id',$request->effectionsleep)->first();
+            return EfectonSleepResource::collection(collect([$effectonSleep]));
+
+        } catch (\Throwable $th){
+            return $th;
+
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
             ], 404);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return EfectonSleepResource::collection(collect([$effectonSleep]));
         }
     }
-
     
     /**
      * Update the specified resource in storage.
      */
     public function update(Request $request)
     {
-        $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
-        $validator = Validator::make($request->all(), [
-            'name'  => 'required|unique:effecton_sleeps,name'.$effectonSleep->id,
-        ]);
-    
-        if ($validator->fails()) {
+        try {
+            $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
+            $validator = Validator::make($request->all(), [
+                'name'  => 'required|unique:effecton_sleeps,name'.$effectonSleep->id,
+            ]);
+        
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }else{
+                $effectonSleep->name            = $request->name;
+                $effectonSleep->lastupdatedby   = Auth::user()->id;
+                $effectonSleep->save();
+
+                return response()->json([
+                    "success" => true,
+                    "effectonSleep" => $effectonSleep->id,
+                    "msg" => "Update successfully"
+                ] , Response::HTTP_OK);
+            }        
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch(\Exception $e){
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
 
-        $effectonSleep->name            = $request->name;
-        $effectonSleep->lastupdatedby   = Auth::user()->id;
-        $effectonSleep->save();
-
-        return response()->json([
-            "success" => true,
-            "effectonSleep" => $effectonSleep->id,
-            "msg" => "Update successfully"
-        ] , 200);
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "This model not found."
+            ], Response::HTTP_NOT_FOUND);
+        }        
     }
 
     /**
@@ -102,15 +131,32 @@ class EffectonSleepController extends Controller
      */
     public function destroy(Request $request)
     {
-        $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
-        $effectonSleep->is_deleted = true;
-        $effectonSleep->deleted_at = Carbon::now();
-        $effectonSleep->save();
+        try {
+            $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
+            $effectonSleep->is_deleted = true;
+            $effectonSleep->deleted_at = Carbon::now();
+            $effectonSleep->save();
 
-        return response()->json([
-            "success" => true,
-            "effectonSleep" => $effectonSleep,
-            "msg" => "Delete successfully"
-        ] , 200);
+            return response()->json([
+                "success" => true,
+                "effectonSleep" => $effectonSleep,
+                "msg" => "Delete successfully"
+            ] , 200);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+
+        }
+        catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "This model not found."
+            ], Response::HTTP_NOT_FOUND);
+        }
+        
     }
 }
