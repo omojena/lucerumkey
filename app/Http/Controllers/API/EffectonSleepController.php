@@ -72,7 +72,7 @@ class EffectonSleepController extends Controller
             return EfectonSleepResource::collection(collect([$effectonSleep]));
 
         } catch (\Throwable $th){
-            return $th;
+            throw $th;
 
         } catch (ModelNotFoundException $e){
             return response()->json([
@@ -106,7 +106,7 @@ class EffectonSleepController extends Controller
                 return response()->json([
                     "success" => true,
                     "effectonSleep" => $effectonSleep->id,
-                    "msg" => "Update successfully"
+                    "message" => "Update successfully"
                 ] , Response::HTTP_OK);
             }        
         } catch (\Throwable $th) {
@@ -140,7 +140,7 @@ class EffectonSleepController extends Controller
             return response()->json([
                 "success" => true,
                 "effectonSleep" => $effectonSleep,
-                "msg" => "Delete successfully"
+                "message" => "Delete successfully"
             ] , 200);
         } catch (\Throwable $th) {
             throw $th;

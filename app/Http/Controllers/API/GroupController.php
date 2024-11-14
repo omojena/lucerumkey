@@ -29,7 +29,7 @@ class GroupController extends Controller
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
-                'mensaje' => 'This model is empty.'
+                'message' => 'This model is associated with a company'
             ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos
@@ -52,43 +52,49 @@ class GroupController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name'              => [
-                'required','string', 
-                'min:1','max:255',
-                /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                no se puede repetir ese nombre*/
-                Rule::unique('groups')->where(function ($query) use ($request) {
-                    return $query->where('study_id', $request->studyid)->where('is_deleted', false);                            
-                }),
-            ],
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],         
-        ]);
+        try {
+            $validator = Validator::make($request->all(), [
+                'name'              => ['required','string','min:1','max:255',
+                                            /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                            no se puede repetir ese nombre*/
+                                            Rule::unique('groups')->where(function ($query) use ($request) {
+                                                return $query->where('study_id', $request->studyid)->where('is_deleted', false);                            
+                                            }),
+                                        ],
+                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],         
+            ]);
+        
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }else{                
+                $group = new Group();
+                $group->name            = $request->name;
+                $group->study_id        = $request->studyid;
+                $last_index             = Group::where('is_deleted',false)->where('study_id',$request->studyid)->latest('index')->pluck('index')->first();    
+                $group->index           = $last_index + 1;
+                $group->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $group->createdby       = Auth::user()->id;
+                $group->lastupdatedby   = Auth::user()->id;
+                $group->save();
     
-        if ($validator->fails()) {
+                return response()->json([
+                    "success" => true,
+                    "group" => $group->id,
+                    "message"  => "Created successfully"
+                ], Response::HTTP_CREATED);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }else{
-            
-            $group = new Group();
-            $group->name            = $request->name;
-            $group->study_id        = $request->studyid;
-            $last_index             = Group::where('is_deleted',false)->where('study_id',$request->studyid)->latest('index')->pluck('index')->first();    
-            $group->index           = $last_index + 1;
-            $group->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $group->createdby       = Auth::user()->id;
-            $group->lastupdatedby   = Auth::user()->id;
-            $group->save();
-
-            return response()->json([
-                "success" => true,
-                "group" => $group->id,
-                "msg"  => "Created successfully"
-            ], 201);
-        }
+                "success" => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     /**
@@ -114,35 +120,35 @@ class GroupController extends Controller
      */
     public function update(Request $request)
     {
-        $group = Group::findorfail($request->group);
-        $study = Study::find($request->studyid);
+        try {
+            $group = Group::findorfail($request->group);
+            $study = Study::find($request->studyid);
 
-        $validator = Validator::make($request->all(), [
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'index'             => ['required','integer'],
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'              => ['required','string','min:1','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                        no se puede repetir ese nombre*/
-                                        Rule::unique('groups')->where(function ($query) use ($request) {
-                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                                        })->ignore($group->id),
-                                    ],    
-        ]);
-    
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
-        if ($study->ownercompany != Auth::user()->company_id) {
-            return response()->json([
-                "success" => false,
-                "msg" => "This user does not have an associated company."
-            ], 400);
-
-        }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
+            $validator = Validator::make($request->all(), [
+                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+                'index'             => ['required','integer'],
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+                'name'              => ['required','string','min:1','max:255',
+                                            /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                            no se puede repetir ese nombre*/
+                                            Rule::unique('groups')->where(function ($query) use ($request) {
+                                                return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                            })->ignore($group->id),
+                                        ],    
+            ]);
+        
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }
+            if ($study->ownercompany != Auth::user()->company_id) {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This user does not have an associated company."
+                ], 400);
+            }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
                 $group->name        = $request->name;
                 $group->study_id    = $request->studyid;  
                 $study->version++; 
@@ -164,17 +170,32 @@ class GroupController extends Controller
                 $study->save();            
 
                 return response()->json([
-                    "success"       => true,
-                    "group"         => $group->id,
-                    "old_index"     => $old_index,
-                    "msg"  => "Update successfully"
+                    "success"    => true,
+                    "group"      => $group->id,
+                    "old_index"  => $old_index,
+                    "message"    => "Update successfully"
                 ], Response::HTTP_OK);
             }else{
                 return response()->json([
                     "success" => false,
-                    "msg" => "This study not locked by this user."
-                ], 400);
+                    "message" => "This study not locked by this user."
+                ], Response::HTTP_NOT_FOUND);
             }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e){
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+
+        }
+        
     }
 
     /**
@@ -230,7 +251,7 @@ class GroupController extends Controller
                 return response()->json([
                     "success" => true,
                     "groupid" => $group->id,
-                    "msg"  => "Deleted successfully"
+                    "message"  => "Deleted successfully"
                 ], 200);
             }
             return response()->json([
@@ -245,7 +266,12 @@ class GroupController extends Controller
                 'success' => false,
                 'message' => 'An error occurred: ' . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }        
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        }       
     }
 
     /** Others functions  */
@@ -257,7 +283,6 @@ class GroupController extends Controller
                         ->where('index', '>', $index)
                         ->decrement('index');
     }
-
     public function reubicar_index_modified( $study, $index, $old_index){
         $query = Group::where('is_deleted',false)->where('study_id', $study);
 
@@ -334,6 +359,7 @@ class GroupController extends Controller
 
             if ($groups->isEmpty()) {
                 return response()->json([
+                    'success' => false,
                     'message' => 'Not Found Records'
                 ], Response::HTTP_NOT_FOUND);
             }

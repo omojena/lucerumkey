@@ -23,8 +23,10 @@ class TargetClassController extends Controller
         $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($targetClass->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'message' => 'This model is associated with a company'
+            ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos
             return TargetClassResource::collection($targetClass);
@@ -37,36 +39,46 @@ class TargetClassController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'            => ['required','string','min:1','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('target_classes')->where(function ($query) use ($request) {
-                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                    }),
-                                ],
+        try {
+            $validator = Validator::make($request->all(), [
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+                'name'            => ['required','string','min:1','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('target_classes')->where(function ($query) use ($request) {
+                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                        }),
+                                    ],
+                
+            ]);
             
-        ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $targetClass = new TargetClass();
+                $targetClass->name            = $request->name;
+                $targetClass->createdby       = Auth::user()->id;
+                $targetClass->lastupdatedby   = Auth::user()->id;
+                $targetClass->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $targetClass->save();
         
-        if ($validator->fails()) {
+                return response()->json([
+                    "success" => true,
+                    "targetClass" => $targetClass->id,
+                    "msg"   => "Created successfully"
+                ], Response::HTTP_CREATED);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-        $targetClass = new TargetClass();
-        $targetClass->name            = $request->name;
-        $targetClass->createdby       = Auth::user()->id;
-        $targetClass->lastupdatedby   = Auth::user()->id;
-        $targetClass->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $targetClass->save();
-
-        return response()->json([
-            "success" => true,
-            "targetClass" => $targetClass->id,
-            "msg"   => "Created successfully"
-        ], Response::HTTP_CREATED);
     }
 
     /**
@@ -95,41 +107,56 @@ class TargetClassController extends Controller
      */
     public function update(Request $request)
     {
-        $targetClass = TargetClass::findorfail($request->targetclass);
-        $validator = Validator::make($request->all(), [
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-            'name'            => ['required','string','min:1','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('target_classes')->where(function ($query) use ($request) {
-                                        return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                    })->ignore($targetClass->id),
-                                ],
-        ]);
-        
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
-        if($targetClass->ownercompany == Auth::user()->company_id){
-            $targetClass->name              = $request->name;
-            $targetClass->lastupdatedby     = Auth::user()->id;
-            $targetClass->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $targetClass->save();
+        try {
+            $targetClass = TargetClass::findorfail($request->targetclass);
+            $validator = Validator::make($request->all(), [
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+                'name'            => ['required','string','min:1','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('target_classes')->where(function ($query) use ($request) {
+                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+                                        })->ignore($targetClass->id),
+                                    ],
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }
+            if($targetClass->ownercompany == Auth::user()->company_id){
+                $targetClass->name              = $request->name;
+                $targetClass->lastupdatedby     = Auth::user()->id;
+                $targetClass->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $targetClass->save();
 
-            return response()->json([
-                "success" => true,
-                "targetClass" => $targetClass->id,
-                "msg"   => "Update successfully"
-            ], Response::HTTP_OK);
-        }else{
+                return response()->json([
+                    "success" => true,
+                    "targetClass" => $targetClass->id,
+                    "msg"   => "Update successfully"
+                ], Response::HTTP_OK);
+            } else {
+                return response()->json([
+                    "success" => false,
+                    "msg" => "This user does not have an associated company."
+                ], Response::HTTP_BAD_REQUEST);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
                 "success" => false,
-                "msg" => "This user does not have an associated company."
-            ], Response::HTTP_BAD_REQUEST);
-        }
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        }    
     }
 
     /**
@@ -137,15 +164,32 @@ class TargetClassController extends Controller
      */
     public function destroy(Request $request)
     {
-        $targetClass = TargetClass::findorfail($request->targetclass);
-        $targetClass->is_deleted  = true;
-        $targetClass->deleted_at = Carbon::now();
-        $targetClass->save();
+        try {
+            $targetClass = TargetClass::findorfail($request->targetclass);
+            $targetClass->is_deleted  = true;
+            $targetClass->deleted_at = Carbon::now();
+            $targetClass->save();
 
-        return response()->json([
-            "success" => true,
-            "targetClass" => $targetClass->id,
-            "msg"   => "Deleted successfully"
-        ], Response::HTTP_OK);
+            return response()->json([
+                "success" => true,
+                "targetClass" => $targetClass->id,
+                "msg"   => "Deleted successfully"
+            ], Response::HTTP_OK);
+            
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        }    
+        
     }
 }

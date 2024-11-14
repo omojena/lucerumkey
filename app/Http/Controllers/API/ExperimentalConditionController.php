@@ -7,6 +7,7 @@ use App\Models\ExperimentalCondition;
 use App\Http\Resources\ExperimentalConditionResource;
 use App\Models\Study;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,7 +22,14 @@ class ExperimentalConditionController extends Controller
     public function index()
     {
         $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->get();
-        return ExperimentalConditionResource::collection($experimentalConditions);
+        if ($experimentalConditions->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'messages' => 'This model is empty',
+            ], Response::HTTP_OK);
+        }else{
+            return ExperimentalConditionResource::collection($experimentalConditions);
+        }
     }
 
     /**
@@ -29,33 +37,45 @@ class ExperimentalConditionController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'dosageid'      => 'required',
-            'studyid'       => 'required',
-            'timepointid'   => 'required',
-            'groupid'       => 'required',
-        ]);
+        try {
+            $validator = Validator::make($request->all(), [
+                'dosageid'      => 'required',
+                'studyid'       => 'required',
+                'timepointid'   => 'required',
+                'groupid'       => 'required',
+            ]);
 
-        if ($validator->fails()) {
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422);
+            }else{    
+                $experimentalCondition   = new ExperimentalCondition();
+                $experimentalCondition->dosage_id       = $request->dosageid;
+                $experimentalCondition->study_id        = $request->studyid;
+                $experimentalCondition->timepoint_id    = $request->timepointid;
+                $experimentalCondition->group_id        = $request->groupid;
+                $experimentalCondition->lastupdatedby   = Auth::user()->id;
+                $experimentalCondition->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "experimental" => $experimentalCondition->id,
+                    "message" => "Created successfully"
+                ], Response::HTTP_CREATED);
+            }
+    
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e){
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422);
+                "success"       => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-
-        $experimentalCondition   = new ExperimentalCondition();
-        $experimentalCondition->dosage_id       = $request->dosageid;
-        $experimentalCondition->study_id        = $request->studyid;
-        $experimentalCondition->timepoint_id    = $request->timepointid;
-        $experimentalCondition->group_id        = $request->groupid;
-        $experimentalCondition->lastupdatedby   = Auth::user()->id;
-        $experimentalCondition->save();
-
-        return response()->json([
-            "success" => true,
-            "experimental" => $experimentalCondition->id,
-            "message" => "Created successfully"
-        ], 201);
+        
+        
     }
 
     /**
@@ -63,18 +83,20 @@ class ExperimentalConditionController extends Controller
      */
     public function show(ExperimentalCondition $experimental)
     {
-        $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
-            ->where('id', $experimental->id)
-            ->first();
-            if (!$experimentalConditions) {
-                return response()->json([
-                    "success" => false,
-                    'message' => "This model not found "
-                ], 404);
-            } else {
+        try {
+            $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
+            ->where('id', $experimental->id)->first();
                 // El registro no está vacío, devolver los recursos
-                return ExperimentalConditionResource::collection(collect([$experimentalConditions]));
-            }
+                return ExperimentalConditionResource::collection(collect([$experimentalConditions]));        
+        } catch (\Throwable $th){
+            throw $th;
+    
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        }
 
     }
 
@@ -83,44 +105,53 @@ class ExperimentalConditionController extends Controller
      */
     public function update(Request $request)
     {
-        $experimentalCondition = ExperimentalCondition::findOrFail($request->experimental);
-        $study = Study::find($request->studyid);
+        try {
+            $experimentalCondition = ExperimentalCondition::findOrFail($request->experimental);
+            $study = Study::find($request->studyid);
 
-        $validator = Validator::make($request->all(), [
-            'dosageid'      => 'required',
-            'studyid'       => 'required',
-            'timepointid'   => 'required',
-            'groupid'       => 'required',
-        ]);
+            $validator = Validator::make($request->all(), [
+                'dosageid'      => 'required',
+                'studyid'       => 'required',
+                'timepointid'   => 'required',
+                'groupid'       => 'required',
+            ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422);
-        }
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422);
+            } elseif (!$study->locked || ($study->locked && $study->lockedby == Auth::id())) {
+                $experimentalCondition->dosage_id       = $request->dosageid;
+                $experimentalCondition->study_id        = $request->studyid;
+                $study->version++;
+                $experimentalCondition->timepoint_id    = $request->timepointid;
+                $experimentalCondition->group_id        = $request->groupid;
+                $experimentalCondition->lastupdatedby   = Auth::user()->id;
+                $study->save();
+                $experimentalCondition->save();
 
-        if (!$study->locked || ($study->locked && $study->lockedby == Auth::id())) {
-            $experimentalCondition->dosage_id       = $request->dosageid;
-            $experimentalCondition->study_id        = $request->studyid;
-            $study->version++;
-            $experimentalCondition->timepoint_id    = $request->timepointid;
-            $experimentalCondition->group_id        = $request->groupid;
-            $experimentalCondition->lastupdatedby   = Auth::user()->id;
-            $study->save();
-            $experimentalCondition->save();
+                return response()->json([
+                    "success" => true,
+                    "experimental" => $experimentalCondition->id,
+                    "message" => "Updated successfully"
+                ], Response::HTTP_OK);
+            } else {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This study is not locked by this user."
+                ], 400);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
 
-            return response()->json([
-                "success" => true,
-                "experimental" => $experimentalCondition->id,
-                "message" => "Updated successfully"
-            ], 200);
-        } else {
+        } catch (\Exception $e){
             return response()->json([
                 "success" => false,
-                "message" => "This study is not locked by this user."
-            ], 400);
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+        
     }
 
     /**
@@ -192,8 +223,7 @@ class ExperimentalConditionController extends Controller
 
     public function getAll_StudyId(){
         $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
-                    ->whereNotNull('study_id')
-                    ->get();
+                    ->whereNotNull('study_id')->get();
         if ($experimentalCondition->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json(['message' => 'not found records']);
@@ -216,13 +246,13 @@ class ExperimentalConditionController extends Controller
             }
         
             $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
-                        ->where('study_id', $request->studyid)
-                        ->get();
+                        ->where('study_id', $request->studyid)->get();
 
             if ($experimentalConditions->isEmpty()) {
-                return response()->json(['message' => 'Not Found Records']);
+                return response()->json([
+                    'message' => 'Not Found Records'
+                ]);
             }
-
             return ExperimentalConditionResource::collection($experimentalConditions);
             
         } catch (\Throwable $th) {
@@ -243,7 +273,10 @@ class ExperimentalConditionController extends Controller
                 $exper->save();
             }
         }
-        return response()->json(["message" => "Listing  successfully deleted"], 200);
+        return response()->json([
+            "success" => true,
+            "message" => "Listing successfully deleted"
+        ], 200);
     }
 
 }

@@ -37,41 +37,53 @@ class StudyTypeController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name'              => 'required|string|max:255|min:3|unique:study_types,name',
-            'target_activity'   => ['nullable',
-                            function ($attribute, $value, $fail) {
-                                $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
-                                $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
-                                $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
-                                                                                                                que están en $targetActivities pero no en $existingActivities, lo que nos 
-                                                                                                                da los IDs que no existen.*/
-                                if (!empty($nonExistingActivities)) {
-                                    //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
-                                    $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
+        try {
+            $validator = Validator::make($request->all(), [
+                'name'              => 'required|string|max:255|min:3|unique:study_types,name',
+                'target_activity'   => ['nullable',
+                                function ($attribute, $value, $fail) {
+                                    $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
+                                    $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
+                                    $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
+                                                                                                                    que están en $targetActivities pero no en $existingActivities, lo que nos 
+                                                                                                                    da los IDs que no existen.*/
+                                    if (!empty($nonExistingActivities)) {
+                                        //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
+                                        $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
+                                    }
                                 }
-                            }
-                        ]
-        ]);
+                            ]
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $studyType = new StudyType();
+                $studyType->name                = $request->name;
+                $studyType->target_activity     = $request->target_activity;
+                $studyType->createdby           = Auth::user()->id;
+                $studyType->lastupdatedby       = Auth::user()->id;
+                $studyType->save();
         
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+                return response()->json([
+                    "success" => true,
+                    "studyType" => $studyType->id,
+                    "message" => "Created successfully"
+                ], Response::HTTP_CREATED);
         }
-        $studyType = new StudyType();
-        $studyType->name                = $request->name;
-        $studyType->target_activity     = $request->target_activity;
-        $studyType->createdby           = Auth::user()->id;
-        $studyType->lastupdatedby       = Auth::user()->id;
-        $studyType->save();
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }  
 
-        return response()->json([
-            "success" => true,
-            "studyType" => $studyType->id,
-            "msg" => "Created successfully"
-        ], Response::HTTP_CREATED);
+        
     }
 
     /**
@@ -83,10 +95,8 @@ class StudyTypeController extends Controller
             $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)->first();
             // El registro no está vacío, devolver los recursos
             return StudyTypeResource::collection(collect([$studyType]));
-
         } catch (\Throwable $th) {
             throw $th;
-
         } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
@@ -100,42 +110,56 @@ class StudyTypeController extends Controller
      */
     public function update(Request $request)
     {
-        $studyType = StudyType::findorfail($request->studytype);
-        $validator = Validator::make($request->all(), [
-            'name'              => 'required|string|max:255|min:3|unique:study_types,name',
-            'target_activity'   => ['nullable',
-                            function ($attribute, $value, $fail) {
-                                $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
-                                $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
-                                $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
-                                                                                                                que están en $targetActivities pero no en $existingActivities, lo que nos 
-                                                                                                                da los IDs que no existen.*/
-                                
-                                if (!empty($nonExistingActivities)) {
-                                    //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
-                                    $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
+        try {
+            $studyType = StudyType::findorfail($request->studytype);
+            $validator = Validator::make($request->all(), [
+                'name'              => 'required|string|max:255|min:3|unique:study_types,name',
+                'target_activity'   => ['nullable',
+                                function ($attribute, $value, $fail) {
+                                    $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
+                                    $existingActivities = TargetActivity::whereIn('id', $targetActivities)->pluck('id')->all();// para obtener un array de los IDs existentes en la tabla
+                                    $nonExistingActivities = array_diff($targetActivities, $existingActivities);/*array_diff($targetActivities, $existingActivities) para encontrar los IDs 
+                                                                                                                    que están en $targetActivities pero no en $existingActivities, lo que nos 
+                                                                                                                    da los IDs que no existen.*/
                                     
+                                    if (!empty($nonExistingActivities)) {
+                                        //implode en PHP se utiliza para unir los elementos de un array en una cadena de texto, utilizando un delimitador especificado
+                                        $fail('The following IDs provided in target_activity do not exist in the target_activity table: ' . implode(', ', $nonExistingActivities));
+                                        
+                                    }
                                 }
-                            }
-                        ]
-        ]);
-        
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
-        
-        $studyType->name            = $request->name;
-        $studyType->lastupdatedby   = Auth::user()->id;
-        $studyType->save();
+                            ]
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else{
+                $studyType->name            = $request->name;
+                $studyType->lastupdatedby   = Auth::user()->id;
+                $studyType->save();
 
-        return response()->json([
-            "success" => true,
-            "studyType" => $studyType->id,
-            "msg" => "Update successfully"
-        ], Response::HTTP_OK);
+                return response()->json([
+                    "success" => true,
+                    "studyType" => $studyType->id,
+                    "message" => "Update successfully"
+                ], Response::HTTP_OK);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
     /**
@@ -143,18 +167,32 @@ class StudyTypeController extends Controller
      */
     public function destroy(Request $request)
     {
-        $studyType = StudyType::findorfail($request->studytype);
-        $studyType->is_deleted = true;
-        $studyType->deleted_at = Carbon::now();
-        $studyType->save();
+        try {
+            $studyType = StudyType::findorfail($request->studytype);
+            $studyType->is_deleted = true;
+            $studyType->deleted_at = Carbon::now();
+            $studyType->save();
 
-        // Actualizar los registros Study relacionados
-        $this->deleteStudyCascade('type_id', $studyType->id);
+            // Actualizar los registros Study relacionados
+            $this->deleteStudyCascade('type_id', $studyType->id);
 
-        return response()->json([
-            "success" => true,
-            "studyType" => $studyType->id,
-            "msg" => "Deleted successfully"
-        ], Response::HTTP_OK);
+            return response()->json([
+                "success" => true,
+                "studyType" => $studyType->id,
+                "msg" => "Deleted successfully"
+            ], Response::HTTP_OK);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 }

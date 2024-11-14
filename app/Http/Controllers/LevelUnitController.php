@@ -22,7 +22,14 @@ class LevelUnitController extends Controller
     public function index()
     {
         $unit = LevelUnit::Where('is_deleted',false)->get();
-        return LevelUnitResources::collection($unit);
+        if ($unit->isEmpty()) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model is empty "
+            ], 404);
+        } else {
+            return LevelUnitResources::collection($unit);
+        }
     }
 
     /**
@@ -30,27 +37,37 @@ class LevelUnitController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name'              => 'required|min:1|max:255,|string|unique:level_units,name',
-        ]);
+        try {
+            $validator = Validator::make($request->all(), [
+                'name'              => 'required|min:1|max:255,|string|unique:level_units,name',
+            ]);
+        
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $unit = new LevelUnit();
+                $unit->name            = $request->name;
+                $unit->createdby       = Auth::user()->id;
+                $unit->lastupdatedby   = Auth::user()->id;
+                $unit->save();
     
-        if ($validator->fails()) {
+                return response()->json([
+                    "success" => true,
+                    "LevelUnit" => $unit->id,
+                    "message"   => "Created successfully"
+                ], Response::HTTP_OK);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
-        $unit = new LevelUnit();
-        $unit->name            = $request->name;
-        $unit->createdby       = Auth::user()->id;
-        $unit->lastupdatedby   = Auth::user()->id;
-        $unit->save();
-
-        return response()->json([
-            "success" => true,
-            "LevelUnit" => $unit->id,
-            "msg"   => "Created successfully"
-        ], Response::HTTP_OK);
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     /**
@@ -77,28 +94,42 @@ class LevelUnitController extends Controller
      */
     public function update(Request $request)
     {
-        $unit = LevelUnit::findorfail($request->levelunit);
-        $validator = Validator::make($request->all(), [
-            'name'              => 'required|min:1|max:255,|string|unique:level_units,name,'.$unit->id,
-        ]);
-    
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
+        try {
+            $unit = LevelUnit::findorfail($request->levelunit);
+            $validator = Validator::make($request->all(), [
+                'name'              => 'required|min:1|max:255,|string|unique:level_units,name,'.$unit->id,
+            ]);
         
-        $unit->name            = $request->name;
-        $unit->createdby       = Auth::user()->id;
-        $unit->lastupdatedby   = Auth::user()->id;
-        $unit->save();
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $unit->name            = $request->name;
+                $unit->createdby       = Auth::user()->id;
+                $unit->lastupdatedby   = Auth::user()->id;
+                $unit->save();
 
-        return response()->json([
-            "success" => true,
-            "LevelUnit" => $unit->id,
-            "msg"   => "Update successfully"
-        ], Response::HTTP_OK);
+                return response()->json([
+                    "success" => true,
+                    "LevelUnit" => $unit->id,
+                    "message"   => "Update successfully"
+                ], Response::HTTP_OK);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }      
     }
 
     /**
@@ -113,13 +144,13 @@ class LevelUnitController extends Controller
             return response()->json([
                 "success" => true,
                 "LevelUnit" => $unit->id,
-                "msg"   => "Deleted successfully"
+                "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
 
         } catch (ModelNotFoundException $e) {
             return response()->json([
                 "success" => false,
-                "msg" => "LevelUnit not found."
+                "message" => "LevelUnit not found."
             ], Response::HTTP_NOT_FOUND);
             
         } catch (QueryException $e) {
@@ -127,14 +158,13 @@ class LevelUnitController extends Controller
             if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
                 return response()->json([
                     "success" => false,
-                    "msg" => "Cannot delete LevelUnit because it is referenced by other records."
+                    "message" => "Cannot delete LevelUnit because it is referenced by other records."
                 ], Response::HTTP_CONFLICT);
-            }
-    
+            }    
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred while deleting the LevelUnit."
+                "message" => "An error occurred while deleting the LevelUnit."
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

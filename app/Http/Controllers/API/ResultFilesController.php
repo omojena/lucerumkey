@@ -9,7 +9,9 @@ use App\Http\Requests\UpdateResultFilesRequest;
 use App\Http\Resources\ResultFilesResource;
 use App\Models\Study;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -27,8 +29,10 @@ class ResultFilesController extends Controller
             ->get();
 
         if ($resultFiles->isEmpty()) {
-            $mensaje = 'This user does not have an associated company.';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                'success' => false,
+                'message' => 'This model is associated with a company'
+            ]);
         } else {
             return ResultFilesResource::collection($resultFiles);
         }
@@ -39,34 +43,43 @@ class ResultFilesController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'studyid'       => 'required',
-            'analysisid'    => 'required',
-            'filePath'      => 'required',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
-
-        if ($validator->fails()) {
+        try {
+            $validator = Validator::make($request->all(), [
+                'studyid'       => 'required',
+                'analysisid'    => 'required',
+                'filePath'      => 'required',
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);
+    
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422);
+            } else {
+                $resultFiles = new ResultFiles();
+                $resultFiles->study_id          = $request->studyid;
+                $resultFiles->analysis_id       = $request->analysisid;
+                $resultFiles->filePath          = $request->filePath;
+                $resultFiles->createdby         = Auth::user()->id;
+                $resultFiles->lastupdatedby     = Auth::user()->id;
+                $resultFiles->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $resultFiles->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "resultFiles" => $resultFiles->id,
+                    "msg" => "Created successfully"
+                ], Response::HTTP_CREATED);    
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e){
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422);
-        }
-
-        $resultFiles = new ResultFiles();
-        $resultFiles->study_id          = $request->studyid;
-        $resultFiles->analysis_id       = $request->analysisid;
-        $resultFiles->filePath          = $request->filePath;
-        $resultFiles->createdby         = Auth::user()->id;
-        $resultFiles->lastupdatedby     = Auth::user()->id;
-        $resultFiles->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $resultFiles->save();
-
-        return response()->json([
-            "success" => true,
-            "resultFiles" => $resultFiles->id,
-            "msg" => "Created successfully"
-        ], 201);
+                "success" => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     /**
@@ -74,20 +87,27 @@ class ResultFilesController extends Controller
      */
     public function show(ResultFiles $resultfile)
     {
-        $resultFiles = ResultFiles::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $resultfile->id)
-            ->first();
+        try {
+            $resultFiles = ResultFiles::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+            ->where('id', $resultfile->id)->first();
+            // El registro no está vacío, devolver los recursos
+            return ResultFilesResource::collection(collect([$resultFiles]));
 
-            if (!$resultFiles) {
-                return response()->json([
-                    "success" => false,
-                    'message' => "This model not found "
-                ], 404);
-            } else {
-                // El registro no está vacío, devolver los recursos
-                return ResultFilesResource::collection(collect([$resultFiles]));
-            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e){
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        }
+        
     }
 
     /**
@@ -95,47 +115,61 @@ class ResultFilesController extends Controller
      */
     public function update(Request $request)
     {
-        $resultFiles = ResultFiles::findOrFail($request->resultfile);
-        $study = Study::find($request->studyid);
+        try {
+            $resultFiles = ResultFiles::findOrFail($request->resultfile);
+            $study = Study::find($request->studyid);
 
-        $validator = Validator::make($request->all(), [
-            'studyid'       => 'required',
-            'analysisid'    => 'required',
-            'filePath'      => 'required',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
+            $validator = Validator::make($request->all(), [
+                'studyid'       => 'required',
+                'analysisid'    => 'required',
+                'filePath'      => 'required',
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422);
-        }
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422);
+            }
 
-        if ($study->ownercompany != Auth::user()->company_id) {
+            if ($study->ownercompany != Auth::user()->company_id) {
+                return response()->json([
+                    "success" => false,
+                    "msg" => "This user does not have an associated company."
+                ], Response::HTTP_NOT_FOUND);
+            } elseif (!$study->locked || ($study->locked && $study->lockedby == Auth::user()->id)) {
+                $resultFiles->study_id      = $request->studyid;
+                $resultFiles->analysis_id   = $request->analysisid;
+                $resultFiles->filePath      = $request->filePath;
+                $resultFiles->lastupdatedby = Auth::user()->id;
+                $resultFiles->ownercompany  = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $resultFiles->save();
+
+                return response()->json([
+                    "success" => true,
+                    "resultFiles" => $resultFiles->id,
+                    "message" => "Updated successfully"
+                ], Response::HTTP_OK);
+            } else {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This study is not locked by this user."
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }    
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
                 "success" => false,
-                "msg" => "This user does not have an associated company."
-            ], 400);
-        } elseif (!$study->locked || ($study->locked && $study->lockedby == Auth::user()->id)) {
-            $resultFiles->study_id      = $request->studyid;
-            $resultFiles->analysis_id   = $request->analysisid;
-            $resultFiles->filePath      = $request->filePath;
-            $resultFiles->lastupdatedby = Auth::user()->id;
-            $resultFiles->ownercompany  = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $resultFiles->save();
-
-            return response()->json([
-                "success" => true,
-                "resultFiles" => $resultFiles->id,
-                "msg" => "Updated successfully"
-            ], 200);
-        } else {
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "msg" => "This study is not locked by this user."
-            ], 400);
-        }
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        }            
     }
 
     /**
@@ -143,27 +177,41 @@ class ResultFilesController extends Controller
     */
     public function destroy(Request $request)
     {
-        $resultFiles = ResultFiles::findOrFail($request->resultfile);
-        $resultFiles->is_deleted = true;
-        $resultFiles->deleted_at = Carbon::now();
-        $resultFiles->save();
+        try {
+            $resultFiles = ResultFiles::findOrFail($request->resultfile);
+            $resultFiles->is_deleted = true;
+            $resultFiles->deleted_at = Carbon::now();
+            $resultFiles->save();
 
-        return response()->json([
-            "success" => true,
-            "resultFiles" => $resultFiles->id,
-            "msg" => "Deleted successfully"
-        ], 200);
+            return response()->json([
+                "success" => true,
+                "resultFiles" => $resultFiles->id,
+                "message" => "Deleted successfully"
+            ], 200);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch(\Exception $e){
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred: " . $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     public function getBy_StudyId(Request $request){
-        $resultFiles = ResultFiles::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id',$request->studyid)
-                    ->get();
+        $resultFiles = ResultFiles::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id',$request->studyid)->get();
         if ($resultFiles->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Not found records'
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return ResultFilesResource::collection($resultFiles);
@@ -171,14 +219,14 @@ class ResultFilesController extends Controller
     }
 
     public function getAll_StudyId(){
-        $resultFiles = ResultFiles::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
-                    ->whereNotNull('study_id')
-                    ->get();
+        $resultFiles = ResultFiles::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                    ->whereNotNull('study_id')->get();
         if ($resultFiles->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Not found records'
+            ], Response::HTTP_NOT_FOUND);
         } else {
             // El registro no está vacío, devolver los recursos
             return ResultFilesResource::collection($resultFiles);

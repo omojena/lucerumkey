@@ -23,7 +23,15 @@ class StrainController extends Controller
     public function index()
     {
         $strain = Strain::Where('is_deleted',false)->get();
-        return StrainResource::collection($strain);
+        if($strain->isEmpty()){
+            // El registro está vacío, muestra un mensaje
+            return response()->json([
+                "success" => false,
+                'messages' => 'This model is empty'
+            ]);
+        }else{
+            return StrainResource::collection($strain);
+        }
         
     }
 
@@ -34,8 +42,8 @@ class StrainController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'name' => 'required|string|max:255|min:1|unique:strains,name',
-                'specieid' => ['nullable','integer',Rule::exists('species', 'id')],
+                'name'      => 'required|string|max:255|min:1|unique:strains,name',
+                'specieid'  => ['nullable','integer',Rule::exists('species', 'id')],
             ]);
 
             if ($validator->fails()) {
@@ -43,25 +51,26 @@ class StrainController extends Controller
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $strain = new Strain();
+                $strain->name           = $request->name;
+                $strain->specie_id      = $request->specieid;
+                $strain->createdby      = Auth::user()->id;
+                $strain->lastupdatedby  = Auth::user()->id;
+                $strain->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "strain" => $strain->id,
+                    "message"   => "Created successfully"
+                ], Response::HTTP_CREATED);
             }
-
-            $strain = new Strain();
-            $strain->name           = $request->name;
-            $strain->specie_id      = $request->specieid;
-            $strain->createdby      = Auth::user()->id;
-            $strain->lastupdatedby  = Auth::user()->id;
-            $strain->save();
-    
-            return response()->json([
-                "success" => true,
-                "strain" => $strain->id,
-                "message"   => "Created successfully"
-            ], Response::HTTP_CREATED);
 
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {
             return response()->json([
+                'success' => false,
                 'error' => 'An error occurred while updating the species'. $e->getMessage(),
             ], 500);
         }
@@ -85,6 +94,11 @@ class StrainController extends Controller
                 "success" => false,
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], 500);
         }
     }
 
@@ -117,17 +131,18 @@ class StrainController extends Controller
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
-            }
-            $strain->name           = $request->name;
-            $strain->specie_id      = $request->specieid;
-            $strain->lastupdatedby  = Auth::user()->id;
-            $strain->save();
+            } else {
+                $strain->name           = $request->name;
+                $strain->specie_id      = $request->specieid;
+                $strain->lastupdatedby  = Auth::user()->id;
+                $strain->save();
 
-            return response()->json([
-                "success" => true,
-                "strain" => $strain->id,
-                "message"   => "Update successfully"
-            ], Response::HTTP_OK);  
+                return response()->json([
+                    "success" => true,
+                    "strain" => $strain->id,
+                    "message"   => "Update successfully"
+                ], Response::HTTP_OK); 
+            } 
             
         } catch (\Throwable $th) {
             throw $th;

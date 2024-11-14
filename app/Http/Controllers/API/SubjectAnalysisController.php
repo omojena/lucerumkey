@@ -29,7 +29,7 @@ class SubjectAnalysisController extends Controller
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
-                'messages' => 'This model is empty'
+                'message' => 'This model is associated with a company'
             ]);
         } else {
             // El registro no está vacío, devolver los recursos
@@ -43,41 +43,51 @@ class SubjectAnalysisController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'analysisid'        => ['required','integer',Rule::exists('analyses', 'id')],
-            'subjectid'         => ['required','integer',Rule::exists('subjects', 'id')],
-            'studyversion'      => 'required|integer',
-            'invalid'           => 'required|boolean',
-            'filepath'          => 'required|unique:subject_analyses,filepath',
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'eegid'             => ['required','integer', 'unique:subject_analyses,eeg_id' ,Rule::exists('e_e_g_s', 'id')]
-        ]);
-        
-        if ($validator->fails()) {
+        try {
+            $validator = Validator::make($request->all(), [
+                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+                'analysisid'        => ['required','integer',Rule::exists('analyses', 'id')],
+                'subjectid'         => ['required','integer',Rule::exists('subjects', 'id')],
+                'studyversion'      => 'required|integer',
+                'invalid'           => 'required|boolean',
+                'filepath'          => 'required|unique:subject_analyses,filepath',
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+                'eegid'             => ['required','integer', 'unique:subject_analyses,eeg_id' ,Rule::exists('e_e_g_s', 'id')]
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $subject = new SubjectAnalysis();
+                $subject->study_id          = $request->studyid;
+                $subject->eeg_id            = $request->eegid;
+                $subject->analysis_id       = $request->analysisid;
+                $subject->studyversion      = $request->studyversion;
+                $subject->subject_id        = $request->subjectid;
+                $subject->invalid           = $request->has('invalid') ? $request->invalid : false;
+                $subject->filepath          = $request->filepath; 
+                $subject->createdby         = Auth::user()->id;
+                $subject->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $subject->lastupdatedby     = Auth::user()->id;
+                $subject->save();
+                
+                return response()->json([
+                    "success" => true,
+                    "SubjectAnalysis" => $subject->id,
+                    "message" => "SubjectAnalysis saved successfully"
+                ], Response::HTTP_CREATED);
+            }            
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-        $subject = new SubjectAnalysis();
-        $subject->study_id          = $request->studyid;
-        $subject->eeg_id            = $request->eegid;
-        $subject->analysis_id       = $request->analysisid;
-        $subject->studyversion      = $request->studyversion;
-        $subject->subject_id        = $request->subjectid;
-        $subject->invalid           = $request->has('invalid') ? $request->invalid : false;
-        $subject->filepath          = $request->filepath; 
-        $subject->createdby         = Auth::user()->id;
-        $subject->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $subject->lastupdatedby     = Auth::user()->id;
-        $subject->save();
-        
-        return response()->json([
-            "success" => true,
-            "SubjectAnalysis" => $subject->id,
-            "msg" => "SubjectAnalysis saved successfully"
-        ], 201);
     }
 
     /**
@@ -97,7 +107,7 @@ class SubjectAnalysisController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         }
     }
 
@@ -106,57 +116,71 @@ class SubjectAnalysisController extends Controller
      */
     public function update(Request $request)
     {
-        $subject = SubjectAnalysis::findorfail($request->subjectanalysi);
-        $study = Study::find($request->studyid);
-        $validator = Validator::make($request->all(), [
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'analysisid'        => ['required','integer',Rule::exists('analyses', 'id')],
-            'subjectid'         => ['required','integer',Rule::exists('subjects', 'id')],
-            'studyversion'      => 'required|integer',
-            'invalid'           => 'required|boolean',
-            'filepath'          => 'required|unique:subject_analyses,filepath,'.$subject->id,
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'eegid'             => ['required','integer', 'unique:subject_analyses,eeg_id,'.$subject->id ,Rule::exists('e_e_g_s', 'id')]
-        ]);
-        
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
+        try {
+            $subject = SubjectAnalysis::findorfail($request->subjectanalysi);
+            $study = Study::find($request->studyid);
+            $validator = Validator::make($request->all(), [
+                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+                'analysisid'        => ['required','integer',Rule::exists('analyses', 'id')],
+                'subjectid'         => ['required','integer',Rule::exists('subjects', 'id')],
+                'studyversion'      => 'required|integer',
+                'invalid'           => 'required|boolean',
+                'filepath'          => 'required|unique:subject_analyses,filepath,'.$subject->id,
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+                'eegid'             => ['required','integer', 'unique:subject_analyses,eeg_id,'.$subject->id ,Rule::exists('e_e_g_s', 'id')]
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }
 
-        if ($study->ownercompany != Auth::user()->company_id) {
+            if ($study->ownercompany != Auth::user()->company_id) {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This user does not have an associated company."
+                ], Response::HTTP_NOT_FOUND);
+
+            }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){           
+                $subject->study_id          = $request->studyid;
+                $subject->eeg_id            = $request->eegid;
+                $subject->analysis_id       = $request->analysisid;
+                $subject->studyversion      = $request->studyversion;
+                $subject->subject_id        = $request->subjectid;
+                $subject->invalid           = $request->has('invalid') ? $request->invalid : false;
+                $subject->filepath          = $request->filepath; 
+                $subject->createdby         = Auth::user()->id;
+                $subject->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $subject->lastupdatedby     = Auth::user()->id;
+                $subject->save();
+
+                return response()->json([
+                    "success" => true,
+                    "SubjectAnalysis" => $subject->id,
+                    "message" => "SubjectAnalysis updated successfully"
+                ], Response::HTTP_OK);
+            } else {
+                return response()->json([
+                    "success" => false,
+                    "SubjectAnalysis" => $subject->id,
+                    "message" => "This study not locked by this user."
+                ], Response::HTTP_OK);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "msg" => "This user does not have an associated company."
-            ], 400);
-
-        }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){           
-            $subject->study_id          = $request->studyid;
-            $subject->eeg_id            = $request->eegid;
-            $subject->analysis_id       = $request->analysisid;
-            $subject->studyversion      = $request->studyversion;
-            $subject->subject_id        = $request->subjectid;
-            $subject->invalid           = $request->has('invalid') ? $request->invalid : false;
-            $subject->filepath          = $request->filepath; 
-            $subject->createdby         = Auth::user()->id;
-            $subject->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $subject->lastupdatedby     = Auth::user()->id;
-            $subject->save();
-
-            return response()->json([
-                "success" => true,
-                "SubjectAnalysis" => $subject->id,
-                "msg" => "SubjectAnalysis updated successfully"
-            ], 200);
-        }else{
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
             return response()->json([
                 "success" => false,
-                "SubjectAnalysis" => $subject->id,
-                "msg" => "This study not locked by this user."
-            ], 200);
-        }
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }     
     }
 
     /**
@@ -164,28 +188,43 @@ class SubjectAnalysisController extends Controller
      */
     public function destroy(Request $request)
     {
-        $subject = SubjectAnalysis::findorfail($request->subjectanalysi);
-        $subject->is_deleted = true;
-        $subject->deleted_at = Carbon::now();
+        try {
+            $subject = SubjectAnalysis::findorfail($request->subjectanalysi);
+            $subject->is_deleted = true;
+            $subject->deleted_at = Carbon::now();
 
-        $subject->save();
+            $subject->save();
 
-        return response()->json([
-            "success" => true,
-            "SubjectAnalysis" => $subject->id,
-            "msg"   => "Deleted successfully"
-        ], Response::HTTP_OK);
+            return response()->json([
+                "success" => true,
+                "SubjectAnalysis" => $subject->id,
+                "msg"   => "Deleted successfully"
+            ], Response::HTTP_OK);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }         
     }
     
     public function getBy_StudyId(Request $request){
-        $subject = SubjectAnalysis::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
+        $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
                     ->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+                return response()->json([
+                    "success" => false,
+                    'message' => "This model is empty"
+                ], Response::HTTP_NOT_FOUND);            
         } else {
             // El registro no está vacío, devolver los recursos
             return SubjectAnalysisResource::collection($subject);
@@ -199,8 +238,10 @@ class SubjectAnalysisController extends Controller
                     ->get();
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            $mensaje = 'not found records';
-            return response()->json(['mensaje' => $mensaje]);
+            return response()->json([
+                "success" => false,
+                'message' => "This model is empty"
+            ], Response::HTTP_NOT_FOUND);            
         } else {
             // El registro no está vacío, devolver los recursos
             return SubjectAnalysisResource::collection($subject);

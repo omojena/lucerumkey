@@ -65,7 +65,7 @@ class StudyController extends Controller
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
-                'messages' => 'This model is empty'
+                'message' => 'This model is associated with a company'
             ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos         
@@ -82,59 +82,70 @@ class StudyController extends Controller
      */
     public function store(Request $request)
     { 
-        $validator = Validator::make($request->all(), [
-            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
-            'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
-            'channeltype'       => 'required',
-            'state'             => 'nullable|in:Draft,Verification required,Design completed,Data entered,Analysis requested,
-                                                Verified,Analysis in progress,Analysis completed',
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
-            'name'              => ['required','string','min:3','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('studies')->where(function ($query) use ($request) {
-                                        return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
-                                    }),
-                                ],
-            'uid'              => ['nullable','string','min:3','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('studies')->where(function ($query) use ($request) {
-                                        return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
-                                    }),
-                                ],  
-        ]);
-    
-        if ($validator->fails()) {
+        try {
+            $validator = Validator::make($request->all(), [
+                'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+                'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
+                'channeltype'       => 'required',
+                'state'             => 'nullable|in:Draft,Verification required,Design completed,Data entered,Analysis requested,
+                                                    Verified,Analysis in progress,Analysis completed',
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+                'createdby'         => ['nullable','integer',Rule::exists('users', 'id')],
+                'name'              => ['required','string','min:3','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('studies')->where(function ($query) use ($request) {
+                                            return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
+                                        }),
+                                    ],
+                'uid'              => ['nullable','string','min:3','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre*/
+                                        Rule::unique('studies')->where(function ($query) use ($request) {
+                                            return $query->where('ownercompany', Auth::user()->id)->where('is_deleted', false);
+                                        }),
+                                    ],  
+            ]);
+        
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $study = new Study();
+                $study->type_id         = $request->typeid;
+                $study->design_id       = $request->designid;
+                $study->uid             = $request->uid;
+                $study->name            = $request->name;
+                $study->channeltype     = $request->channeltype;
+                $study->state           = $request->state ?? 'Dash';
+                // $study->locked          = $request->locked;
+                // $study->lockedby        = $request->lockedby;
+                // $study->lockedmoment    = $request->lockedmoment;
+                $study->datacollectionf    = $request->datacollectionf;
+                $study->manualsubjects     = $request->has('manualsubjects') ? $request->manualsubjects :true;
+                $study->valid              = $request->has('valid') ? $request->valid : true;
+                $study->createdby       = Auth::user()->id;
+                $study->lastupdatedby   = Auth::user()->id;
+                $study->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $study->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "study" => $study->id,
+                    "message"   => "Created successfully"
+                ], Response::HTTP_CREATED);
+            }        
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-        $study = new Study();
-        $study->type_id         = $request->typeid;
-        $study->design_id       = $request->designid;
-        $study->uid             = $request->uid;
-        $study->name            = $request->name;
-        $study->channeltype     = $request->channeltype;
-        $study->state           = $request->state ?? 'Dash';
-        // $study->locked          = $request->locked;
-        // $study->lockedby        = $request->lockedby;
-        // $study->lockedmoment    = $request->lockedmoment;
-        $study->datacollectionf    = $request->datacollectionf;
-        $study->manualsubjects     = $request->has('manualsubjects') ? $request->manualsubjects :true;
-        $study->valid              = $request->has('valid') ? $request->valid : true;
-        $study->createdby       = Auth::user()->id;
-        $study->lastupdatedby   = Auth::user()->id;
-        $study->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $study->save();
-
-        return response()->json([
-            "success" => true,
-            "study" => $study->id,
-            "message"   => "Created successfully"
-        ], Response::HTTP_CREATED);
+    
     }
 
     /**
@@ -167,6 +178,11 @@ class StudyController extends Controller
                 "success" => false,
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -261,7 +277,7 @@ class StudyController extends Controller
                 "study" => $study->id,
                 "message"   => "Update successfully"
             ], Response::HTTP_OK);
-        }else{
+        } else {
             return response()->json([
                 "success" => false,
                 "message" => "This study not locked by this user."
@@ -305,6 +321,18 @@ class StudyController extends Controller
         } catch (\Throwable $th) {
             DB::rollBack();
             throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+
+        } catch(ModelNotFoundException  $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+
         }        
     }
 

@@ -60,22 +60,22 @@ class CompoundSubclassController extends Controller
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422);
+            } else{
+                $compoundSubclass = new CompoundSubclass();
+                $compoundSubclass->name             = $request->name;
+                $compoundSubclass->uid              = Hash::make($request->name);
+                $compoundSubclass->createdby        = Auth::user()->id;
+                $compoundSubclass->lastupdatedby    = Auth::user()->id;
+                $compoundSubclass->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $compoundSubclass->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "compoundSubclassid" => $compoundSubclass->id,
+                    "message" => "Created successfully"
+                ], Response::HTTP_CREATED);
             }
-    
-            $compoundSubclass = new CompoundSubclass();
-            $compoundSubclass->name             = $request->name;
-            $compoundSubclass->uid              = Hash::make($request->name);
-            $compoundSubclass->createdby        = Auth::user()->id;
-            $compoundSubclass->lastupdatedby    = Auth::user()->id;
-            $compoundSubclass->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $compoundSubclass->save();
-    
-            return response()->json([
-                "success" => true,
-                "compoundSubclassid" => $compoundSubclass->id,
-                "message" => "Created successfully"
-            ], Response::HTTP_CREATED);
-
+            
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {

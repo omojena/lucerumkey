@@ -26,13 +26,14 @@ class TargetController extends Controller
     {
         $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         if ($target->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json(['message' => 'This user does not have an associated company.']);
+            return response()->json([
+                "success" => false,
+                'message' => 'This model is associated with a company'
+            ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos
             return TargetResource::collection($target);
-        }
-        
+        }        
     }
     
     /**
@@ -40,41 +41,49 @@ class TargetController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3|unique:targets,name',
-            'accession'     => 'required',
-            'targetclassid' => 'required',
-            'swissprotid'   => 'required',
-            'organism'      => 'required',
-            'gene'          => 'required',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
-        
-        if ($validator->fails()) {
+        try {
+            $validator = Validator::make($request->all(), [
+                'name'          => 'required|string|max:255|min:3|unique:targets,name',
+                'accession'     => 'required',
+                'targetclassid' => 'required',
+                'swissprotid'   => 'required',
+                'organism'      => 'required',
+                'gene'          => 'required',
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $target = new Target();
+                $target->name            = $request->name;
+                $target->accession       = $request->accession;
+                $target->targetclass_id  = $request->targetclassid;
+                $target->swissprotid     = $request->swissprotid;
+                $target->organism        = $request->organism;
+                $target->gene            = $request->gene;
+                $target->createdby       = Auth::user()->id;
+                $target->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $target->lastupdatedby   = Auth::user()->id;
+                $target->save();
+    
+                return response()->json([
+                    "success" => true,
+                    "target" => $target->target->id,
+                    "message"   => "Created successfully"
+                ], Response::HTTP_CREATED);   
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
-        
-        $target = new Target();
-        $target->name            = $request->name;
-        $target->accession       = $request->accession;
-        $target->targetclass_id  = $request->targetclassid;
-        $target->swissprotid     = $request->swissprotid;
-        $target->organism        = $request->organism;
-        $target->gene            = $request->gene;
-        $target->createdby       = Auth::user()->id;
-        $target->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $target->lastupdatedby   = Auth::user()->id;
-        $target->save();
-
-        return response()->json([
-            "success" => true,
-            "target" => $target->target->id,
-            "message"   => "Created successfully"
-        ], Response::HTTP_CREATED);
-        
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     /**
@@ -95,7 +104,7 @@ class TargetController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
         }
     }
 
@@ -106,46 +115,59 @@ class TargetController extends Controller
      */
     public function update(Request $request)
     {
-        $target = Target::findorfail($request->target);
-        $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3|unique:targets,name'.$target->id,
-            'accession'     => 'required',
-            'targetclassid' => 'required',
-            'swissprotid'   => 'required|unique:targets,swissprotid'.$target->id,
-            'organism'      => 'required',
-            'gene'          => 'required',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
+        try {
+            $target = Target::findorfail($request->target);
+            $validator = Validator::make($request->all(), [
+                'name'          => 'required|string|max:255|min:3|unique:targets,name'.$target->id,
+                'accession'     => 'required',
+                'targetclassid' => 'required',
+                'swissprotid'   => 'required|unique:targets,swissprotid'.$target->id,
+                'organism'      => 'required',
+                'gene'          => 'required',
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } 
+            if ($target->ownercompany == Auth::user()->company_id){
+                $target->name               = $request->name;
+                $target->accession          = $request->accession;
+                $target->targetclass_id     = $request->targetclassid;
+                $target->swissprotid        = $request->swissprotid;
+                $target->organism           = $request->organism;
+                $target->gene               = $request->gene;
+                $target->lastupdatedby      = Auth::user()->id;
+                $target->ownercompany       = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;   
+                $target->save();
         
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
-        if ($target->ownercompany == Auth::user()->company_id) 
-        {
-            $target->name               = $request->name;
-            $target->accession          = $request->accession;
-            $target->targetclass_id     = $request->targetclassid;
-            $target->swissprotid        = $request->swissprotid;
-            $target->organism           = $request->organism;
-            $target->gene               = $request->gene;
-            $target->lastupdatedby      = Auth::user()->id;
-            $target->ownercompany       = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;   
-            $target->save();
-    
-            return response()->json([
-                "success" => true,
-                "target" => $target->target->id,
-                "message"   => "Update successfully"
-            ], Response::HTTP_OK);
-        }else{
+                return response()->json([
+                    "success" => true,
+                    "target" => $target->target->id,
+                    "message"   => "Update successfully"
+                ], Response::HTTP_OK);
+            } else {
+                return response()->json([
+                    "success" => false,
+                    "message" => "This user does not have an associated company."
+                ], 500);
+        }  
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "message" => "This user does not have an associated company."
-            ], 400);
-        }     
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        }  catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
     /**

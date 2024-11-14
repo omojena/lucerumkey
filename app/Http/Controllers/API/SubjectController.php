@@ -36,7 +36,7 @@ class SubjectController extends Controller
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
-                'messages' => 'This model is empty'
+                'message' => 'This model is associated with a company'
             ], Response::HTTP_BAD_REQUEST);
         } else {
             // El registro no está vacío, devolver los recursos
@@ -50,61 +50,70 @@ class SubjectController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
-            'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
-            'groupid'           => ['required','integer',Rule::exists('groups', 'id')],
-            'geneticmodtype'    => 'required|integer',
-            'sex'               => 'required|in:M,F,O',
-            'age'               => 'required|integer|min:1',
-            'ageunit'           => 'nullable|in:Y,M,W,D',
-            'acclimationlengthUnit'  => 'nullable|in:W,D',
-            'acclimationlength' => 'nullable|integer',
-            'clinicalstatus'    => 'nullable|string|min:4',
-            'createdby'         => 'nullable',
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-            'uid'               => ['required','string','min:1','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                    no se puede repetir ese nombre, menos cuando el estudio este eliminado *///ok
-                                    Rule::unique('subjects')->where(function ($query) use ($request) {
-                                        return $query->where('study_id', $request->studyid)->where('is_deleted', false); 
-                                    }),
-                                ],  
-        ]);
-    
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
+        try {
+            $validator = Validator::make($request->all(), [
+                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+                'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
+                'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
+                'groupid'           => ['required','integer',Rule::exists('groups', 'id')],
+                'geneticmodtype'    => 'required|integer',
+                'sex'               => 'required|in:M,F,O',
+                'age'               => 'required|integer|min:1',
+                'ageunit'           => 'nullable|in:Y,M,W,D',
+                'acclimationlengthUnit'  => 'nullable|in:W,D',
+                'acclimationlength' => 'nullable|integer',
+                'clinicalstatus'    => 'nullable|string|min:4',
+                'createdby'         => 'nullable',
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
+                'uid'               => ['required','string','min:1','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre, menos cuando el estudio este eliminado *///ok
+                                        Rule::unique('subjects')->where(function ($query) use ($request) {
+                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false); 
+                                        }),
+                                    ],  
+            ]);
         
-        $subject = new Subject();
-        $subject->study_id          = $request->studyid;
-        $subject->uid               = $request->uid;
-        $subject->species_id        = $request->speciesid;
-        $subject->strain_id         = $request->strainid;
-        $subject->geneticmodtype    = $request->geneticmodtype;
-        $subject->group_id          = $request->groupid;
-        $subject->sex               = $request->sex;
-        $subject->age               = $request->age;
-        $subject->ageunit           = $request->ageunit;
-        $subject->dob               = $request->dob;
-        $subject->acclimationlength   = $request->acclimationlength;
-        $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
-        $subject->clinicalstatus        = $request->clinicalstatus;
-        $subject->active                = $request->has('active') ? $request->active : true;
-        $subject->createdby             = Auth::user()->id;
-        $subject->lastupdatedby         = Auth::user()->id;
-        $subject->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $subject->save();
-
-        return response()->json([
-            "success" => true,
-            "subject" => $subject->id,
-            "msg" => "Created successfully"
-        ], Response::HTTP_CREATED);
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {        
+                $subject = new Subject();
+                $subject->study_id          = $request->studyid;
+                $subject->uid               = $request->uid;
+                $subject->species_id        = $request->speciesid;
+                $subject->strain_id         = $request->strainid;
+                $subject->geneticmodtype    = $request->geneticmodtype;
+                $subject->group_id          = $request->groupid;
+                $subject->sex               = $request->sex;
+                $subject->age               = $request->age;
+                $subject->ageunit           = $request->ageunit;
+                $subject->dob               = $request->dob;
+                $subject->acclimationlength   = $request->acclimationlength;
+                $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
+                $subject->clinicalstatus        = $request->clinicalstatus;
+                $subject->active                = $request->has('active') ? $request->active : true;
+                $subject->createdby             = Auth::user()->id;
+                $subject->lastupdatedby         = Auth::user()->id;
+                $subject->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $subject->save();
+    
+                return response()->json([
+                    "success" => true,
+                    "subject" => $subject->id,
+                    "message" => "Created successfully"
+                ], Response::HTTP_CREATED);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     /**
@@ -120,7 +129,6 @@ class SubjectController extends Controller
 
         } catch (\Throwable $th) {
             throw $th;
-
         } catch (ModelNotFoundException $e) {
             return response()->json([
                 "success" => false,
@@ -134,77 +142,90 @@ class SubjectController extends Controller
      */
     public function update(Request $request)
     {
-        $subject = Subject::findorfail($request->subject);
-        $study = Study::find($request->studyid);
+        try {
+            $subject = Subject::findorfail($request->subject);
+            $study = Study::find($request->studyid);
 
-        $validator = Validator::make($request->all(), [
-            'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-            'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
-            'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
-            'groupid'           => ['required','integer',Rule::exists('groups', 'id')],
-            'geneticmodtype'    => 'required|integer',
-            'sex'               => 'required|in:M,F,O',
-            'age'               => 'required|integer|min:1',
-            'ageunit'           => 'nullable|in:Y,M,W,D',
-            'acclimationlengthUnit'  => 'nullable|in:W,D', 
-            'acclimationlength' => 'nullable|integer',
-            'clinicalstatus'    => 'nullable|string|min:4',
-            'lastupdatedby'     => 'nullable',
-            'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')], 
-            'uid'               => ['nullable','string','min:1','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                    no se puede repetir ese nombre*///OK
-                                    Rule::unique('subjects')->where(function ($query) use ($request) {
-                                        return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                                    })->ignore($subject->id),
-                                ],        
-        ]);
-    
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        }
-        if ($study->ownercompany != Auth::user()->company_id) {
-            return response()->json([
-                "success" => false,
-                "msg" => "This user does not have an associated company."
-            ], Response::HTTP_BAD_REQUEST);
-
-        }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){             
-            $subject->study_id          = $request->studyid;
-            $study->version++; 
-            $subject->uid               = $request->uid;           
-            $subject->species_id        = $request->speciesid;
-            $subject->strain_id         = $request->strainid; 
-            $subject->geneticmodtype    = $request->geneticmodtype;
-            $subject->group_id          = $request->groupid;
-            $subject->sex               = $request->sex;
-            $subject->age               = $request->age;
-            $subject->ageunit           = $request->ageunit;
-            $subject->dob               = $request->dob;
-            $subject->acclimationlength   = $request->acclimationlength;
-            $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
-            $subject->clinicalstatus        = $request->clinicalstatus;
-            $subject->active                = $request->has('active') ? $request->active : true;
-            $subject->lastupdatedby         = Auth::user()->id;
-            $subject->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $subject->save();
-            $study->save();
-
-            return response()->json([
-                "success" => true,
-                "subject" => $subject->id,
-                "msg" => "Update successfully"
-            ], Response::HTTP_OK);
-        }else{
-            return response()->json([
-                "success" => false,
-                "msg" => "This study not locked by this user."
-            ], Response::HTTP_BAD_REQUEST);
-        }
+            $validator = Validator::make($request->all(), [
+                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
+                'speciesid'         => ['required','integer',Rule::exists('species', 'id')],
+                'strainid'          => ['required','integer',Rule::exists('strains', 'id')],
+                'groupid'           => ['required','integer',Rule::exists('groups', 'id')],
+                'geneticmodtype'    => 'required|integer',
+                'sex'               => 'required|in:M,F,O',
+                'age'               => 'required|integer|min:1',
+                'ageunit'           => 'nullable|in:Y,M,W,D',
+                'acclimationlengthUnit'  => 'nullable|in:W,D', 
+                'acclimationlength' => 'nullable|integer',
+                'clinicalstatus'    => 'nullable|string|min:4',
+                'lastupdatedby'     => 'nullable',
+                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')], 
+                'uid'               => ['nullable','string','min:1','max:255',
+                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
+                                        no se puede repetir ese nombre*///OK
+                                        Rule::unique('subjects')->where(function ($query) use ($request) {
+                                            return $query->where('study_id', $request->studyid)->where('is_deleted', false);
+                                        })->ignore($subject->id),
+                                    ],        
+            ]);
         
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }
+            if ($study->ownercompany != Auth::user()->company_id) {
+                return response()->json([
+                    "success" => false,
+                    "msg" => "This user does not have an associated company."
+                ], Response::HTTP_BAD_REQUEST);
+
+            }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){             
+                $subject->study_id          = $request->studyid;
+                $study->version++; 
+                $subject->uid               = $request->uid;           
+                $subject->species_id        = $request->speciesid;
+                $subject->strain_id         = $request->strainid; 
+                $subject->geneticmodtype    = $request->geneticmodtype;
+                $subject->group_id          = $request->groupid;
+                $subject->sex               = $request->sex;
+                $subject->age               = $request->age;
+                $subject->ageunit           = $request->ageunit;
+                $subject->dob               = $request->dob;
+                $subject->acclimationlength   = $request->acclimationlength;
+                $subject->acclimationlengthUnit = $request->acclimationlengthUnit;
+                $subject->clinicalstatus        = $request->clinicalstatus;
+                $subject->active                = $request->has('active') ? $request->active : true;
+                $subject->lastupdatedby         = Auth::user()->id;
+                $subject->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $subject->save();
+                $study->save();
+
+                return response()->json([
+                    "success" => true,
+                    "subject" => $subject->id,
+                    "msg" => "Update successfully"
+                ], Response::HTTP_OK);
+            }else{
+                return response()->json([
+                    "success" => false,
+                    "msg" => "This study not locked by this user."
+                ], Response::HTTP_BAD_REQUEST);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        }        
     }
 
     /**
@@ -221,7 +242,7 @@ class SubjectController extends Controller
                     return response()->json([
                         "success" => true,
                         "subject" => $subject->id,
-                        "msg" => "Deleted successfully"
+                        "message" => "Deleted successfully"
                     ], Response::HTTP_OK);
                 }
                 return response()->json([
@@ -236,7 +257,7 @@ class SubjectController extends Controller
                 return response()->json([
                     "success" => true,
                     "subject" => $subject->id,
-                    "msg" => "Deleted successfully"
+                    "message" => "Deleted successfully"
                 ], Response::HTTP_OK);
             }
                 return response()->json([
@@ -267,7 +288,10 @@ class SubjectController extends Controller
 
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            return response()->json(['mensaje' => 'This user does not have an associated company.']);
+            return response()->json([
+                'success' => false,
+                'message' => 'This user does not have an associated company.'
+            ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos
             return StudyIDSubjectResource::collection($subject);
@@ -282,13 +306,15 @@ class SubjectController extends Controller
 
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            return response()->json(['mensaje' => 'This user does not have an associated company.']);
+            return response()->json([
+                'success' => false,
+                'message' => 'This user does not have an associated company.'
+            ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos
             return StudyIDSubjectResource::collection($subject);
         }   
     }
-
     
     /**
      * Obtener el Subject por id de studio siempre que sea falso el manual subject 
@@ -337,11 +363,17 @@ class SubjectController extends Controller
         $study = Study::Where('is_deleted', false)->find($request->studyid);
 
         if (!$study) {
-            return response()->json(['mensaje' => 'Not Found']);
+            return response()->json([
+                'success' => false,
+                'message' => 'Not Found'
+            ], Response::HTTP_NOT_FOUND);
         }
 
         if ($study->manualsubjects) {
-            return response()->json(['mensaje' => 'This studio has the subjects manual in true']);
+            return response()->json([
+                'success' => false,
+                'message' => 'This studio has the subjects manual in true'
+            ]);
         }
 
         $subjects = Subject::where('is_deleted', false)
@@ -350,9 +382,11 @@ class SubjectController extends Controller
                     ->get();
 
         if ($subjects->isEmpty()) {
-            return response()->json(['mensaje' => 'This user does not have an associated company.']);
+            return response()->json([
+                'success' => false,
+                'message' => 'This user does not have an associated company.'
+            ], Response::HTTP_NOT_FOUND);
         }
-
         return StudyIDSubjectResource::collection($subjects);
     }
 
@@ -366,6 +400,9 @@ class SubjectController extends Controller
                 $keys->save();
             }
         }
-        return response()->json(["msg" => "Listado eliminado con exito"], 200);
+        return response()->json([
+            'success' => false,
+            "message" => "Listing deleted successfully"
+            ], Response::HTTP_OK);
     }
 }

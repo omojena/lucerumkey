@@ -39,30 +39,39 @@ class StudyDesignController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3|unique:study_designs,name',
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
-        
-        if ($validator->fails()) {
+        try {
+            $validator = Validator::make($request->all(), [
+                'name'          => 'required|string|max:255|min:3|unique:study_designs,name',
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $design = new StudyDesign();
+                $design->name             = $request->name;
+                $design->createdby        = Auth::user()->id;
+                $design->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $design->lastupdatedby    = Auth::user()->id;
+                $design->save();
+    
+                return response()->json([
+                    "success" => true,
+                    "Study Design" => $design->id,
+                    "msg" => "Study Design created correctly"
+                ], Response::HTTP_CREATED);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
             return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-        
-        $design = new StudyDesign();
-        $design->name             = $request->name;
-        $design->createdby        = Auth::user()->id;
-        $design->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $design->lastupdatedby    = Auth::user()->id;
-        $design->save();
-
-        return response()->json([
-            "success" => true,
-            "Study Design" => $design->id,
-            "msg" => "Study Design created correctly"
-        ], 201);
     }
 
     /**
@@ -81,7 +90,12 @@ class StudyDesignController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => "This model not found "
-            ], 404);
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -90,28 +104,44 @@ class StudyDesignController extends Controller
      */
     public function update(Request $request)
     {
-        $design = StudyDesign::findorfail($request->studydesign);
-        $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:255|min:3|unique:study_designs,name'.$design->id,
-            'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-        ]);
+        try {
+            $design = StudyDesign::findorfail($request->studydesign);
+            $validator = Validator::make($request->all(), [
+                'name'          => 'required|string|max:255|min:3|unique:study_designs,name'.$design->id,
+                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+            ]);
         
         if ($validator->fails()) {
             return response()->json([
                 'error' => 'Validation error',
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entidad no procesable
-        }
-        $design->name             = $request->name;
-        $design->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-        $design->lastupdatedby    = Auth::user()->id;
-        $design->save();
+        } else {
+            $design->name             = $request->name;
+            $design->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+            $design->lastupdatedby    = Auth::user()->id;
+            $design->save();
 
-        return response()->json([
-            "success" => true,
-            "Study Design" => $design->id,
-            "msg" => "Study Design Updated correctly"
-        ], 201);
+            return response()->json([
+                "success" => true,
+                "Study Design" => $design->id,
+                "message" => "Study Design Updated correctly"
+            ], Response::HTTP_OK);
+        }
+
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
     }
 
     /**
@@ -119,18 +149,32 @@ class StudyDesignController extends Controller
      */
     public function destroy(Request $request)
     {
-        $design = StudyDesign::findorfail($request->studydesign);
-        $design->is_deleted = true;
-        $design->deleted_at = Carbon::now();
-        $design->save();
+        try {
+            $design = StudyDesign::findorfail($request->studydesign);
+            $design->is_deleted = true;
+            $design->deleted_at = Carbon::now();
+            $design->save();
 
-        // Actualizar los registros Study relacionados
-        $this->deleteStudyCascade('design_id', $design->id);
+            // Actualizar los registros Study relacionados
+            $this->deleteStudyCascade('design_id', $design->id);
 
-        return response()->json([
-            "success" => true,
-            "Study Design" => $design->id,
-            "msg"   => "Deleted successfully"
-        ], 200);
+            return response()->json([
+                "success" => true,
+                "Study Design" => $design->id,
+                "message"   => "Deleted successfully"
+            ], Response::HTTP_OK);    
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }          
     }
 }

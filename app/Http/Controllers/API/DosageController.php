@@ -96,7 +96,7 @@ class DosageController extends Controller
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
 
         } catch (\Throwable $th){
-            return $th;
+            throw $th;
         }
         
     }
