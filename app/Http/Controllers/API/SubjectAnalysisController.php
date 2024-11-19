@@ -125,7 +125,7 @@ class SubjectAnalysisController extends Controller
                 'subjectid'         => ['required','integer',Rule::exists('subjects', 'id')],
                 'studyversion'      => 'required|integer',
                 'invalid'           => 'required|boolean',
-                'filepath'          => 'required|unique:subject_analyses,filepath,'.$subject->id,
+                'filepath'          => 'required|unique:subject_analyses,filepath,'. $subject->id,
                 'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
                 'eegid'             => ['required','integer', 'unique:subject_analyses,eeg_id,'.$subject->id ,Rule::exists('e_e_g_s', 'id')]
             ]);

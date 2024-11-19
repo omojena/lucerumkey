@@ -49,7 +49,7 @@ class TargetController extends Controller
                 'swissprotid'   => 'required',
                 'organism'      => 'required',
                 'gene'          => 'required',
-                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
             ]);
             
             if ($validator->fails()) {
@@ -118,7 +118,7 @@ class TargetController extends Controller
         try {
             $target = Target::findorfail($request->target);
             $validator = Validator::make($request->all(), [
-                'name'          => 'required|string|max:255|min:3|unique:targets,name'.$target->id,
+                'name'          => 'required|string|max:255|min:3|unique:targets,name'. $target->id,
                 'accession'     => 'required',
                 'targetclassid' => 'required',
                 'swissprotid'   => 'required|unique:targets,swissprotid'.$target->id,

@@ -96,7 +96,7 @@ class GeneticallyModifiedTypeController extends Controller
         try {
             $genetically = GeneticallyModifiedType::findorfail($request->genetically);
             $validator = Validator::make($request->all(), [
-                'name' => 'required|string|unique:genetically_modified_types,name'.$genetically->id
+                'name' => 'required|string|unique:genetically_modified_types,name'. $genetically->id
             ]);
         
             if ($validator->fails()) {

@@ -111,10 +111,11 @@ class StrainController extends Controller
             $strain = Strain::findorfail($request->strain);
             $validator = Validator::make($request->all(), [
                 'specieid' => ['nullable','integer',Rule::exists('species', 'id')],
-                'name'     => ['required','string','min:3','max:255',
+                'name'      => 'required|string|max:255|min:1|unique:strains,name' . $strain->id,
+                /*'name'     => ['required','string','min:3','max:255',
                                     /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                     no se puede repetir ese nombre*/
-                                    function ($attribute, $value, $fail) use ($request) {
+                                /*  function ($attribute, $value, $fail) use ($request) {
                                         $existing = Strain::where('name', $value)
                                                         ->where('id', '!=', $request->strain)
                                                         ->where('is_deleted', false)
@@ -123,7 +124,7 @@ class StrainController extends Controller
                                             $fail('The name has already been taken.');
                                         }
                                     },
-                                ],    
+                                ],  */  
             ]);
             
             if ($validator->fails()) {

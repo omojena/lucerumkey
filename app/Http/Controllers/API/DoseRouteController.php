@@ -34,7 +34,6 @@ class DoseRouteController extends Controller
         }
     }
 
-    
     /**
      * Store a newly created resource in storage.
      */
@@ -43,8 +42,7 @@ class DoseRouteController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'name'          => 'required|max:255|min:1|string|unique:dose_routes,name',
-                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
-    
+                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],    
             ]);
         
             if ($validator->fails()) {
@@ -52,7 +50,7 @@ class DoseRouteController extends Controller
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
-            }else{
+            } else {
                 $doseRoute = new DoseRoute();
                 $doseRoute->name            = $request->name;
                 $doseRoute->createdby       = Auth::user()->id;
@@ -73,7 +71,6 @@ class DoseRouteController extends Controller
                 "success" => false,
                 "message" => "An error occurred: "  . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
         } 
     }
 

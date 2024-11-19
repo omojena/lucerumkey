@@ -181,7 +181,7 @@ class SubjectController extends Controller
                     "msg" => "This user does not have an associated company."
                 ], Response::HTTP_BAD_REQUEST);
 
-            }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){             
+            } elseif ( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){             
                 $subject->study_id          = $request->studyid;
                 $study->version++; 
                 $subject->uid               = $request->uid;           
@@ -207,7 +207,7 @@ class SubjectController extends Controller
                     "subject" => $subject->id,
                     "msg" => "Update successfully"
                 ], Response::HTTP_OK);
-            }else{
+            } else {
                 return response()->json([
                     "success" => false,
                     "msg" => "This study not locked by this user."

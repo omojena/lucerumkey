@@ -33,7 +33,6 @@ class TargetClassController extends Controller
         }
     }
 
-    
     /**
      * Store a newly created resource in storage.
      */
@@ -126,6 +125,7 @@ class TargetClassController extends Controller
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
             }
+
             if($targetClass->ownercompany == Auth::user()->company_id){
                 $targetClass->name              = $request->name;
                 $targetClass->lastupdatedby     = Auth::user()->id;
@@ -173,7 +173,7 @@ class TargetClassController extends Controller
             return response()->json([
                 "success" => true,
                 "targetClass" => $targetClass->id,
-                "msg"   => "Deleted successfully"
+                "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
             
         } catch (\Throwable $th) {

@@ -21,9 +21,8 @@ class EffectonSleepController extends Controller
     {
         $effectonSleep = EffectonSleep::Where('is_deleted',false)->get();
         return EfectonSleepResource::collection($effectonSleep);
-    }
-
-    
+    } 
+        
     /**
      * Store a newly created resource in storage.
      */
@@ -39,7 +38,7 @@ class EffectonSleepController extends Controller
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
-            }else{        
+            } else {        
                 $effectonSleep = new EffectonSleep();
                 $effectonSleep->name            = $request->name;
                 $effectonSleep->createdby       = Auth::user()->id;
@@ -70,10 +69,8 @@ class EffectonSleepController extends Controller
         try{
             $effectonSleep = EffectonSleep::Where('is_deleted',false)->Where('id',$request->effectionsleep)->first();
             return EfectonSleepResource::collection(collect([$effectonSleep]));
-
         } catch (\Throwable $th){
             throw $th;
-
         } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
@@ -90,7 +87,7 @@ class EffectonSleepController extends Controller
         try {
             $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
             $validator = Validator::make($request->all(), [
-                'name'  => 'required|unique:effecton_sleeps,name'.$effectonSleep->id,
+                'name'  => 'required|unique:effecton_sleeps,name'. $effectonSleep->id,
             ]);
         
             if ($validator->fails()) {
@@ -98,7 +95,7 @@ class EffectonSleepController extends Controller
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
-            }else{
+            } else {
                 $effectonSleep->name            = $request->name;
                 $effectonSleep->lastupdatedby   = Auth::user()->id;
                 $effectonSleep->save();
@@ -111,7 +108,6 @@ class EffectonSleepController extends Controller
             }        
         } catch (\Throwable $th) {
             throw $th;
-
         } catch(\Exception $e){
             return response()->json([
                 "success"       => false,
@@ -141,7 +137,7 @@ class EffectonSleepController extends Controller
                 "success" => true,
                 "effectonSleep" => $effectonSleep,
                 "message" => "Delete successfully"
-            ] , 200);
+            ] , Response::HTTP_OK);
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {

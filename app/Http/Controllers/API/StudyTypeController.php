@@ -27,7 +27,7 @@ class StudyTypeController extends Controller
                 "success" => false,
                 'messages' => 'This model is empty'
             ]);
-        }else{
+        } else {
             return StudyTypeResource::collection($studyType);
         }
     }
@@ -81,9 +81,7 @@ class StudyTypeController extends Controller
                 "success" => false,
                 'error' => 'An error occurred while updating the species'. $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }  
-
-        
+        }          
     }
 
     /**
@@ -113,7 +111,7 @@ class StudyTypeController extends Controller
         try {
             $studyType = StudyType::findorfail($request->studytype);
             $validator = Validator::make($request->all(), [
-                'name'              => 'required|string|max:255|min:3|unique:study_types,name',
+                'name'              => 'required|string|max:255|min:3|unique:study_types,name'. $studyType->id,
                 'target_activity'   => ['nullable',
                                 function ($attribute, $value, $fail) {
                                     $targetActivities = json_decode($value); // Decodifica el valor JSON en un array
@@ -179,7 +177,7 @@ class StudyTypeController extends Controller
             return response()->json([
                 "success" => true,
                 "studyType" => $studyType->id,
-                "msg" => "Deleted successfully"
+                "message" => "Deleted successfully"
             ], Response::HTTP_OK);
         } catch (\Throwable $th) {
             throw $th;

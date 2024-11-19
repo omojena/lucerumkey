@@ -206,7 +206,6 @@ class DosageController extends Controller
                     "message" => "This study not locked by this user."
                 ], Response::HTTP_BAD_REQUEST);
             }
-
         } catch(\Exception $e){
             return response()->json([
                 "success" => false,

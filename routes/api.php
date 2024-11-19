@@ -240,11 +240,10 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::post('upload_files_eeg',[FileTestController::class,'upLoad_file_eegId']);
     Route::post('download_fileseeg',[FileTestController::class,'download_file_eegId']);
     
-    /**File Study */ //replace study subject file
-    Route::post('upload_study',[FileStudyController::class,'upLoad_file_studyId']);
+    /**File Study */
     Route::post('upload_studys',[StudySubjectFileController::class,'upLoad_file_studyId']);
     Route::post('delete_studys',[StudySubjectFileController::class,'deleteFileByStudyid']);
-    Route::post('download_filestudy',[FileStudyController::class,'download_file_study']);
+    Route::post('download_filestudy',[StudySubjectFileController::class,'download_file_study']);
 
 // ------------------------------------------------------------------------------------------------------------------------------//
 
@@ -254,9 +253,8 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::get('dosage_by_studyID/{studyid}',[DosageController::class,'DosageByStudyId']);
 
     /**
-     * Se requiere un endpoint tal que a partir del id de un estudio se puedan obtener los 
-     * timepoints, groups, experimental conditions, dosages y subjects(si el estudio tiene el campo manualSubjects en falso)
-     *  que lo conforman(que tienen ese id que se envia como study id).
+     * Se requiere un endpoint tal que a partir del id de un estudio se puedan obtener los timepoints, groups, experimental conditions,
+     *  dosages y subjects(si el estudio tiene el campo manualSubjects en falso) que lo conforman(que tienen ese id que se envia como study id).
      */
     Route::get('getall/{study}',[SubjectController::class,'GetallStudyId']);
 
@@ -279,7 +277,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
      * Delete experimental condition by list IDs(eliminar varios experimental condition dado una lista).
      */
     Route::post('delete_experimental_by_list',[ExperimentalConditionController::class,'Deleted_by_list']);
-
+    
     /**
      * Delete Subject condition by list IDs(eliminar varios subject condition dado una lista).
      */
@@ -290,9 +288,6 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
      */
     Route::post('delete_eeg_by_list',[EEGController::class,'Deleted_by_list']);
 
-    /**
-     * 
-     */
     Route::get('eeg_by_subject/{subject}',[EEGController::class,'get_all_egg_by_subject']);
 //-----------------------------------------------------------------------------------------------------------------------------------------------------//
     /** News end poitn by Hard Deletes users  */

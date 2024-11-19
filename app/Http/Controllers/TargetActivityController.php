@@ -110,7 +110,7 @@ class TargetActivityController extends Controller
             $targetActivity->save();
             return response()->json([
                 "success" => true,
-                "msg" => "Target Activity updated successfully"
+                "message" => "Target Activity updated successfully"
             ], Response::HTTP_OK);       
 
         } catch (\Throwable $th) {
@@ -119,7 +119,7 @@ class TargetActivityController extends Controller
         } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "msg" => "This model not found"
+                "message" => "This model not found"
             ], Response::HTTP_NOT_FOUND);
 
         } catch(Exception $e){

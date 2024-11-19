@@ -28,7 +28,7 @@ class StudyDesignController extends Controller
                 'success' => false,
                 'message' => 'This model is empty'
             ], Response::HTTP_OK);
-        }else{
+        } else {
             return StudyDesignResource::collection($design);
         }
         
@@ -107,7 +107,7 @@ class StudyDesignController extends Controller
         try {
             $design = StudyDesign::findorfail($request->studydesign);
             $validator = Validator::make($request->all(), [
-                'name'          => 'required|string|max:255|min:3|unique:study_designs,name'.$design->id,
+                'name'          => 'required|string|max:255|min:3|unique:study_designs,name'. $design->id,
                 'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
             ]);
         

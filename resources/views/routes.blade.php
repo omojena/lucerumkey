@@ -41,11 +41,11 @@
                                 <div>
                                     <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>Company</u></h2>
                                     <p class="dark:text-white">
-                                        [get] company                       (obtener todas las company)<br>
-                                        [post] company                      (crear nuevas company)<br>
-                                        [get] company/{company}             (obtener una company por id)<br>
-                                        [put] company/{company}             (actualizar una company por id)<br>
-                                        [put] company_delete/{company}      (Eliminar un company por id)<br>
+                                        [get] company                       [(obtener todas las company)]<br>
+                                        [post] company                      [(crear nuevas company)]<br>
+                                        [get] company/{company}             [(obtener una company por id)]<br>
+                                        [put] company/{company}             [(actualizar una company por id)]<br>
+                                        [put] company_delete/{company}      [(Eliminar un company por id)]<br>
                                     </p>
                                 </div>  
                             </div>
@@ -54,11 +54,11 @@
                                 <div>
                                     <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>TimePoint</u></h2>
                                     <p class="dark:text-white">
-                                        [get] timepoint                                     (obtener todas las timepoint)<br>
-                                        [post] timepoint                                    (crear nuevas timepoint)<br>
-                                        [get] timepoint/{timepoint}                         (obtener una timepoint por id)<br>
-                                        [put] timepoint/{timepoint}                         (actualizar una timepoint por id)<br>
-                                        [put] timepoint_delete/{timepoint}                  (Eliminar un timepoint por id)<br>
+                                        [get] timepoint                                     [(obtener todas las timepoint)]<br>
+                                        [post] timepoint                                    [(crear nuevas timepoint)]<br>
+                                        [get] timepoint/{timepoint}                         [(obtener una timepoint por id)]<br>
+                                        [put] timepoint/{timepoint}                         [(actualizar una timepoint por id)]<br>
+                                        [put] timepoint_delete/{timepoint}                  [(Eliminar un timepoint por id)]<br>
                                     </p>
                                 </div>  
                             </div>
@@ -67,11 +67,11 @@
                                 <div>
                                     <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>Employee</u></h2>
                                     <p class="dark:text-white">
-                                        [get] employee                                      (obtener todas las employee)<br>
-                                        [post] employee                                     (crear nuevas employee)<br>
-                                        [get] employee/{employee}                           (obtener una employee por id)<br>
-                                        [put] employee/{employee}                           (actualizar una employee por id)<br>
-                                        [put] employee_delete/{employee}                    (Eliminar un employe por id)<br>
+                                        [get] employee                                      [(obtener todas las employee)]<br>
+                                        [post] employee                                     [(crear nuevas employee)]<br>
+                                        [get] employee/{employee}                           [(obtener una employee por id)]<br>
+                                        [put] employee/{employee}                           [(actualizar una employee por id)]<br>
+                                        [put] employee_delete/{employee}                    [(Eliminar un employe por id)]<br>
                                     </p>
                                 </div>  
                             </div>
@@ -80,11 +80,11 @@
                                 <div>
                                     <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>Study</u></h2>
                                     <p class="dark:text-white">
-                                        [get] study                                         (obtener todas las study)<br>
-                                        [post] study                                        (crear nuevas study)<br>
-                                        [get] study/{study}                                 (obtener una study por id)<br>
-                                        [put] study/{study}                                 (actualizar una study por id)<br>
-                                        [put] study_delete/{study}                          (Eliminar un study por id)<br>
+                                        [get] study                                         [(obtener todas las study)]<br>
+                                        [post] study                                        [(crear nuevas study)]<br>
+                                        [get] study/{study}                                 [(obtener una study por id)]<br>
+                                        [put] study/{study}                                 [(actualizar una study por id)]<br>
+                                        [put] study_delete/{study}                          [(Eliminar un study por id)]<br>
                                     </p>
                                 </div>  
                             </div>
@@ -415,15 +415,6 @@
                                 </div>  
                             </div>
                             <!-- /. 2-1 -->
-                            <div class="scale-100 p-6 bg-white dark:bg-gray-800/50 dark:bg-gradient-to-bl from-gray-700/50 via-transparent dark:ring-1 dark:ring-inset dark:ring-white/5 rounded-lg shadow-2xl shadow-gray-500/20 dark:shadow-none flex motion-safe:hover:scale-[1.01] transition-all duration-250 focus:outline focus:outline-2 focus:outline-red-500">
-                                <div>
-                                    <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>ficheros</u></h2>
-                                    <p class="dark:text-white">
-                                        [post] upload_files_eeg                      <br/>
-                                    </p>
-                                </div>  
-                            </div>
-
                             <!-- /. tarea 3-1 -->
                             <div class="scale-100 p-6 bg-white dark:bg-gray-800/50 dark:bg-gradient-to-bl from-gray-700/50 via-transparent dark:ring-1 dark:ring-inset dark:ring-white/5 rounded-lg shadow-2xl shadow-gray-500/20 dark:shadow-none flex motion-safe:hover:scale-[1.01] transition-all duration-250 focus:outline focus:outline-2 focus:outline-red-500">
                                 <div>
@@ -522,11 +513,47 @@
                                     <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white">[get] levelunit_by_dosage_all</h2>
                                 </div>  
                             </div>
+                            <!-- /. Files study -->
+                            <div class="scale-100 p-6 bg-white dark:bg-gray-800/50 dark:bg-gradient-to-bl from-gray-700/50 via-transparent dark:ring-1 dark:ring-inset dark:ring-white/5 rounded-lg shadow-2xl shadow-gray-500/20 dark:shadow-none flex motion-safe:hover:scale-[1.01] transition-all duration-250 focus:outline focus:outline-2 focus:outline-red-500">
+                                <div>
+                                    <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>Files study</u></h2>
+                                    <p class="dark:text-white">
+                                        [post] upload_studys                        ([subir fichero del studio])<br>
+                                        [post] download_filestudy                   ([descargar fichero])<br>
+                                        [post] delete_studys                        ([eliminar fichero])<br>
+                                    </p>
+                                </div>  
+                            </div>
+                            <!-- /. Files study -->
+                            <!-- /. File eeg -->
+                            <div class="scale-100 p-6 bg-white dark:bg-gray-800/50 dark:bg-gradient-to-bl from-gray-700/50 via-transparent dark:ring-1 dark:ring-inset dark:ring-white/5 rounded-lg shadow-2xl shadow-gray-500/20 dark:shadow-none flex motion-safe:hover:scale-[1.01] transition-all duration-250 focus:outline focus:outline-2 focus:outline-red-500">
+                                <div>
+                                    <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>Ficheros EEG</u></h2>
+                                    <p class="dark:text-white">
+                                        [post] upload_files_eeg                      <br/>
+                                        [post] download_fileseeg                     <br/>
+                                    </p>
+                                </div>  
+                            </div>
+                            <!-- /. File eeg -->
+                            <!-- /. Hard deletes -->
+                            <div class="scale-100 p-6 bg-white dark:bg-gray-800/50 dark:bg-gradient-to-bl from-gray-700/50 via-transparent dark:ring-1 dark:ring-inset dark:ring-white/5 rounded-lg shadow-2xl shadow-gray-500/20 dark:shadow-none flex motion-safe:hover:scale-[1.01] transition-all duration-250 focus:outline focus:outline-2 focus:outline-red-500">
+                                <div>
+                                    <h2 class="mt-6 text-xl font-semibold text-gray-900 dark:text-white"><u>Hard Deletes</u></h2>
+                                    <p class="dark:text-white">
+                                        [put] delete_timepoints/{timepoint}         <br/>
+                                        [put] delete_groups/{group}                 <br/>
+                                        [put] delete_subjects/{subject}             <br/>
+                                        [put] delete_experimentals/{experimental}   <br/>
+                                    </p>
+                                </div>  
+                            </div>
+                            <!-- /. Hard deletes -->
                         </div>
                     </div>
                     <div class="flex justify-center mt-16 px-0 sm:items-center sm:justify-between">    
                         <div class="ml-4 text-center text-sm text-gray-500 dark:text-gray-400 sm:text-right sm:ml-0">
-                            Laravel v{{ Illuminate\Foundation\Application::VERSION }} (PHP v{{ PHP_VERSION }}) - Update 09/11/2024                            
+                            Laravel v{{ Illuminate\Foundation\Application::VERSION }} (PHP v{{ PHP_VERSION }}) - Update 18/11/2024                            
                         </div>
                     </div>
                 </div>
