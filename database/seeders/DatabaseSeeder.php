@@ -5,6 +5,7 @@ namespace Database\Seeders;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
 use App\Models\AnalysisRequest;
+use App\Models\AnalysisType;
 use App\Models\DoseRoute;
 use App\Models\StudyType;
 use Illuminate\Database\Seeder;
@@ -19,6 +20,7 @@ class DatabaseSeeder extends Seeder
             $this->call([
                 CompanySeeder::class,
                 UserSeeder::class,
+                AnalysisTypeSeeder::class,
                 StudyDesignSeeder::class,
                 EmailSeeder::class,
                 SpecieSeeder::class,

@@ -16,6 +16,7 @@ class StudySeeder extends Seeder
         DB::table('studies')->insert([
             [
                 //'type_id' => 1,
+                'analysis_type_id' => 1,
                 'createdby' => 1,
                 'ownercompany' => 1,
                 'state' => 'Data entered',
@@ -25,6 +26,7 @@ class StudySeeder extends Seeder
             ],[
                 //'type_id' => 1,
                 'createdby' => 1,
+                'analysis_type_id' => 1,
                 'ownercompany' => 1,
                 'state' => 'Data entered',
                 'name' => 'study2',

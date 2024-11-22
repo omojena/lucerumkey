@@ -177,7 +177,7 @@ class SpecieController extends Controller
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "message" => "An error occurred while deleting the Specie."
+                "message" => "An error occurred: ". $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

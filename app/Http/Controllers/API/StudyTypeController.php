@@ -189,7 +189,7 @@ class StudyTypeController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 "success" => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
+                'error' => 'An error occurred: '. $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }        
     }

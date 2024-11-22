@@ -198,7 +198,7 @@ class SubjectAnalysisController extends Controller
             return response()->json([
                 "success" => true,
                 "SubjectAnalysis" => $subject->id,
-                "msg"   => "Deleted successfully"
+                "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
         } catch (\Throwable $th) {
             throw $th;

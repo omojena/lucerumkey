@@ -19,6 +19,9 @@ public function up(): void
                 $table->foreignId('design_id')->nullable()
                         ->constrained('study_designs')->cascadeOnUpdate() 
                         ->cascadeOnDelete();
+                $table->foreignId('analysis_type_id')->nullable()
+                        ->constrained('analysis_types')->cascadeOnUpdate() 
+                        ->cascadeOnDelete();
                 $table->string('name'); 
                 $table->string('uid')->nullable();
                 $table->boolean('channeltype'); 

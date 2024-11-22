@@ -86,6 +86,7 @@ class StudyController extends Controller
             $validator = Validator::make($request->all(), [
                 'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
                 'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
+                'analysisTypeid'    => ['required','integer',Rule::exists('analysis_types', 'id')],
                 'channeltype'       => 'required',
                 'state'             => 'nullable|in:Draft,Verification required,Design completed,Data entered,Analysis requested,
                                                     Verified,Analysis in progress,Analysis completed',
@@ -114,21 +115,22 @@ class StudyController extends Controller
                 ], 422); // Código de estado 422: Entidad no procesable
             } else {
                 $study = new Study();
-                $study->type_id         = $request->typeid;
-                $study->design_id       = $request->designid;
-                $study->uid             = $request->uid;
-                $study->name            = $request->name;
-                $study->channeltype     = $request->channeltype;
-                $study->state           = $request->state ?? 'Dash';
-                // $study->locked          = $request->locked;
-                // $study->lockedby        = $request->lockedby;
-                // $study->lockedmoment    = $request->lockedmoment;
-                $study->datacollectionf    = $request->datacollectionf;
-                $study->manualsubjects     = $request->has('manualsubjects') ? $request->manualsubjects :true;
-                $study->valid              = $request->has('valid') ? $request->valid : true;
-                $study->createdby       = Auth::user()->id;
-                $study->lastupdatedby   = Auth::user()->id;
-                $study->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $study->type_id             = $request->typeid;
+                $study->design_id           = $request->designid;
+                $study->analysis_type_id    = $request->analysisTypeid;
+                $study->uid                 = $request->uid;
+                $study->name                = $request->name;
+                $study->channeltype         = $request->channeltype;
+                $study->state               = $request->state ?? 'Dash';
+                // $study->locked           = $request->locked;
+                // $study->lockedby         = $request->lockedby;
+                // $study->lockedmoment     = $request->lockedmoment;
+                $study->datacollectionf     = $request->datacollectionf;
+                $study->manualsubjects      = $request->has('manualsubjects') ? $request->manualsubjects :true;
+                $study->valid               = $request->has('valid') ? $request->valid : true;
+                $study->createdby           = Auth::user()->id;
+                $study->lastupdatedby       = Auth::user()->id;
+                $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
                 $study->save();
         
                 return response()->json([
@@ -197,6 +199,7 @@ class StudyController extends Controller
         $validator = Validator::make($request->all(), [
             'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
             'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
+            'analysisTypeid'    => ['required','integer',Rule::exists('analysis_types', 'id')],
             'channeltype'       => 'required',
             'state'             => 'nullable|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed","Draft"',
@@ -251,6 +254,7 @@ class StudyController extends Controller
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $study->type_id             = $request->typeid;
             $study->design_id           = $request->designid;
+            $study->analysis_type_id    = $request->analysisTypeid;
             $study->uid                 = $request->uid;
             $study->name                = $request->name;
             $study->channeltype         = $request->channeltype;

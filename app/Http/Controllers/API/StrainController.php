@@ -197,7 +197,7 @@ class StrainController extends Controller
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "message" => "An error occurred while deleting the Strain."
+                "message" => "An error occurred:". $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

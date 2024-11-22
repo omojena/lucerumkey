@@ -18,6 +18,7 @@ class StudyResource extends JsonResource
             "id"        => $this->id,
             "typeid"    => $this->type_id,
             "designid"  => $this->design_id,
+            "analysisTypeid" => $this->analysis_type_id,
             "name"      => $this->name,
             "uid"       => $this->uid,
             "channeltype"   => $this->channeltype,
