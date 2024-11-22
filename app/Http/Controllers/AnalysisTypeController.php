@@ -19,7 +19,7 @@ class AnalysisTypeController extends Controller
      */
     public function index()
     {
-        $analysisType = AnalysisType::all();
+        $analysisType = AnalysisType::Where('is_deleted',false)->get();
         if ($analysisType->isEmpty()){
             return response()->json([
                 "success" => false,

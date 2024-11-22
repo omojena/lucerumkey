@@ -20,6 +20,7 @@ return new class extends Migration
             $table->foreignId('lastupdatedby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->nullOnDelete();
+            $table->boolean('is_deleted')->default(false);
             $table->timestamps();
             $table->timestamp('deleted_at')->nullable();
         });
