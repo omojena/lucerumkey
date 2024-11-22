@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\AnalysisType;
 use App\Http\Resources\AnalysisTypeResource;
-use App\Models\Analysis;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+
 use Illuminate\Support\Facades\Validator;
 
 class AnalysisTypeController extends Controller
@@ -37,8 +37,7 @@ class AnalysisTypeController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'name'            => 'required|string|min:1|max:255|unique:analysis_types,name,',
-                
+                'name'            => 'required|string|min:1|max:255|unique:analysis_types,name',                
             ]);
             
             if ($validator->fails()) {
@@ -73,11 +72,11 @@ class AnalysisTypeController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(AnalysisType $analysisType)
+    public function show(AnalysisType $analysistype)
     {
         try {
-            $analysisType = AnalysisType::find($analysisType);
-            return AnalysisTypeResource::collection(collect([$analysisType]));    
+            $analysisType = AnalysisType::find($analysistype);
+            return AnalysisTypeResource::collection(collect($analysisType));   
         } catch (\Throwable $th) {
             throw $th;
         } catch (ModelNotFoundException $e) {
@@ -97,10 +96,9 @@ class AnalysisTypeController extends Controller
     public function update(Request $request)
     {
         try {
-            $analysisType = AnalysisType::findorfail($request->analysisType);
+            $analysisType = AnalysisType::findorfail($request->analysistype);
             $validator = Validator::make($request->all(), [
-                'name'            => 'required|string|min:1|max:255|unique:analysis_types,name,'. $analysisType->id,
-                
+                'name'            => 'required|string|min:1|max:255|unique:analysis_types,name,'. $analysisType->id,                
             ]);
             
             if ($validator->fails()) {
@@ -137,7 +135,7 @@ class AnalysisTypeController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $analysisType = AnalysisType::findorfail($request->analysisType);
+            $analysisType = AnalysisType::findorfail($request->analysistype);
             $analysisType->is_deleted = true;
             $analysisType->deleted_at = Carbon::now();
 

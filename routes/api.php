@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalysisTypeController;
 use App\Http\Controllers\API\AnalysisController;
 use App\Http\Controllers\API\AnalysisRequestController;
 use App\Http\Controllers\API\CompanyController;
@@ -197,15 +198,18 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::resource('analysis',AnalysisController::class);
     Route::put('analysis_delete/{analysi}',[AnalysisController::class,'destroy']);
 
+    /** Level Unit */
     Route::resource('levelunit',LevelUnitController::class);
     Route::put('levelunit_delete/{levelunit}',[LevelUnitController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);	
     Route::get('levelunit_by_dosage/{dosage}',[DosageController::class,'LevelUnitByDosage']);
     Route::get('levelunit_by_dosage_all',[DosageController::class,'LevelUnitByDosage_all']);
 
-    /**
-     * Table Target Activity
-     */
+    /** Target Activity */
     Route::resource('target_activity',TargetActivityController::class);
+
+    /** Analysis Type */
+    Route::resource('analysistype', AnalysisTypeController::class);
+    Route::put('analysistype_delete/{analysistype}',[AnalysisTypeController::class,'destroy']);
 
     /**GetBy y getAll StudyID */
     Route::get('subject_allstudy',[SubjectController::class,'getAll_StudyId']);
