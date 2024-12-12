@@ -10,8 +10,8 @@ class Study extends Model
     use HasFactory;
 
     protected $fillable =[
-        'type_id', 'design_id', 'name', 'uid', 'channeltype', 'version', 'state', 'datacollectionf', 'locked',
-        'lockedby', 'lockedmoment', 'manualsubjects', 'valid', 'createdby', 'ownercompany', 'lastupdatedby', 
+        'type_id', 'design_id', 'name', 'uid', 'version', 'state', 'datacollectionf', 'locked',
+        'lockedby', 'lockedmoment','valid', 'createdby', 'ownercompany', 'lastupdatedby', 
         'created_at', 'updated_at' , 'deleted_at' , 'analysis_type_id'
     ];
 
@@ -55,6 +55,10 @@ class Study extends Model
 
     public function Dosage(){
         return $this->hasMany(Dosage::class,'study_id');
+    }
+
+    public function AnalysisType() {
+        return $this->belongsTo(AnalysisType::class,'analysis_type_id'); 
     }
 
     

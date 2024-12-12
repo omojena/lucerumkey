@@ -18,16 +18,16 @@ return new class extends Migration
                     ->constrained('target_classes')->cascadeOnUpdate()
                     ->cascadeOnDelete();
             $table->string('accession')->nullable();
-            $table->string('swissprotid')->unique();
+            $table->string('swissprotid')->nullable()->unique();
             $table->string('organism')->nullable();
             $table->string('gene')->nullable();
-            $table->foreignId('createdby')->nullable()
+            $table->foreignId('createdby')
                     ->constrained('users')->cascadeOnUpdate()
                     ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
+            $table->foreignId('lastupdatedby')
                     ->constrained('users')->cascadeOnUpdate()
                     ->nullOnDelete();
-            $table->foreignId('ownercompany')->nullable()
+            $table->foreignId('ownercompany')
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
             $table->boolean('is_deleted')->default(false);

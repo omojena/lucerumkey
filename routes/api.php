@@ -28,6 +28,7 @@ use App\Http\Controllers\API\TargetClassController;
 use App\Http\Controllers\API\TimePointController;
 use App\Http\Controllers\API\TargetController;
 use App\Http\Controllers\AutenticateController;
+use App\Http\Controllers\DoseConfigController;
 use App\Http\Controllers\EEGTypeController;
 use App\Http\Controllers\FileStudyController;
 use App\Http\Controllers\FileTestController;
@@ -109,10 +110,12 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::post('locked_study',[StudyController::class,'lockedStudy']);
     Route::get('all_locked_studies',[StudyController::class,'AllStudies']);
     Route::get('study_by_company/{company}',[StudyController::class,'StudyByOwnercompany'])->middleware(['user','companyadmin']);
-
+    //Route::post('studytypemultiple',[StudyController::class,'studyTypemultiple']);
+    
     /**Study Type */
     Route::resource('studytype',StudyTypeController::class);
     Route::put('studytype_delete/{studytype}',[StudyTypeController::class,'destroy']);
+    
 
     /**Compound Class */
     Route::resource('compoundclass',CompoundClassController::class);
@@ -210,6 +213,10 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     /** Analysis Type */
     Route::resource('analysistype', AnalysisTypeController::class);
     Route::put('analysistype_delete/{analysistype}',[AnalysisTypeController::class,'destroy']);
+
+    /**Application dose configuration */
+    Route::resource('application_dose',DoseConfigController::class);
+
 
     /**GetBy y getAll StudyID */
     Route::get('subject_allstudy',[SubjectController::class,'getAll_StudyId']);

@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class DoseConfig extends Model
+{
+    use HasFactory;
+
+    
+    protected $fillable =[
+        'study_id', 'study_config_id', 'general_species_id', 'general_strain_id', 'age', 'age_unit','eeg_upload_type', 'createdby',
+        'ownercompany', 'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
+    ];
+
+    protected $hidden = [
+        'is_deleted',
+    ];
+
+}

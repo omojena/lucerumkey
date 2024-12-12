@@ -84,10 +84,11 @@ class StudyController extends Controller
     { 
         try {
             $validator = Validator::make($request->all(), [
-                'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+                //'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+                'typeid'            => ['required','string'],
                 'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
                 'analysisTypeid'    => ['required','integer',Rule::exists('analysis_types', 'id')],
-                'channeltype'       => 'required',
+                'configid'          => ['required','integer',Rule::exists('study_configs', 'id')],
                 'state'             => 'nullable|in:Draft,Verification required,Design completed,Data entered,Analysis requested,
                                                     Verified,Analysis in progress,Analysis completed',
                 'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
@@ -118,15 +119,14 @@ class StudyController extends Controller
                 $study->type_id             = $request->typeid;
                 $study->design_id           = $request->designid;
                 $study->analysis_type_id    = $request->analysisTypeid;
+                $study->config_id           = $request->configid;
                 $study->uid                 = $request->uid;
-                $study->name                = $request->name;
-                $study->channeltype         = $request->channeltype;
+                $study->name                = $request->name;                
                 $study->state               = $request->state ?? 'Dash';
                 // $study->locked           = $request->locked;
                 // $study->lockedby         = $request->lockedby;
                 // $study->lockedmoment     = $request->lockedmoment;
                 $study->datacollectionf     = $request->datacollectionf;
-                $study->manualsubjects      = $request->has('manualsubjects') ? $request->manualsubjects :true;
                 $study->valid               = $request->has('valid') ? $request->valid : true;
                 $study->createdby           = Auth::user()->id;
                 $study->lastupdatedby       = Auth::user()->id;
@@ -197,10 +197,10 @@ class StudyController extends Controller
         try {
         $study = Study::findorfail($request->study);
         $validator = Validator::make($request->all(), [
-            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            //'typeid'            => ['required','string'],
             'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
             'analysisTypeid'    => ['required','integer',Rule::exists('analysis_types', 'id')],
-            'channeltype'       => 'required',
+            'configid'          => ['required','integer',Rule::exists('study_configs', 'id')],
             'state'             => 'nullable|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed","Draft"',
             'locked'            => 'nullable|boolean',
@@ -255,7 +255,8 @@ class StudyController extends Controller
             $study->type_id             = $request->typeid;
             $study->design_id           = $request->designid;
             $study->analysis_type_id    = $request->analysisTypeid;
-            $study->uid                 = $request->uid;
+            $study->config_id           = $request->configid;
+            $study->uid                 = $request->uid;            
             $study->name                = $request->name;
             $study->channeltype         = $request->channeltype;
             $study->datacollectionf     = $request->datacollectionf;
@@ -265,7 +266,6 @@ class StudyController extends Controller
             // $study->lockedby         = $request->lockedby;
             // $study->lockedmoment     = $request->lockedmoment;
             $study->datacollectionf     = $request->datacollectionf;
-            $study->manualsubjects     = $request->has('manualsubjects') ? $request->manualsubjects :true;
             $study->valid              = $request->has('valid') ? $request->valid : true;
             $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $study->lastupdatedby       = Auth::user()->id;

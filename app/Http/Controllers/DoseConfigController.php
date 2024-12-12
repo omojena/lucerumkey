@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\DoseConfig;
+use App\Http\Requests\StoreDoseConfigRequest;
+use App\Http\Requests\UpdateDoseConfigRequest;
+use App\Http\Resources\DoseConfigResource;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+class DoseConfigController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        $doseConfig = DoseConfig::all();
+        if ($doseConfig->isEmpty()){
+            return response()->json([
+                "success" => false,
+                'message' => 'This model is empty.',
+            ], Response::HTTP_BAD_REQUEST);
+        } else {
+            return DoseConfigResource::collection($doseConfig);
+        }
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(),[
+                'studyid'           => ['nullable','integer',Rule::exists('studies', 'id')],
+                'studyconfigid'     => ['nullable','integer',Rule::exists('study_configs', 'id')],
+                'generalspeciesid'  => ['nullable','integer',Rule::exists('species', 'id')],
+                'generalstrainid'   => ['nullable','integer',Rule::exists('strains', 'id')],
+                'age'               => "nullable",
+                'ageunit'           => 'nullable|in:"Y","M","W","D"',
+                'eeguploadtype'     => 'nullable|in:"Granular","Batch","None"'  
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $doseConfig = new DoseConfig();
+                $doseConfig->study_id           = $request->studyid;
+                $doseConfig->study_config_id    = $request->studyconfigid;
+                $doseConfig->general_species_id = $request->generalspeciesid;
+                $doseConfig->general_strain_id  = $request->generalstrainid;
+                $doseConfig->age                = $request->age;
+                $doseConfig->ageunit            = $request->ageunit;
+                $doseConfig->eeguploadtype      = $request->eeguploadtype;
+                $doseConfig->save();
+
+
+                return response()->json([
+                    "success"       => true,
+                    "doseConfig"   => $doseConfig->id,
+                    "message"           => "Created successfully"
+                ], Response::HTTP_CREATED);
+
+            }
+
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e){
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred: '. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        } 
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(DoseConfig $doseConfig)
+    {
+        try {
+            $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$studyConfig->id)->first();
+            // El registro no está vacío, devolver los recursos
+            return DoseConfigResource::collection(collect([$doseConfig]));
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], Response::HTTP_NOT_FOUND);
+        }
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request)
+    {
+        try {
+            $doseConfig = DoseConfig::findorfail($request->doseConfig);
+            $validator = Validator::make($request->all(),[
+                'studyid'           => ['nullable','integer',Rule::exists('studies', 'id')],
+                'studyconfigid'     => ['nullable','integer',Rule::exists('study_configs', 'id')],
+                'generalspeciesid'  => ['nullable','integer',Rule::exists('species', 'id')],
+                'generalstrainid'   => ['nullable','integer',Rule::exists('strains', 'id')],
+                'age'               => "nullable|float|nullable",
+                'ageunit'           => 'nullable|in:"Y","M","W","D"',
+                'eeguploadtype'     => 'nullable|in:"Granular","Batch","None"'  
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {                
+                $doseConfig->study_id           = $request->studyid;
+                $doseConfig->study_config_id    = $request->studyconfigid;
+                $doseConfig->general_species_id = $request->generalspeciesid;
+                $doseConfig->general_strain_id  = $request->generalstrainid;
+                $doseConfig->age                = $request->age;
+                $doseConfig->ageunit            = $request->ageunit;
+                $doseConfig->eeguploadtype      = $request->eeguploadtype;
+                $doseConfig->save();
+
+
+                return response()->json([
+                    "success"       => true,
+                    "doseConfig"    => $doseConfig->id,
+                    "message"       => "Updated successfully"
+                ], Response::HTTP_CREATED);
+
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e){
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred: '. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found ". $e->getMessage()
+            ], Response::HTTP_NOT_FOUND);
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(DoseConfig $doseConfig)
+    {
+        try {
+            $doseConfig = DoseConfig::findorfail($doseConfig)->first();
+            $doseConfig->is_deleted = True;
+            
+            return response()->json([
+                "success" => true,
+                "doseConfig" => $doseConfig->id,
+                "message" => "Deleted successfully"
+            ], Response::HTTP_OK);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'TimePoint not found.'
+            ], Response::HTTP_NOT_FOUND);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+}

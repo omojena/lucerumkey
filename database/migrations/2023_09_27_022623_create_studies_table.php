@@ -13,9 +13,10 @@ public function up(): void
 {
         Schema::create('studies', function (Blueprint $table) {
                 $table->id(); 
-                $table->foreignId('type_id')->nullable()
-                        ->constrained('study_types')->cascadeOnUpdate()
-                        ->cascadeOnDelete();
+                $table->string('type_id')->nullable();
+                $table->foreignId('config_id')->nullable()
+                        ->constrained('study_configs')->cascadeOnUpdate() 
+                        ->cascadeOnDelete();                        
                 $table->foreignId('design_id')->nullable()
                         ->constrained('study_designs')->cascadeOnUpdate() 
                         ->cascadeOnDelete();
@@ -24,7 +25,6 @@ public function up(): void
                         ->cascadeOnDelete();
                 $table->string('name'); 
                 $table->string('uid')->nullable();
-                $table->boolean('channeltype'); 
                 $table->integer('version')->default(0);
                 $table->enum('state',["Verification required","Design completed","Data entered","Analysis requested",
                                         "Verified","Analysis in progress","Analysis completed",'Draft'])->default('Draft');
@@ -34,7 +34,6 @@ public function up(): void
                         ->constrained('users')->cascadeOnUpdate()
                         ->cascadeOnDelete();
                 $table->timestamp('lockedmoment')->nullable();
-                $table->boolean('manualsubjects')->default(true);
                 $table->boolean('valid')->default(true);
                 $table->string('batchfileaddress')->nullable();
                 $table->foreignId('ownercompany')->nullable()
@@ -47,8 +46,9 @@ public function up(): void
                         ->constrained('users')->cascadeOnUpdate()
                         ->nullOnDelete();
                 $table->boolean('is_deleted')->default(false);
-                $table->timestamps();
                 $table->timestamp('deleted_at')->nullable();
+                $table->timestamps();
+                
         });
 }
 

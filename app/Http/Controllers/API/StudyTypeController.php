@@ -134,7 +134,7 @@ class StudyTypeController extends Controller
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
-            } else{
+            } else {
                 $studyType->name            = $request->name;
                 $studyType->lastupdatedby   = Auth::user()->id;
                 $studyType->save();

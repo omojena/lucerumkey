@@ -44,11 +44,11 @@ class TargetController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'name'          => 'required|string|max:255|min:3|unique:targets,name',
-                'accession'     => 'required',
-                'targetclassid' => 'required',
-                'swissprotid'   => 'required',
-                'organism'      => 'required',
-                'gene'          => 'required',
+                'accession'     => 'nullable|string|max:255',
+                'targetclassid' => 'nullable|integer',
+                'swissprotid'   => 'nullable|string|max:255|unique:targets,swissprotid',
+                'organism'      => 'nullable|string|max:255',
+                'gene'          => 'nullable|string|max:255',
                 'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
             ]);
             
@@ -119,12 +119,12 @@ class TargetController extends Controller
             $target = Target::findorfail($request->target);
             $validator = Validator::make($request->all(), [
                 'name'          => 'required|string|max:255|min:3|unique:targets,name'. $target->id,
-                'accession'     => 'required',
-                'targetclassid' => 'required',
-                'swissprotid'   => 'required|unique:targets,swissprotid'.$target->id,
-                'organism'      => 'required',
-                'gene'          => 'required',
-                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
+                'accession'     => 'nullable|string|max:255',
+                'targetclassid' => 'nullable|integer',
+                'swissprotid'   => 'nullable|string|max:255|unique:targets,swissprotid'. $target->id,
+                'organism'      => 'nullable|string|max:255',
+                'gene'          => 'nullable|string|max:255',
+                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
             ]);
             
             if ($validator->fails()) {

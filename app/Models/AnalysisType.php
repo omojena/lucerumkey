@@ -16,4 +16,8 @@ class AnalysisType extends Model
     protected $hidden = [
         'is_deleted',
     ];
+
+    public function Study(){
+        return $this->hasMany(Study::class,'analysis_type_id');
+    }
 }

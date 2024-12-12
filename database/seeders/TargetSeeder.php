@@ -14,11 +14,12 @@ class TargetSeeder extends Seeder
     public function run(): void
     {
         DB::table('targets')->insert([
-            'name' => 'target',
-            'targetclass_id' => 1,
-            'createdby' => 1,
-            'ownercompany' => 1,
-            'swissprotid' => 'asdf'
+            'name'              => 'target',
+            'targetclass_id'    => 1,
+            'lastupdatedby'     => 1,
+            'createdby'         => 1,
+            'ownercompany'      => 1,
+            'swissprotid'       => 'asdf'
         ]);
     }
 }
