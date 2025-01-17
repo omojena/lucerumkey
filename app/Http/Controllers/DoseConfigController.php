@@ -9,9 +9,11 @@ use App\Http\Resources\DoseConfigResource;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
+/**Application dose config */
 class DoseConfigController extends Controller
 {
     /**
@@ -19,7 +21,7 @@ class DoseConfigController extends Controller
      */
     public function index()
     {
-        $doseConfig = DoseConfig::all();
+        $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->get();
         if ($doseConfig->isEmpty()){
             return response()->json([
                 "success" => false,
@@ -41,9 +43,9 @@ class DoseConfigController extends Controller
                 'studyconfigid'     => ['nullable','integer',Rule::exists('study_configs', 'id')],
                 'generalspeciesid'  => ['nullable','integer',Rule::exists('species', 'id')],
                 'generalstrainid'   => ['nullable','integer',Rule::exists('strains', 'id')],
-                'age'               => "nullable",
-                'ageunit'           => 'nullable|in:"Y","M","W","D"',
-                'eeguploadtype'     => 'nullable|in:"Granular","Batch","None"'  
+                'age'               => "nullable|integer",
+                'ageunit'           => ['nullable','in:"Y","M","W","D"'],
+                'eeguploadtype'     => ['nullable','in:"Granular","Batch","None"']   
             ]);
 
             if ($validator->fails()) {
@@ -58,19 +60,19 @@ class DoseConfigController extends Controller
                 $doseConfig->general_species_id = $request->generalspeciesid;
                 $doseConfig->general_strain_id  = $request->generalstrainid;
                 $doseConfig->age                = $request->age;
-                $doseConfig->ageunit            = $request->ageunit;
-                $doseConfig->eeguploadtype      = $request->eeguploadtype;
+                $doseConfig->ageunit            = $request->has('ageunit') ? $request->ageunit : "D";
+                $doseConfig->eeguploadtype      = $request->has('eeguploadtype') ? $request->eeguploadtype : "None";
+                $doseConfig->ownercompany       = $request->has('ownercompany')  ? $request->ownercompany : Auth::user()->company_id;
+                $doseConfig->createdby          = Auth::user()->id;
+                $doseConfig->lastupdatedby      = Auth::user()->id;
                 $doseConfig->save();
-
 
                 return response()->json([
                     "success"       => true,
                     "doseConfig"   => $doseConfig->id,
                     "message"           => "Created successfully"
                 ], Response::HTTP_CREATED);
-
             }
-
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e){
@@ -84,11 +86,10 @@ class DoseConfigController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(DoseConfig $doseConfig)
+    public function show(Request $request)
     {
         try {
-            $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$studyConfig->id)->first();
-            // El registro no está vacío, devolver los recursos
+            $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->application_dose)->first();
             return DoseConfigResource::collection(collect([$doseConfig]));
         } catch (\Throwable $th) {
             throw $th;
@@ -106,15 +107,15 @@ class DoseConfigController extends Controller
     public function update(Request $request)
     {
         try {
-            $doseConfig = DoseConfig::findorfail($request->doseConfig);
+            $doseConfig = DoseConfig::findorfail($request->application_dose);
             $validator = Validator::make($request->all(),[
                 'studyid'           => ['nullable','integer',Rule::exists('studies', 'id')],
                 'studyconfigid'     => ['nullable','integer',Rule::exists('study_configs', 'id')],
                 'generalspeciesid'  => ['nullable','integer',Rule::exists('species', 'id')],
                 'generalstrainid'   => ['nullable','integer',Rule::exists('strains', 'id')],
-                'age'               => "nullable|float|nullable",
-                'ageunit'           => 'nullable|in:"Y","M","W","D"',
-                'eeguploadtype'     => 'nullable|in:"Granular","Batch","None"'  
+                'age'               => "nullable|integer",
+                'ageunit'           => ['nullable','in:"Y","M","W","D"'],
+                'eeguploadtype'     => ['nullable','in:"Granular","Batch","None"']  
             ]);
 
             if ($validator->fails()) {
@@ -128,8 +129,10 @@ class DoseConfigController extends Controller
                 $doseConfig->general_species_id = $request->generalspeciesid;
                 $doseConfig->general_strain_id  = $request->generalstrainid;
                 $doseConfig->age                = $request->age;
-                $doseConfig->ageunit            = $request->ageunit;
-                $doseConfig->eeguploadtype      = $request->eeguploadtype;
+                $doseConfig->ageunit            = $request->has('ageunit') ? $request->ageunit : "D";
+                $doseConfig->eeguploadtype      = $request->has('eeguploadtype') ? $request->eeguploadtype : "None";
+                $doseConfig->ownercompany       = $request->has('ownercompany')  ? $request->ownercompany : Auth::user()->company_id;
+                $doseConfig->lastupdatedby         = Auth::user()->id;
                 $doseConfig->save();
 
 
@@ -138,7 +141,6 @@ class DoseConfigController extends Controller
                     "doseConfig"    => $doseConfig->id,
                     "message"       => "Updated successfully"
                 ], Response::HTTP_CREATED);
-
             }
         } catch (\Throwable $th) {
             throw $th;
@@ -158,11 +160,12 @@ class DoseConfigController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(DoseConfig $doseConfig)
+    public function destroy(Request $request)
     {
         try {
-            $doseConfig = DoseConfig::findorfail($doseConfig)->first();
+            $doseConfig = DoseConfig::findorfail($request->application_dose);
             $doseConfig->is_deleted = True;
+            $doseConfig->save();
             
             return response()->json([
                 "success" => true,

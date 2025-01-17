@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AnalysisType;
+use App\Models\DataType;
 use App\Http\Resources\AnalysisTypeResource;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -19,7 +20,7 @@ class AnalysisTypeController extends Controller
      */
     public function index()
     {
-        $analysisType = AnalysisType::Where('is_deleted',false)->get();
+        $analysisType = DataType::Where('is_deleted',false)->get();
         if ($analysisType->isEmpty()){
             return response()->json([
                 "success" => false,
@@ -37,7 +38,7 @@ class AnalysisTypeController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'name'            => 'required|string|min:1|max:255|unique:analysis_types,name',                
+                'name'            => 'required|string|min:1|max:255|unique:data_types,name',                
             ]);
             
             if ($validator->fails()) {
@@ -46,7 +47,7 @@ class AnalysisTypeController extends Controller
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
             } else {
-                $analysisType = new AnalysisType();
+                $analysisType = new DataType();
                 $analysisType->name            = $request->name;
                 $analysisType->createdby       = Auth::user()->id;
                 $analysisType->lastupdatedby   = Auth::user()->id;
@@ -55,7 +56,7 @@ class AnalysisTypeController extends Controller
         
                 return response()->json([
                     "success" => true,
-                    "Analysis type" => $analysisType->id,
+                    "datatype" => $analysisType->id,
                     "message"   => "Created successfully"
                 ], Response::HTTP_CREATED);
             }
@@ -72,11 +73,11 @@ class AnalysisTypeController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(AnalysisType $analysistype)
+    public function show(DataType $datatype)
     {
         try {
-            $analysisType = AnalysisType::find($analysistype);
-            return AnalysisTypeResource::collection(collect($analysisType));   
+            $analysisType = DataType::find($datatype->id);
+            return AnalysisTypeResource::collection(collect([$analysisType]));           
         } catch (\Throwable $th) {
             throw $th;
         } catch (ModelNotFoundException $e) {
@@ -85,10 +86,7 @@ class AnalysisTypeController extends Controller
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
         }        
-    
-
     }
-
     
     /**
      * Update the specified resource in storage.
@@ -96,9 +94,9 @@ class AnalysisTypeController extends Controller
     public function update(Request $request)
     {
         try {
-            $analysisType = AnalysisType::findorfail($request->analysistype);
+            $analysisType = DataType::findorfail($request->datatype);
             $validator = Validator::make($request->all(), [
-                'name'            => 'required|string|min:1|max:255|unique:analysis_types,name,'. $analysisType->id,                
+                'name'            => 'required|string|min:1|max:255|unique:data_types,name,'. $analysisType->id,                
             ]);
             
             if ($validator->fails()) {
@@ -115,7 +113,7 @@ class AnalysisTypeController extends Controller
         
                 return response()->json([
                     "success" => true,
-                    "Analysis type" => $analysisType->id,
+                    "datatype" => $analysisType->id,
                     "message"   => "Updated successfully"
                 ], Response::HTTP_OK);
             }
@@ -135,7 +133,7 @@ class AnalysisTypeController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $analysisType = AnalysisType::findorfail($request->analysistype);
+            $analysisType = DataType::findorfail($request->datatype);
             $analysisType->is_deleted = true;
             $analysisType->deleted_at = Carbon::now();
 
@@ -143,7 +141,7 @@ class AnalysisTypeController extends Controller
 
             return response()->json([
                 "success" => true,
-                "Analysis Type" => $analysisType->id,
+                "datatype" => $analysisType->id,
                 "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
         } catch (\Throwable $th) {

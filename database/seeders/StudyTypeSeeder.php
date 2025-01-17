@@ -14,7 +14,7 @@ class StudyTypeSeeder extends Seeder
     public function run(): void
     {
         DB::table('study_types')->insert([
-            [
+            /*[
                 'name' => 'Spectral(EGG)',
                 'target_activity' =>"[1,2,3]",
                 'createdby'  => 1,
@@ -44,6 +44,20 @@ class StudyTypeSeeder extends Seeder
             ],
             [
                 'name' => 'Sleep Scoring',
+                'target_activity' =>"[1,2,3]",
+                'createdby'  => 1,
+                'ownercompany' => 1,
+                'lastupdatedby' => 1  
+            ],*/
+            [
+                'name' => 'Single Channel',
+                'target_activity' =>"[1,2,3]",
+                'createdby'  => 1,
+                'ownercompany' => 1,
+                'lastupdatedby' => 1  
+            ],
+            [
+                'name' => 'Topographic',
                 'target_activity' =>"[1,2,3]",
                 'createdby'  => 1,
                 'ownercompany' => 1,

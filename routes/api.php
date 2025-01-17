@@ -32,10 +32,14 @@ use App\Http\Controllers\DoseConfigController;
 use App\Http\Controllers\EEGTypeController;
 use App\Http\Controllers\FileStudyController;
 use App\Http\Controllers\FileTestController;
+use App\Http\Controllers\InvestigationTypeController;
 use App\Http\Controllers\LevelUnitController;
 use App\Http\Controllers\LockedConstroller;
+use App\Http\Controllers\OtherFunctionController;
+use App\Http\Controllers\StudyConfigController;
 use App\Http\Controllers\StudySubjectFileController;
 use App\Http\Controllers\TargetActivityController;
+use App\Http\Controllers\DataTypeController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
@@ -211,14 +215,22 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::resource('target_activity',TargetActivityController::class);
 
     /** Analysis Type */
-    Route::resource('analysistype', AnalysisTypeController::class);
-    Route::put('analysistype_delete/{analysistype}',[AnalysisTypeController::class,'destroy']);
+    Route::resource('datatype', AnalysisTypeController::class);
+    Route::put('datatype_delete/{datatype}',[AnalysisTypeController::class,'destroy']);
 
     /**Application dose configuration */
     Route::resource('application_dose',DoseConfigController::class);
+    Route::put('application_dose_delete/{application_dose}',[DoseConfigController::class,'destroy']);
 
+    /**Study Config */
+    Route::resource('study_config',StudyConfigController::class);
+    Route::put('study_config_delete/{study_config}',[StudyConfigController::class,'destroy']);
 
-    /**GetBy y getAll StudyID */
+    /**Investigation type*/
+    Route::resource('investigation_type',InvestigationTypeController::class);
+    Route::put('investigation_type_delete/{investigation_type}',[InvestigationTypeController::class,'destroy']);
+    
+/**GetBy y getAll StudyID */
     Route::get('subject_allstudy',[SubjectController::class,'getAll_StudyId']);
     Route::get('subject_bystudy/{studyid}',[SubjectController::class,'getBy_StudyId']);
 
@@ -246,68 +258,52 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::get('resultfiles_allstudy',[ResultFilesController::class,'getAll_StudyId']);
     Route::get('resultfiles_bystudy/{studyid}',[ResultFilesController::class,'getBy_StudyId']);
 
-//--------------------------------------------------------------------------------------------------------------------------------//
-    /**File Test */
-    Route::post('upload_files_eeg',[FileTestController::class,'upLoad_file_eegId']);
-    Route::post('download_fileseeg',[FileTestController::class,'download_file_eegId']);
+
+/**File Test */
+    Route::post('upload_files_eeg',[EEGController::class,'upLoad_file_eegId']);
+    Route::get('download_fileseeg/{eegid}',[EEGController::class,'download_file_eegId']);
     
-    /**File Study */
+/**File Study */
     Route::post('upload_studys',[StudySubjectFileController::class,'upLoad_file_studyId']);
     Route::post('delete_studys',[StudySubjectFileController::class,'deleteFileByStudyid']);
     Route::post('download_filestudy',[StudySubjectFileController::class,'download_file_study']);
 
-// ------------------------------------------------------------------------------------------------------------------------------//
-
+/** */
     Route::get('timepoint_by_studyID/{studyid}',[TimePointController::class,'TimepointByStudyId']);
     Route::get('experimental_by_studyID/{studyid}',[ExperimentalConditionController::class,'ExperimentalByStudyId']);
     Route::get('group_by_studyID/{studyid}',[GroupController::class,'GroupByStudyId']);
     Route::get('dosage_by_studyID/{studyid}',[DosageController::class,'DosageByStudyId']);
-
-    /**
-     * Se requiere un endpoint tal que a partir del id de un estudio se puedan obtener los timepoints, groups, experimental conditions,
-     *  dosages y subjects(si el estudio tiene el campo manualSubjects en falso) que lo conforman(que tienen ese id que se envia como study id).
-     */
+/** */
     Route::get('getall/{study}',[SubjectController::class,'GetallStudyId']);
 
-    /**
-     * Se requiere un endpoint tal que a partir de una lista de id de Compound, obtener todos los estudios relacionados.
-     */
+    /**  */
     Route::post('list_compund',[CompoundController::class,'study_by_listcompound']);
 
-    /**
-     * Se requiere un endpoint tal que a partir de una lista de id de Compound, obtener todos los compounds.
-     */
+    /**  */
     Route::post('list_compund_byID',[CompoundController::class,'list_compound_by_id']);
 
-    /***
-     * Delete dosage by study and compound ID(Eliminar todos los dosages a partir del id de un compound y un estudio)
-     */
+    /**  */
     Route::post('delete_dosage_by_compound_study_ids',[DosageController::class,'DeleteDosage']);
 
-    /**
-     * Delete experimental condition by list IDs(eliminar varios experimental condition dado una lista).
-     */
+    /**  */
     Route::post('delete_experimental_by_list',[ExperimentalConditionController::class,'Deleted_by_list']);
     
-    /**
-     * Delete Subject condition by list IDs(eliminar varios subject condition dado una lista).
-     */
+    /**  */
     Route::post('delete_subject_by_list',[SubjectController::class,'Deleted_by_list']);
 
-    /**
-     * Delete EEG condition by list IDs(eliminar varios eeg condition dado una lista).
-     */
+    /**  */
     Route::post('delete_eeg_by_list',[EEGController::class,'Deleted_by_list']);
-
+    /**  */
     Route::get('eeg_by_subject/{subject}',[EEGController::class,'get_all_egg_by_subject']);
-//-----------------------------------------------------------------------------------------------------------------------------------------------------//
-    /** News end poitn by Hard Deletes users  */
 
+/** News end poitn by Hard Deletes users  */
     Route::put('delete_timepoints/{timepoint}',[TimePointController::class,'destroy']);
     Route::put('delete_groups/{group}',[GroupController::class,'destroy']);
     Route::put('delete_subjects/{subject}',[SubjectController::class,'destroy']);
     Route::put('delete_experimentals/{experimental}',[ExperimentalConditionController::class,'destroy']);
 
+/**17/12/23  new endpoint*/
+    Route::get('all_tables',[OtherFunctionController::class,'AllTables']);
 
 });
 
@@ -316,6 +312,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 
 Route::group(['prefix'=>'v1'],function(){    
     Route::post('login', [AutenticateController::class,'authenticate']);
+    
     /**Code verified */
     Route::post('sendexpirytcode',[EmailController::class,'SendExpirytCode']);
     Route::post('verifycode',[EmailController::class,'VerifyEmailCode']);

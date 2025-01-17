@@ -14,6 +14,7 @@ class InvestigationTypeSeeder extends Seeder
     public function run(): void
     {
         DB::table('investigation_types')->insert([
+        
             'name' => "types1",
             'createdby' => 1,
             'lastupdatedby' => 1,

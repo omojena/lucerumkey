@@ -10,50 +10,42 @@ use Illuminate\Support\Facades\Storage;
 class FileTestController extends Controller
 {
     /**
-     * UpLoad files Dicoms
+     * UpLoad files eegID
      */
+
     public function upLoad_file_eegId(Request $request)
     {
-        
-        $existingFile = FileTest::where('eeg_id', $request->eegid)->where('file', $request->file('file')->getClientOriginalName())->first();
-
+        $fileName = $request->file('file')->getClientOriginalName();
+        $existingFile = FileTest::where('eeg_id', $request->eegid)->first();
         $eeg = EEG::findOrFail($request->eegid);
-
+    
         if ($existingFile) {
-            // El registro existe
-            // Borra el archivo existente
+            // Si existe un archivo, lo eliminamos
             Storage::delete('public/' . $existingFile->path);
-            
-            // Actualiza los datos del registro existente
-            $existingFile->file = $request->file('file')->getClientOriginalName();
-            $existingFile->path = $request->file('file')->storeAs('FilesEEG', $existingFile->file, 'public');
-            $eeg->filepath = $existingFile->path;
-            $existingFile->save();
-            $eeg->save();
-            
-            return response()->json(["msg" => "El archivo existente ha sido actualizado"]);
-        } else {
-            // El registro no existe, crea uno nuevo
-            $newFile = new FileTest();
-            $newFile->eeg_id = $request->eegid;
-            $newFile->file   = $request->file('file')->getClientOriginalName();
-            $newFile->path   = $request->file('file')->storeAs('FilesEEG', $newFile->file, 'public');
-                        
-            $eeg->filepath = $newFile->path;
-            $eeg->save();
-            $newFile->save();
-            
-            return response()->json(['path' => $newFile->file, "msg" => "Archivo subido correctamente"]);
-        }    
+            $existingFile->delete();
+        }        
+        $newFile = new FileTest();
+        $newFile->eeg_id = $request->eegid;
+        $newFile->file = $fileName;
+        $newFile->path = $request->file('file')->storeAs('FilesEEG', $fileName, 'public');    
+        $eeg->filepath = $newFile->path;
+    
+        // Guardamos tanto el nuevo archivo como el EEG
+        $newFile->save();
+        $eeg->save();
+    
+        return response()->json([
+            "success" => true,
+            'path' => $newFile->file, 
+            "message" => "file upload successfully"]);
     }
 
     /**
-     * Download Dicoms
+     * Download eegId
      */
-    public function download_file_eegId(Request $request)
+    public function download_file_eegId($eegid)
     {
-        $tps = FileTest::where('eeg_id', $request->eegid)->where('file',$request->file)->first();
-                
+        $tps = FileTest::where('eeg_id', $eegid)->first();
         if($tps)
         {
             $pathToFile = Storage::path('public/FilesEEG/' . $tps->file);
@@ -62,8 +54,7 @@ class FileTestController extends Controller
                 'Content-Type' => 'application/json',
                 'file_name' => 'attachment; filename="' . $tps->file . '"',
                 'file_size' => $fileSize * 8,                
-            ];
-            
+            ];   
             return response()->download($pathToFile, $tps->file,$headers);
         }
     }   

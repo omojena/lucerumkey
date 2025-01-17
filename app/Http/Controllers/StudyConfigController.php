@@ -20,10 +20,9 @@ class StudyConfigController extends Controller
      */
     public function index()
     {
-        $studyConfig = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->get();
+        $studyConfig = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->with('ApplicationDoseConfig')->get();
         if($studyConfig->isEmpty()){
-             // El registro está vacío, muestra un mensaje
-            return response()->json([
+            return response()->json([ 
                 "success" => false,
                 'message' => 'This model is associated with a company'
             ], Response::HTTP_BAD_REQUEST);
@@ -41,7 +40,7 @@ class StudyConfigController extends Controller
                 $validator = Validator::make($request->all(),[
                     'studyid'               => ['required','integer',Rule::exists('studies', 'id')],
                     'investigationtypeid'   => ['required','integer',Rule::exists('investigation_types', 'id')],
-                    'extraconfig'           => 'nullable|string|max:255'
+                    'extraconfig'           => 'nullable'
                 ]);
 
                 if ($validator->fails()) {
@@ -53,7 +52,11 @@ class StudyConfigController extends Controller
                     $studyConfig = new StudyConfig();
                     $studyConfig->study_id              = $request->studyid;
                     $studyConfig->investigationtype_id  = $request->investigationtypeid;
-                    $studyConfig->extraconfig           = $request->extraconfig;
+                    if (is_array($request->extraconfig)) {
+                        $studyConfig->extraconfig = json_encode($request->extraconfig);
+                    } else {
+                        $studyConfig->extraconfig = $request->extraconfig; // Si ya es un string JSON válido
+                    }
                     $studyConfig->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
                     $studyConfig->createdby             = Auth::user()->id;
                     $studyConfig->lastupdatedby         = Auth::user()->id;
@@ -78,10 +81,10 @@ class StudyConfigController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(StudyConfig $studyConfig)
+    public function show(Request $request)
     {
         try {
-            $studyConfig = StudyConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$studyConfig->id)->first();
+            $studyConfig = StudyConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->study_config)->first();
             // El registro no está vacío, devolver los recursos
             return StudyConfigResource::collection(collect([$studyConfig]));
         } catch (\Throwable $th) {
@@ -100,7 +103,7 @@ class StudyConfigController extends Controller
     public function update(Request $request)
     {
         try {
-            $studyConfig = StudyConfig::findorfail($request->studyConfig);
+            $studyConfig = StudyConfig::findorfail($request->study_config);
             $validator = Validator::make($request->all(),[
                 'studyid'               => ['required','integer',Rule::exists('studies', 'id')],
                 'investigationtypeid'   => ['required','integer',Rule::exists('investigation_types', 'id')],
@@ -114,12 +117,15 @@ class StudyConfigController extends Controller
                 ], 422); // Código de estado 422: Entidad no procesable
             }else{
                 $studyConfig->study_id              = $request->studyid;
-                $studyConfig->investigationtype_id  = $request->investigationtypeid;
-                $studyConfig->extraconfig           = $request->extraconfig;
-                $studyConfig->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $studyConfig->createdby             = Auth::user()->id;
-                $studyConfig->lastupdatedby         = Auth::user()->id;
-                $studyConfig->save();
+                    $studyConfig->investigationtype_id  = $request->investigationtypeid;
+                    if (is_array($request->extraconfig)) {
+                        $studyConfig->extraconfig = json_encode($request->extraconfig);
+                    } else {
+                        $studyConfig->extraconfig = $request->extraconfig; // Si ya es un string JSON válido
+                    }
+                    $studyConfig->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                    $studyConfig->lastupdatedby         = Auth::user()->id;
+                    $studyConfig->save();
 
                 return response()->json([
                     "success"       => true,
@@ -140,17 +146,16 @@ class StudyConfigController extends Controller
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
         }
-
     }
-
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(StudyConfig $studyConfig)
+    public function destroy(Request $request)
     {
         try {
-            $studyConfig = StudyConfig::findorfail($studyConfig)->first();
+            $studyConfig = StudyConfig::findorfail($request->study_config);
             $studyConfig->is_deleted = True;
+            $studyConfig->save();
             
             return response()->json([
                 "success" => true,

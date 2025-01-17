@@ -5,10 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class AnalysisType extends Model
+class DataType extends Model
 {
     use HasFactory;
-    
+
     protected $fillable =[
         'name', 'createdby', 'ownercompany', 'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
     ];
@@ -18,6 +18,6 @@ class AnalysisType extends Model
     ];
 
     public function Study(){
-        return $this->hasMany(Study::class,'analysis_type_id');
+        return $this->hasMany(Study::class,'datatype_id');
     }
 }

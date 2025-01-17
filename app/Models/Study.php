@@ -12,7 +12,7 @@ class Study extends Model
     protected $fillable =[
         'type_id', 'design_id', 'name', 'uid', 'version', 'state', 'datacollectionf', 'locked',
         'lockedby', 'lockedmoment','valid', 'createdby', 'ownercompany', 'lastupdatedby', 
-        'created_at', 'updated_at' , 'deleted_at' , 'analysis_type_id'
+        'datatype_id','created_at', 'updated_at' , 'deleted_at' , 'analysis_type_id','config_id'
     ];
 
     protected $hidden = [
@@ -59,6 +59,11 @@ class Study extends Model
 
     public function AnalysisType() {
         return $this->belongsTo(AnalysisType::class,'analysis_type_id'); 
+    }
+
+    public function StudyConfig()
+    {
+        return $this->belongsTo(StudyConfig::class, 'config_id');
     }
 
     

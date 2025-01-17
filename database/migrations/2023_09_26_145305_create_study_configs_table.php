@@ -13,13 +13,11 @@ return new class extends Migration
     {
         Schema::create('study_configs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('study_id')->nullable()
-                    ->constrained('study_configs')->cascadeOnUpdate() 
-                    ->cascadeOnDelete();
+            $table->foreignId('study_id')->nullable(); 
             $table->foreignId('investigationtype_id')->nullable()
                     ->constrained('investigation_types')->cascadeOnUpdate() 
                     ->cascadeOnDelete();
-            $table->json('extraconfig')->nullable();
+            $table->jsonb('extraconfig')->nullable();
             $table->foreignId('createdby')
                         ->constrained('users')->cascadeOnUpdate()
                         ->nullOnDelete();

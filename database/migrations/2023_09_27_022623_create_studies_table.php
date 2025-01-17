@@ -13,19 +13,20 @@ public function up(): void
 {
         Schema::create('studies', function (Blueprint $table) {
                 $table->id(); 
-                $table->string('type_id')->nullable();
+                $table->foreignId('type_id')->constrained('study_configs')
+                        ->cascadeOnUpdate()->cascadeOnDelete();
                 $table->foreignId('config_id')->nullable()
                         ->constrained('study_configs')->cascadeOnUpdate() 
                         ->cascadeOnDelete();                        
-                $table->foreignId('design_id')->nullable()
-                        ->constrained('study_designs')->cascadeOnUpdate() 
-                        ->cascadeOnDelete();
-                $table->foreignId('analysis_type_id')->nullable()
+                $table->foreignId('design_id')->constrained('study_designs')
+                        ->cascadeOnUpdate()->cascadeOnDelete();
+                /*$table->foreignId('analysis_type_id')->nullable()
                         ->constrained('analysis_types')->cascadeOnUpdate() 
-                        ->cascadeOnDelete();
+                        ->cascadeOnDelete();*/
+                $table->string('datatype_id')->nullable();
                 $table->string('name'); 
                 $table->string('uid')->nullable();
-                $table->integer('version')->default(0);
+                $table->integer('version')->nullable();
                 $table->enum('state',["Verification required","Design completed","Data entered","Analysis requested",
                                         "Verified","Analysis in progress","Analysis completed",'Draft'])->default('Draft');
                 $table->string('datacollectionf')->nullable();

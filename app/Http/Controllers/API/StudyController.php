@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Events\CreateApplicationDoseConfigEvent;
+use App\Events\CreateStudyConfigEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AllStudiesResource;
 use App\Http\Resources\StudyResource;
 use App\Models\Compound;
 use App\Models\Dosage;
+use App\Models\DoseConfig;
 use App\Models\Email;
 use App\Models\Study;
+use App\Models\StudyConfig;
 use App\Models\Subject;
 use App\Notifications\EmailStudyNotification;
 use Carbon\Carbon;
@@ -27,7 +31,7 @@ class StudyController extends Controller
      */
     public function index()
     {
-        $study  = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();        
+        $study  = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('StudyConfig')->get();        
         $study_ids = Study::where('is_deleted', false)
                         ->where('ownercompany', Auth::user()->company_id)
                         ->pluck('id');
@@ -71,7 +75,7 @@ class StudyController extends Controller
             // El registro no está vacío, devolver los recursos         
             return response()->json([
                 "Study" => StudyResource::collection($study),
-                "Names_Compound" => $list_name
+                "Names_Compound" => $list_name,
             ], Response::HTTP_OK);
         }
     }
@@ -84,11 +88,13 @@ class StudyController extends Controller
     { 
         try {
             $validator = Validator::make($request->all(), [
-                //'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
-                'typeid'            => ['required','string'],
-                'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
-                'analysisTypeid'    => ['required','integer',Rule::exists('analysis_types', 'id')],
-                'configid'          => ['required','integer',Rule::exists('study_configs', 'id')],
+                'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+                'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
+                'datatype'          => ['nullable','string'],
+                'valid'             => ['nullable','boolean'],
+                'datacollectionf'   => ['nullable','string'],
+                'version'           => ['nullable','integer'],
+                'configid'          => ['nullable','integer',Rule::exists('study_configs', 'id')],
                 'state'             => 'nullable|in:Draft,Verification required,Design completed,Data entered,Analysis requested,
                                                     Verified,Analysis in progress,Analysis completed',
                 'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
@@ -118,13 +124,13 @@ class StudyController extends Controller
                 $study = new Study();
                 $study->type_id             = $request->typeid;
                 $study->design_id           = $request->designid;
-                $study->analysis_type_id    = $request->analysisTypeid;
-                $study->config_id           = $request->configid;
+                $study->datatype_id         = $request->datatype;
                 $study->uid                 = $request->uid;
                 $study->name                = $request->name;                
-                $study->state               = $request->state ?? 'Dash';
+                $study->state               = $request->has('state') ? $request->state : 'Draft';
+                $study->version             = $request->version ?? 0;
                 // $study->locked           = $request->locked;
-                // $study->lockedby         = $request->lockedby;
+                // $study->lockedby         = $request->lockedby; 
                 // $study->lockedmoment     = $request->lockedmoment;
                 $study->datacollectionf     = $request->datacollectionf;
                 $study->valid               = $request->has('valid') ? $request->valid : true;
@@ -132,10 +138,38 @@ class StudyController extends Controller
                 $study->lastupdatedby       = Auth::user()->id;
                 $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
                 $study->save();
-        
+
+                
+                $data = [
+                    'study_id'          => $study->id, 
+                    'createdby'         => Auth::user()->id,
+                    'lastupdatedby'     => Auth::user()->id,
+                    'ownercompany'      => Auth::user()->company_id,
+                ];
+                //event by created Study Config
+                event(new CreateStudyConfigEvent($data));
+                
+                $studyconfig = StudyConfig::all()->last();
+                $update = Study::find($study->id);
+                $update->config_id = $studyconfig->id;
+                $update->save();
+
+                $data2 = [
+                    'study_id'          => $study->id,
+                    'study_config_id'   =>  $studyconfig->id,
+                    'createdby'         => Auth::user()->id,
+                    'lastupdatedby'     => Auth::user()->id,
+                    'ownercompany'      => Auth::user()->company_id,
+                ];
+                //event to Created Application DoseConfig 
+                event(new CreateApplicationDoseConfigEvent($data2));
+                $applicationdose = DoseConfig::all()->last();
+                
                 return response()->json([
-                    "success" => true,
-                    "study" => $study->id,
+                    "success"   => true,
+                    "study"     => $study->id,
+                    "studyconfig" => $studyconfig->id,
+                    "applicationdose" => $applicationdose->id,
                     "message"   => "Created successfully"
                 ], Response::HTTP_CREATED);
             }        
@@ -197,9 +231,12 @@ class StudyController extends Controller
         try {
         $study = Study::findorfail($request->study);
         $validator = Validator::make($request->all(), [
-            //'typeid'            => ['required','string'],
-            'designid'          => ['nullable','integer',Rule::exists('study_designs', 'id')],
-            'analysisTypeid'    => ['required','integer',Rule::exists('analysis_types', 'id')],
+            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
+            'datatype'          => ['nullable','string'],
+            'valid'             => ['nullable','boolean'],
+            'version'           => ['nullable','integer'],
+            'datacollectionf'   => ['nullable','string'],
             'configid'          => ['required','integer',Rule::exists('study_configs', 'id')],
             'state'             => 'nullable|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed","Draft"',
@@ -254,17 +291,13 @@ class StudyController extends Controller
         }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $study->type_id             = $request->typeid;
             $study->design_id           = $request->designid;
-            $study->analysis_type_id    = $request->analysisTypeid;
+            $study->datatype_id         = $request->datatype;
             $study->config_id           = $request->configid;
             $study->uid                 = $request->uid;            
             $study->name                = $request->name;
-            $study->channeltype         = $request->channeltype;
             $study->datacollectionf     = $request->datacollectionf;
             $study->state               = $request->state;
             $study->version++;
-            // $study->locked           = $request->locked;
-            // $study->lockedby         = $request->lockedby;
-            // $study->lockedmoment     = $request->lockedmoment;
             $study->datacollectionf     = $request->datacollectionf;
             $study->valid              = $request->has('valid') ? $request->valid : true;
             $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;

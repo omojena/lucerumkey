@@ -23,7 +23,8 @@ return new class extends Migration
                 $table->foreignId('experimentalcondition_id')->nullable()
                         ->constrained('experimental_conditions')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->string('filepath')->nullable();                        
+                $table->string('filepath')->nullable();  
+                $table->string('file')->nullable();                      
                 $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
                         ->nullOnDelete();

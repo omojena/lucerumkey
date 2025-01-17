@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -282,5 +283,49 @@ class EEGController extends Controller
         }
         
     }
+
+    /** Subida de ficheros asociados a los study para los eeg */
+
+    public function upLoad_file_eegId(Request $request)
+    {
+        $fileName = $request->file('file')->getClientOriginalName();
+        $existingFile = EEG::where('id', $request->eegid)->first();
+        $eeg = EEG::findOrFail($request->eegid);
+    
+        if ($existingFile) {
+            // Si existe un archivo, lo eliminamos
+            Storage::delete('public/' . $existingFile->filepath);
+        }        
+        
+        $eeg->file = $fileName;
+        $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id, $fileName, 'public');    
+        $eeg->save();
+    
+        return response()->json([
+            "success" => true,
+            'path' => $eeg->filepath, 
+            "message" => "file upload successfully"
+        ]);
+    }
+
+    /**
+     * Download eegId
+     */
+    public function download_file_eegId($eegid)
+    {
+        $tps = EEG::where('id', $eegid)->first();
+        if($tps)
+        {
+            //$pathToFile = Storage::path('public/FilesEEG/study'.$tps->study_id . $tps->file);
+            $pathToFile = Storage::path('public/'.$tps->filepath);
+            $fileSize = Storage::disk('public')->size($tps->filepath);
+            $headers = [
+                'Content-Type' => 'application/json',
+                'file_name' => 'attachment; filename="' . $tps->file . '"',
+                'file_size' => $fileSize * 8,                
+            ];   
+            return response()->download($pathToFile, $tps->file,$headers);
+        }
+    } 
     
 }

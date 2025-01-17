@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**Aplication dose config */
+
 class DoseConfig extends Model
 {
     use HasFactory;
@@ -18,5 +20,9 @@ class DoseConfig extends Model
     protected $hidden = [
         'is_deleted',
     ];
+
+    public function StudyConfig(){
+        return $this->belongsTo(StudyConfig::class,'study_config_id');
+    }
 
 }

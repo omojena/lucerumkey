@@ -14,6 +14,18 @@ class DoseConfigResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            "id"                => $this->id,
+            "studyid"           => $this->study_id,
+            "studyconfigid"     => $this->study_config_id,
+            "generalspeciesid"  => $this->general_species_id,
+            "generalstrainid"   => $this->general_strain_id,
+            "age"               => $this->age,
+            "ageunit"           => $this->ageunit,
+            "eeguploadtype"     => $this->eeguploadtype,
+            "ownercompany"      => $this->ownercompany,
+            "createdby"         => $this->createdby,
+            "lastupdatedby"     => $this->lastupdatedby
+        ];
     }
 }

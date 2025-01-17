@@ -16,13 +16,39 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+/**
+ * Class AnalysisController
+ * @package App\Http\Controllers
+ *
+ * @OA\PathItem(path="/api/v1/analysis")
+ * @OA\SecurityScheme(
+ *     securityScheme="Bearer",
+ *     type="http",
+ *     scheme="bearer",
+ *     bearerFormat="JWT",
+ *     description="Ingrese el token en el formato: `Bearer {token}`"
+ * )
+ */
 
 class AnalysisController extends Controller
 {
-    
-    /**
-     * Display a listing of the resource.
+   /**
+     * @OA\Get(
+     *     path="/api/v1/analysis",
+     *     summary="Obtener todos los análisis",
+     *     tags={"Análisis"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Mostrar todos los análisis"
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="No autorizado"
+     *     )
+     * )
      */
+
     public function index()
     {
         $analysis = Analysis::Where('is_deleted',false)->get();

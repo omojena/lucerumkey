@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('analysis_types', function (Blueprint $table) {
+        Schema::create('data_types', function (Blueprint $table) {
             $table->id();
             $table->string('name')->unique();
             $table->foreignId('createdby')->nullable()
@@ -31,6 +31,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('analysis_types');
+        Schema::dropIfExists('data_types');
     }
 };

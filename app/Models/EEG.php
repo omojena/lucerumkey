@@ -16,6 +16,7 @@ class EEG extends Model
     ];
     protected $hidden = [
         'is_deleted',
+        'file'
     ]; 
 
     public static function generateUID($subjectid, $experimentalconditionid)

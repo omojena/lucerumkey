@@ -19,7 +19,7 @@ class InvestigationTypeController extends Controller
      */
     public function index()
     {
-        $investigationType = InvestigationType::all();
+        $investigationType = InvestigationType::Where('is_deleted',false)->get();
         if ($investigationType->isEmpty()) {
             return response()->json([
                 "success" => false,
@@ -45,13 +45,18 @@ class InvestigationTypeController extends Controller
                 return response()->json([
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
+                ], 422); 
             } else {
                 $investigationType = new InvestigationType();
-                $investigationType->name = $request->name;
+                $investigationType->name                  = $request->name;
                 $investigationType->createdby             = Auth::user()->id;
                 $investigationType->lastupdatedby         = Auth::user()->id;
                 $investigationType->save();
+                return response()->json([
+                    "success" => true,
+                    "investigationType" => $investigationType->id,
+                    "message"   => "Created successfully"
+                ], Response::HTTP_CREATED);
             }
         } catch (\Throwable $th) {
             throw $th;
@@ -66,11 +71,11 @@ class InvestigationTypeController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(InvestigationType $investigationType)
+    public function show(Request $request)
     {
         try {
-            $investigationType = InvestigationType::Where('id',$investigationType->id)->first();
-            // El registro no está vacío, devolver los recursos
+            $investigationType = InvestigationType::Where('id',$request->investigation_type)->first();
+            
             return InvestigationTypeResource ::collection(collect([$investigationType]));
         } catch (\Throwable $th) {
             throw $th;
@@ -88,7 +93,7 @@ class InvestigationTypeController extends Controller
     public function update(Request $request)
     {
         try {
-            $investigationType = InvestigationType::findorfail($request->investigationType);
+            $investigationType = InvestigationType::findorfail($request->investigation_type);
             $validator = Validator::make($request->all(),[
                 "name" => "required|string|min:1|max:255",
                 
@@ -100,11 +105,16 @@ class InvestigationTypeController extends Controller
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
             } else {
-                $investigationType = new InvestigationType();
-                $investigationType->name = $request->name;
-                $investigationType->createdby             = Auth::user()->id;
-                $investigationType->lastupdatedby         = Auth::user()->id;
+                $investigationType->name            = $request->name;
+                $investigationType->createdby       = Auth::user()->id;
+                $investigationType->lastupdatedby   = Auth::user()->id;
                 $investigationType->save();
+
+                return response()->json([
+                    "success" => true,
+                    "investigationType" => $investigationType->id,
+                    "message"   => "Updated successfully"
+                ], Response::HTTP_OK);
             }
         } catch (\Throwable $th) {
             throw $th;
@@ -124,8 +134,31 @@ class InvestigationTypeController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(InvestigationType $investigationType)
+    public function destroy(Request $request)
     {
-        //
+        try {
+            $investigationType = InvestigationType::findorfail($request->investigation_type);
+            $investigationType->is_deleted = true;
+            $investigationType->save();
+
+            return response()->json([
+                "success" => true,
+                "investigationType" => $investigationType->id,
+                "message"   => "deleted successfully"
+            ], Response::HTTP_OK);
+
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e){
+            return response()->json([
+                "success" => false,
+                'error' => 'An error occurred: '. $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found ". $e->getMessage()
+            ], Response::HTTP_NOT_FOUND);
+        }
     }
 }

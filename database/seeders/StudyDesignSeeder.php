@@ -13,7 +13,7 @@ class StudyDesignSeeder extends Seeder
      */
     public function run(): void
     {
-        /*DB::table('study_designs')->insert([
+        DB::table('study_designs')->insert([
             [
                 'name'          => 'Parallel Single Dose',
                 'createdby'     => 1,
@@ -29,6 +29,6 @@ class StudyDesignSeeder extends Seeder
                 'createdby'     => 1,
                 'ownercompany'  => 1,
             ]
-        ]);*/
+        ]);
     }
 }

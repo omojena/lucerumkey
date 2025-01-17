@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use App\Events\CreateApplicationDoseConfigEvent;
+use App\Events\CreateStudyConfigEvent;
 use App\Events\SpecieDelete;
 use App\Events\UserAuthenticated;
+use App\Listeners\CreateApplicationDoseConfigListener;
+use App\Listeners\CreateStudyConfigListener;
 use App\Listeners\DeleteCascadeRelatedSpecies;
 use App\Listeners\LogUserAuthentication;
 use BeyondCode\LaravelWebSockets\Facades\WebSocketsRouter;
@@ -26,6 +30,12 @@ class EventServiceProvider extends ServiceProvider
         ],
         SpecieDelete::class => [
             DeleteCascadeRelatedSpecies::class,
+        ],
+        CreateStudyConfigEvent::class => [
+            CreateStudyConfigListener::class,
+        ],
+        CreateApplicationDoseConfigEvent::class => [
+            CreateApplicationDoseConfigListener::class,
         ],
     ];
 
