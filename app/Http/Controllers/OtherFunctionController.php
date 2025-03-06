@@ -16,6 +16,7 @@ use App\Models\StudyConfig;
 use App\Models\StudyDesign;
 use App\Models\StudyType;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 class OtherFunctionController extends Controller
@@ -30,14 +31,18 @@ class OtherFunctionController extends Controller
         $studyConfig    = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->get();
         $LevelUnit      = LevelUnit::Where('is_deleted',false)->get();
         
+        $headers = [
+            'Content-Type' => 'application/json',
+        ];                
         return response()->json([
             "StudyType"         => StudyTypeResource::collection($Studytype),
             "Studydesign"       => StudyTypeResource::collection($Studydesign),
-            "DataType"      => StudyTypeResource::collection($DataType),
+            "DataType"          => StudyTypeResource::collection($DataType),
             "Investigationtype" => InvestigationTypeResource::collection($Investigationtype),
             "DoseRoute"         => DosageRouteResource::collection($DoseRoute),
             "StudyConfig"       => StudyConfigResource::collection($studyConfig),
             "LevelUnit"         => LevelUnitResources::collection($LevelUnit)
-        ]);
+
+        ], Response::HTTP_OK, $headers = ['Content-Type' => 'application/json']);
     }
 }

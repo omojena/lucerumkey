@@ -14,19 +14,20 @@ use Illuminate\Support\Facades\Validator;
 
 class DataTypeController extends Controller
 {
+    
     /**
      * Display a listing of the resource.
-     */
+     */ 
     public function index()
     {
-        $datatype = DataType::Where('is_deleted',false)->get();
-        if ($datatype->isEmpty()){
+        $analysisType = DataType::Where('is_deleted',false)->get();
+        if ($analysisType->isEmpty()){
             return response()->json([
                 "success" => false,
                 'message' => 'This model is empty'
             ], Response::HTTP_BAD_REQUEST);
         } else{
-            return AnalysisTypeResource::collection($datatype);
+            return AnalysisTypeResource::collection($analysisType);
         }
     }
 
@@ -46,16 +47,16 @@ class DataTypeController extends Controller
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
             } else {
-                $datatype = new DataType();
-                $datatype->name            = $request->name;
-                $datatype->createdby       = Auth::user()->id;
-                $datatype->lastupdatedby   = Auth::user()->id;
-                //$datatype->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $datatype->save();
+                $analysisType = new DataType();
+                $analysisType->name            = $request->name;
+                $analysisType->createdby       = Auth::user()->id;
+                $analysisType->lastupdatedby   = Auth::user()->id;
+                //$analysisType->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $analysisType->save();
         
                 return response()->json([
                     "success" => true,
-                    "DataType" => $datatype->id,
+                    "datatype" => $analysisType->id,
                     "message"   => "Created successfully"
                 ], Response::HTTP_CREATED);
             }
@@ -75,8 +76,8 @@ class DataTypeController extends Controller
     public function show(DataType $datatype)
     {
         try {
-            $datatype = DataType::find($datatype);
-            return AnalysisTypeResource::collection(collect($datatype));   
+            $analysisType = DataType::find($datatype->id);
+            return AnalysisTypeResource::collection(collect([$analysisType]));           
         } catch (\Throwable $th) {
             throw $th;
         } catch (ModelNotFoundException $e) {
@@ -85,10 +86,7 @@ class DataTypeController extends Controller
                 'message' => "This model not found "
             ], Response::HTTP_NOT_FOUND);
         }        
-    
-
     }
-
     
     /**
      * Update the specified resource in storage.
@@ -96,9 +94,9 @@ class DataTypeController extends Controller
     public function update(Request $request)
     {
         try {
-            $datatype = DataType::findorfail($request->datatype);
+            $analysisType = DataType::findorfail($request->datatype);
             $validator = Validator::make($request->all(), [
-                'name'            => 'required|string|min:1|max:255|unique:data_types,name,'. $datatype->id,                
+                'name'            => 'required|string|min:1|max:255|unique:data_types,name,'. $analysisType->id,                
             ]);
             
             if ($validator->fails()) {
@@ -107,15 +105,15 @@ class DataTypeController extends Controller
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
             } else {
-                $datatype->name            = $request->name;
-                $datatype->createdby       = Auth::user()->id;
-                $datatype->lastupdatedby   = Auth::user()->id;
-                //$datatype->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $datatype->save();
+                $analysisType->name            = $request->name;
+                $analysisType->createdby       = Auth::user()->id;
+                $analysisType->lastupdatedby   = Auth::user()->id;
+                //$analysisType->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $analysisType->save();
         
                 return response()->json([
                     "success" => true,
-                    "DataType" => $datatype->id,
+                    "datatype" => $analysisType->id,
                     "message"   => "Updated successfully"
                 ], Response::HTTP_OK);
             }
@@ -135,15 +133,15 @@ class DataTypeController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $datatype = DataType::findorfail($request->datatype);
-            $datatype->is_deleted = true;
-            $datatype->deleted_at = Carbon::now();
+            $analysisType = DataType::findorfail($request->datatype);
+            $analysisType->is_deleted = true;
+            $analysisType->deleted_at = Carbon::now();
 
-            $datatype->save();
+            $analysisType->save();
 
             return response()->json([
                 "success" => true,
-                "Analysis Type" => $datatype->id,
+                "datatype" => $analysisType->id,
                 "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
         } catch (\Throwable $th) {

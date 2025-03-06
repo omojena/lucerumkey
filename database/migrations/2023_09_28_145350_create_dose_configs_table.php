@@ -20,10 +20,10 @@ return new class extends Migration
                         ->constrained('study_configs')->cascadeOnUpdate() 
                         ->cascadeOnDelete();    
                 $table->foreignId('general_species_id')->nullable()
-                        ->constrained('study_configs')->cascadeOnUpdate() 
+                        ->constrained('species')->cascadeOnUpdate() 
                         ->cascadeOnDelete();
-                $table->foreignId('general_strain_id')->nullable()
-                        ->constrained('study_configs')->cascadeOnUpdate() 
+                $table->foreignId('general_strain_id')->nullable() 
+                        ->constrained('strains')->cascadeOnUpdate() 
                         ->cascadeOnDelete();
                 $table->float('age');
                 $table->enum('ageunit',["Y","M","W","D"])->nullable();

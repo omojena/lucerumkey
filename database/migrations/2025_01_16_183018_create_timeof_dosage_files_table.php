@@ -13,7 +13,23 @@ return new class extends Migration
     {
         Schema::create('timeof_dosage_files', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('study_id')->nullable()
+            ->constrained('studies')->cascadeOnUpdate()
+            ->cascadeOnDelete();
+            $table->string('file');
+            $table->string('path');
+            $table->foreignId('createdby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->nullOnDelete();
+            $table->foreignId('lastupdatedby')->nullable()
+                    ->constrained('users')->cascadeOnUpdate() 
+                    ->nullOnDelete();
+            $table->foreignId('ownercompany')->nullable()
+                    ->constrained('companies')->cascadeOnUpdate()
+                    ->cascadeOnDelete();
+            $table->boolean('is_deleted')->default(false);
             $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
         });
     }
 

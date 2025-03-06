@@ -39,14 +39,14 @@ class LevelUnitController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'name'              => 'required|min:1|max:255,|string|unique:level_units,name',
+                'name'              =>  'required|string|min:1|max:255|unique:level_units,name',
             ]);
         
             if ($validator->fails()) {
                 return response()->json([
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
+                ], Response::HTTP_UNPROCESSABLE_ENTITY); // Código de estado 422: Entidad no procesable
             } else {
                 $unit = new LevelUnit();
                 $unit->name            = $request->name;
@@ -55,10 +55,10 @@ class LevelUnitController extends Controller
                 $unit->save();
     
                 return response()->json([
-                    "success" => true,
+                    "success"   => true,
                     "LevelUnit" => $unit->id,
                     "message"   => "Created successfully"
-                ], Response::HTTP_OK);
+                ], Response::HTTP_CREATED);
             }
         } catch (\Throwable $th) {
             throw $th;

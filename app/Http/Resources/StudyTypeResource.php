@@ -29,10 +29,8 @@ class StudyTypeResource extends JsonResource
                     $targetactivity[] = $targetInstance; // Almacenar la instancia encontrada
                 }
             }
-        }else{
-            
         }
-
+        
         return [
             "id"                => $this->id,
             "name"              => $this->name,

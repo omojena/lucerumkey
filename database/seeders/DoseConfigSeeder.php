@@ -22,15 +22,17 @@ class DoseConfigSeeder extends Seeder
                 'general_strain_id' => 1,
                 'age' => 1.1,
                 'ageunit' => "M",
-                'eeguploadtype' => "None"            
+                'eeguploadtype' => "None" ,
+                'ownercompany' => 1                      
             ],[
                 'study_id' => 1,
                 'study_config_id' => 2,
                 'general_species_id' => 1,
-                'general_strain_id' => 1,
+                'general_strain_id' => 1, 
                 'age' => 1.1,
                 'ageunit' => "M",
-                'eeguploadtype' => "None"            
+                'eeguploadtype' => "None",            
+                'ownercompany' => 1            
             ]
             
         ]);

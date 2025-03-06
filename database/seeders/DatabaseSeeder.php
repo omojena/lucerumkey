@@ -19,11 +19,12 @@ class DatabaseSeeder extends Seeder
     {
             $this->call([
                 CompanySeeder::class,
-                UserSeeder::class,
+                UserSeeder::class,                
                 DataTypeSeeder::class,
                 StudyDesignSeeder::class,
                 EmailSeeder::class,
                 SpecieSeeder::class,
+                StrainSeeder::class,
                 TargetActivitySeeder::class,
                 StudyTypeSeeder::class,
                 EmployeeSeeder::class,
@@ -31,8 +32,7 @@ class DatabaseSeeder extends Seeder
                 StudyConfigSeeder::class,
                 StudySeeder::class,                
                 DoseConfigSeeder::class,
-                TimePointSeeder::class,
-                StrainSeeder::class,
+                TimePointSeeder::class,                
                 GroupSeeder::class,
                 SubjectSeeder::class,
                 TargetClassSeeder::class,

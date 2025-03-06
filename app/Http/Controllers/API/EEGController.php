@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\EEGResource;
 use App\Models\EEG;
 use App\Models\Study;
+use App\Models\TimeofDosageFile;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -232,12 +233,25 @@ class EEGController extends Controller
                     ->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
                     ->get();
+        $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)
+                                            ->Where('ownercompany', Auth::user()->company_id)
+                                            ->where('study_id',$request->studyid)
+                                            ->first();
         if ($eeg->isEmpty()) {
             // El registro está vacío, muestra un mensaje
-            return response()->json(['message' => 'not found records']);
+            return response()->json([
+                'success' => true,
+                'message' => 'not found records'
+            ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos
-            return EEGResource::collection($eeg);
+            return response()->json([
+                "eeg" => EEGResource::collection($eeg),
+                "TimeOfDosageFile" => [
+                    "Fileid" => $timeofdosagefile->id,
+                    "path" => $timeofdosagefile->path,
+                ]     
+            ], Response::HTTP_OK, $headers = ['Content-Type' => 'application/json']);
         } 
     }
 

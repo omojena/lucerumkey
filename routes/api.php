@@ -40,6 +40,7 @@ use App\Http\Controllers\StudyConfigController;
 use App\Http\Controllers\StudySubjectFileController;
 use App\Http\Controllers\TargetActivityController;
 use App\Http\Controllers\DataTypeController;
+use App\Http\Controllers\TimeofDosageFileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
@@ -215,8 +216,8 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::resource('target_activity',TargetActivityController::class);
 
     /** Analysis Type */
-    Route::resource('datatype', AnalysisTypeController::class);
-    Route::put('datatype_delete/{datatype}',[AnalysisTypeController::class,'destroy']);
+    Route::resource('datatype', DataTypeController::class);
+    Route::put('datatype_delete/{datatype}',[DataTypeController::class,'destroy']);
 
     /**Application dose configuration */
     Route::resource('application_dose',DoseConfigController::class);
@@ -268,6 +269,14 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::post('delete_studys',[StudySubjectFileController::class,'deleteFileByStudyid']);
     Route::post('download_filestudy',[StudySubjectFileController::class,'download_file_study']);
 
+/**
+ * File upload Time of Dosage File
+ */
+    Route::resource('time_of_dosage_file',TimeofDosageFileController::class);
+    Route::put('delete_time_of_dosage_file',[TimeofDosageFileController::class,'destroy']);
+    Route::post('upload_files_time_of_dosage',[TimeofDosageFileController::class,'upLoad_file_Dosage']);
+    Route::get('download_files_time_of_dosage/{eegid}',[TimeofDosageFileController::class,'download_file_eegId']);
+
 /** */
     Route::get('timepoint_by_studyID/{studyid}',[TimePointController::class,'TimepointByStudyId']);
     Route::get('experimental_by_studyID/{studyid}',[ExperimentalConditionController::class,'ExperimentalByStudyId']);
@@ -307,9 +316,9 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 
 });
 
-
-
-
+/**
+ * public endpoint 
+ */
 Route::group(['prefix'=>'v1'],function(){    
     Route::post('login', [AutenticateController::class,'authenticate']);
     

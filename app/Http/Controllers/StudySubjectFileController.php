@@ -51,6 +51,7 @@ class StudySubjectFileController extends Controller
             $studysubject->createdby        = Auth()->user()->id;
             $studysubject->lastupdatedby    = Auth()->user()->id;
             $studysubject->ownercompany     = Auth()->user()->id;
+            $studysubject->save();
 
             return response()->json([
                 "success" => false,
@@ -197,6 +198,7 @@ class StudySubjectFileController extends Controller
                 $study->save();
                 
                 return response()->json([
+                    "success" => true,
                     'path' => $newFile->file, 
                     "message" => "File uploaded successfully"
                 ]);
@@ -207,7 +209,7 @@ class StudySubjectFileController extends Controller
             return response()->json([
                 'success' => false,
                 'error' => 'An error occurred while upload the file: ' . $e->getMessage()
-            ], 500);
+            ], Response::HTTP_INTERNAL_SERVER_ERROR); // Código de estado 500
         }  
     }
 
