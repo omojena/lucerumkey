@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
+use App\Events\CreateAnalysisEvent;
 use App\Events\CreateApplicationDoseConfigEvent;
+use App\Events\CreateResultFilesEvent;
 use App\Events\CreateStudyConfigEvent;
 use App\Events\SpecieDelete;
 use App\Events\UserAuthenticated;
+use App\Listeners\CreateAnalysisListener;
 use App\Listeners\CreateApplicationDoseConfigListener;
+use App\Listeners\CreateResultFilesListener;
 use App\Listeners\CreateStudyConfigListener;
 use App\Listeners\DeleteCascadeRelatedSpecies;
 use App\Listeners\LogUserAuthentication;
@@ -36,6 +40,12 @@ class EventServiceProvider extends ServiceProvider
         ],
         CreateApplicationDoseConfigEvent::class => [
             CreateApplicationDoseConfigListener::class,
+        ],
+        CreateAnalysisEvent::class =>[
+            CreateAnalysisListener::class,
+        ],
+        CreateResultFilesEvent::class =>[
+            CreateResultFilesListener::class,
         ],
     ];
 

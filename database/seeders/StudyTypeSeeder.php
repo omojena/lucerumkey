@@ -62,6 +62,13 @@ class StudyTypeSeeder extends Seeder
                 'createdby'  => 1,
                 'ownercompany' => 1,
                 'lastupdatedby' => 1  
+            ],
+            [
+                'name' => 'Homo Sapiens',
+                'target_activity' =>"[1,2,3]",
+                'createdby'  => 1,
+                'ownercompany' => 1,
+                'lastupdatedby' => 1  
             ]
             
         ]);

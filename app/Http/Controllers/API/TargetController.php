@@ -72,7 +72,7 @@ class TargetController extends Controller
     
                 return response()->json([
                     "success" => true,
-                    "target" => $target->target->id,
+                    "target" => $target->id,
                     "message"   => "Created successfully"
                 ], Response::HTTP_CREATED);   
             }
@@ -146,14 +146,14 @@ class TargetController extends Controller
         
                 return response()->json([
                     "success" => true,
-                    "target" => $target->target->id,
+                    "target" => $target->id,
                     "message"   => "Update successfully"
                 ], Response::HTTP_OK);
             } else {
                 return response()->json([
                     "success" => false,
                     "message" => "This user does not have an associated company."
-                ], 500);
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }  
         } catch (\Throwable $th) {
             throw $th;
@@ -183,7 +183,7 @@ class TargetController extends Controller
             DB::commit();
             return response()->json([
                 "success" => true,
-                "target" => $target->target->id,
+                "target" => $target->id,
                 "message"   => "Deleted successfully"
             ], Response::HTTP_OK);
 

@@ -17,6 +17,7 @@ class AnalysisResource extends JsonResource
         return [
             "id"            => $this->id,
             "requestid"     => $this->request_id,
+            "notes"         => $this->notes,
             "state"         => $this->state,         
             "createdby"     => $this->createdby,     
             "ownercompany"  => $this->ownercompany,  

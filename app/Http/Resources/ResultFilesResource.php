@@ -17,8 +17,10 @@ class ResultFilesResource extends JsonResource
         return [
             "id"        => $this->id,
             "studyid"   => $this->study_id,
+            "analysisid"   => $this->analysisid,
             "studyversion"  => $this->studyversion,
             "filepath"      => $this->filepath,
+            "file"          => $this->file,
             "analysisid"    => $this->analysis_id,
             "createdby"     => $this->createdby,
             "lastupdatedby" => $this->lastupdatedby,

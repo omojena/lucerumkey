@@ -21,19 +21,16 @@ class TargetActivityController extends Controller
             $targetActivity = TargetActivity::all();
             if($targetActivity->isEmpty()){
                 return response()->json([
-                    "success" => false,
+                    "success" => true,
                     "message" => "This model is empty"
                 ],Response::HTTP_OK);
             }else{
                 return $targetActivity;    
             }
-
         } catch (\Throwable $th) {
             throw $th;
-        }
-        
+        }        
     }
-
     /**
      * Store a newly created resource in storage.
      */
@@ -48,29 +45,26 @@ class TargetActivityController extends Controller
                 return response()->json([
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
+                ], Response::HTTP_INTERNAL_SERVER_ERROR); 
+            } else {
+                $targetActivity = new TargetActivity();
+                $targetActivity->target_activity = $request->target_activity;
+                $targetActivity->save();
+
+                return response()->json([
+                    "success" => true,
+                    "message" => "Target activity created successfully"
+                ],Response::HTTP_CREATED);
             }
-
-            $targetActivity = new TargetActivity();
-            $targetActivity->target_activity = $request->target_activity;
-            $targetActivity->save();
-            return response()->json([
-                "success" => true,
-                "message" => "Target activity created successfully"
-            ],Response::HTTP_CREATED);
-
         } catch (\Throwable $th) {
             throw $th;
-
         } catch (\Exception $e) {
             return response()->json([
                 "success" => false,
                 "message" => "An error occurred: " . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-        
+        }        
     }
-
     /**
      * Display the specified resource.
      */
@@ -88,7 +82,6 @@ class TargetActivityController extends Controller
             ],Response::HTTP_NOT_FOUND);
         } 
     }
-
     /**
      * Update the specified resource in storage.
      */
@@ -104,15 +97,16 @@ class TargetActivityController extends Controller
                 return response()->json([
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }
-            $targetActivity->target_activity = $request->target_activity;
-            $targetActivity->save();
-            return response()->json([
-                "success" => true,
-                "message" => "Target Activity updated successfully"
-            ], Response::HTTP_OK);       
+                ], Response::HTTP_INTERNAL_SERVER_ERROR); // Código de estado 422: Entidad no procesable
+            }else{
+                $targetActivity->target_activity = $request->target_activity;
+                $targetActivity->save();
 
+                return response()->json([
+                    "success" => true,
+                    "message" => "Target Activity updated successfully"
+                ], Response::HTTP_OK);       
+            }
         } catch (\Throwable $th) {
             throw $th;
 
@@ -142,9 +136,9 @@ class TargetActivityController extends Controller
             $targetActivity->save();
 
             return response()->json([
-                "success" => true,
-                "TargetAnalysis" => $targetActivity->id,
-                "msg"   => "Deleted successfully"
+                "success"           => true,
+                "TargetAnalysis"    => $targetActivity->id,
+                "message"           => "Deleted successfully"
             ], Response::HTTP_OK);    
 
         } catch (\Throwable $th) {
@@ -155,8 +149,6 @@ class TargetActivityController extends Controller
                 "success" => false,
                 "message" => "This model not found"
             ], Response::HTTP_NOT_FOUND);
-        }
-
-        
+        }        
     }
 }

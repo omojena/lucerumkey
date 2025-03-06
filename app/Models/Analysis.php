@@ -12,6 +12,7 @@ class Analysis extends Model
     protected $fillable =[
         'request_id',
         'state', 
+        'notes',
         'createdby',
         'ownercompany',
         'lastupdatedby',

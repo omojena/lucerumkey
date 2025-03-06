@@ -7,6 +7,7 @@ use App\Models\Analysis;
 use App\Http\Requests\StoreAnalysisRequest;
 use App\Http\Requests\UpdateAnalysisRequest;
 use App\Http\Resources\AnalysisResource;
+use App\Models\AnalysisRequest;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -32,7 +33,7 @@ use Illuminate\Validation\Rule;
 
 class AnalysisController extends Controller
 {
-   /**
+    /**
      * @OA\Get(
      *     path="/api/v1/analysis",
      *     summary="Obtener todos los análisis",
@@ -53,7 +54,7 @@ class AnalysisController extends Controller
     {
         $analysis = Analysis::Where('is_deleted',false)->get();
         if($analysis->isEmpty()){
-            return response()->json([
+            return Response()->json([
                 "success" => false,
                 "message" => "This model is empty"
             ], Response::HTTP_OK);
@@ -69,8 +70,8 @@ class AnalysisController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'requestid'    => ['required','integer',Rule::exists('analysis_requests', 'id')],
-                'state'        => 'required|in:"Empty"',
+                'requestid'    => ['required','integer','unique:analyses,request_id',Rule::exists('analysis_requests', 'id')],
+                'state'        => 'required|in:"Draft","In Progress","Completed","Invalid"',
                 'ownercompany' => ['nullable','integer',Rule::exists('companies', 'id')],    
             ]);
 
@@ -82,13 +83,14 @@ class AnalysisController extends Controller
             }        
             $analysis = new Analysis();
             $analysis->request_id       = $request->requestid;
-            $analysis->state            = $request->state;
+            $analysis->notes            = $request->notes;
+            $analysis->state            = $request->has('state') ? $request->state : 'Draft';
             $analysis->createdby        = Auth::user()->id;
             $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $analysis->lastupdatedby    = Auth::user()->id;
             $analysis->save();
     
-            return response()->json([
+            return Response()->json([
                 "success" => true,
                 "Analysisid" => $analysis->id,
                 "message" => "Analysis created correctly"
@@ -98,7 +100,7 @@ class AnalysisController extends Controller
             throw $th;
 
         } catch (\Exception $e){
-            return response()->json([
+            return Response()->json([
                 "success" => false,
                 "message" => "An error occurred while created Analysis: " . $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -113,19 +115,18 @@ class AnalysisController extends Controller
         try {
             $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->findorfail($request->analysi);
             if (!$analysis) {
-                return response()->json([
+                return Response()->json([
                     "success" => false,
                     "message" => "This model not associated with this user"
                 ], Response::HTTP_BAD_REQUEST);
             }else{
                 return AnalysisResource::collection(collect([$analysis])); 
-            }
-            
+            }            
         } catch (\Throwable $th) {
             throw $th;
 
         } catch (ModelNotFoundException $e){
-            return response()->json([
+            return Response()->json([
                 "success" => false,
                 "message" => "Model not found."
             ], Response::HTTP_NOT_FOUND);
@@ -140,8 +141,8 @@ class AnalysisController extends Controller
         try {
             $analysis = Analysis::findorfail($request->analysi);
             $validator = Validator::make($request->all(), [
-                'requestid'     => ['required','integer',Rule::exists('analysis_requests', 'id')],
-                'state'         => 'required|in:"Empty"',
+                'requestid'     => ['required','integer','unique:analyses,request_id'. $analysis->id,Rule::exists('analysis_requests', 'id')],
+                'state'         => 'required|in:"Draft","In Progress","Completed","Invalid"',
                 'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
             ]);
             if ($validator->fails()) {
@@ -151,13 +152,14 @@ class AnalysisController extends Controller
                 ], 422); // Código de estado 422: Entidad no procesable
             }else {
                 $analysis->request_id       = $request->requestid;
-                $analysis->state            = $request->state;
+                $analysis->notes            = $request->notes;
+                $analysis->state            = $request->has('state') ? $request->state : 'Draft';
                 $analysis->createdby        = Auth::user()->id;
                 $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
                 $analysis->lastupdatedby    = Auth::user()->id;
                 $analysis->save();
         
-                return response()->json([
+                return Response()->json([
                     "success" => true,
                     "Analysisid" => $analysis->id,
                     "message" => "Analysis updated correctly"
@@ -212,5 +214,52 @@ class AnalysisController extends Controller
                 "message" => "An error occurred while update Analysis: " . $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }        
+    }
+    /**
+     * get analysis by study id 
+     */
+    public function getBy_StudyId(Request $request){        
+        $analysis = Analysis::where('is_deleted', false)
+                            ->where('ownercompany', Auth::user()->company_id)
+                            ->whereIn('request_id', function($query) {
+                                    $query->select('id')
+                                    ->from('analysis_requests')  // Asegúrate de que el nombre de la tabla sea correcto
+                                    ->where('is_deleted', false)
+                                    ->where('ownercompany', Auth::user()->company_id)   
+                                    ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
+                            })->get();
+        
+        if ($analysis->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Not found records'
+            ], Response::HTTP_NOT_FOUND);
+        } else {            
+            return AnalysisResource::collection($analysis);
+        } 
+    }
+
+    /**
+     * Get analysis by analysisrequest id
+     */
+    public function getByAnalysisRequest(Request $request){
+        try {
+                $analysis = Analysis::Where('is_deleted',false)->where('request_id',$request->requestid)->get();
+                if ($analysis->isEmpty()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Not found records'
+                    ], Response::HTTP_NOT_FOUND);
+                } else {            
+                    return AnalysisResource::collection($analysis);
+                } 
+        } catch (\Throwable $th) {
+            throw $th;
+        }catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found"
+            ], Response::HTTP_NOT_FOUND);
+        }   
     }
 }

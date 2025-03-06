@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
-     */
+     */ 
     public function up(): void
     {
         Schema::create('result_files', function (Blueprint $table) {
@@ -16,11 +16,12 @@ return new class extends Migration
             $table->foreignId('study_id')->nullable()
                     ->constrained('studies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-            $table->foreignId('analysis_id')->nullable()
+            $table->foreignId('analysis_id')->unique()
                     ->constrained('analyses')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-            $table->integer('studyversion');
-            $table->string('filepath');
+            $table->integer('studyversion')->nullable();
+            $table->string('filepath')->nullable(); 
+            $table->string('file')->nullable();
             $table->foreignId('createdby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->nullOnDelete();

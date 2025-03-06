@@ -15,6 +15,7 @@ class ResultFilesSeeder extends Seeder
     {
         DB::table('result_files')->insert([
             'study_id' => 1,
+            'analysis_id' => 1,
             'createdby' => 1,
             'ownercompany' => 1,
             'studyversion' => 1,

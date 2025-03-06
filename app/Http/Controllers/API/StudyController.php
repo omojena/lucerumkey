@@ -308,7 +308,7 @@ class StudyController extends Controller
             if($request->state == 'Analysis completed'){
                 $email = Email::where('user_id', Auth::user()->id)->first();
                 $email->notify(new EmailStudyNotification()); // notification email sent to user for change 
-            }
+            } 
             return response()->json([
                 "success" => true,
                 "study" => $study->id,

@@ -13,6 +13,7 @@ class Kernel extends HttpKernel
         'user' => \App\Http\Middleware\UserMiddleware::class,
         'companyadmin' => \App\Http\Middleware\CompanyAdminMiddleware::class,
         'internaluser' => \App\Http\Middleware\InternalUserMiddleware::class,
+        'quality' => \App\Http\Middleware\QualityControlMiddleware::class,
         'update.last.active' => \App\Http\Middleware\UpdateLastActiveToken::class,
     ];
     /**

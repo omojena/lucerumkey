@@ -12,6 +12,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class StudySubjectFileController extends Controller
 {
@@ -27,13 +28,13 @@ class StudySubjectFileController extends Controller
                     "success" => false,
                     "message" => "This model is empty"
                 ], Response::HTTP_OK);                
+            }else {
+                return $studysubject;
             }
-            return $studysubject;
         } catch (\Throwable $th) {
             throw $th;
         }
     }
-
     /**
      * Store a newly created resource in storage.
      */
@@ -41,26 +42,31 @@ class StudySubjectFileController extends Controller
     {
         try {
             $validator = Validator::make($request->all(),[
-                
+                'studyid'   => ['required','integer',Rule::exists('studies', 'id')],
+                'file'      => ['required']
             ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], Response::HTTP_INTERNAL_SERVER_ERROR); // Código de estado 422: Entidad no procesable
+            }else{
+                $studysubject = new StudySubjectFile();
+                $studysubject->study_id         = $request->studyid;
+                $studysubject->file             = $request->file;
+                $studysubject->path             = $request->path;
+                $studysubject->createdby        = Auth()->user()->id;
+                $studysubject->lastupdatedby    = Auth()->user()->id;
+                $studysubject->ownercompany     = Auth()->user()->id;
+                $studysubject->save();
 
-            $studysubject = new StudySubjectFile();
-            $studysubject->study_id         = $request->study_id;
-            $studysubject->file             = $request->file;
-            $studysubject->path             = $request->path;
-            $studysubject->createdby        = Auth()->user()->id;
-            $studysubject->lastupdatedby    = Auth()->user()->id;
-            $studysubject->ownercompany     = Auth()->user()->id;
-            $studysubject->save();
-
-            return response()->json([
-                "success" => false,
-                "message" => "Study Subject file created successfully"
-            ], Response::HTTP_CREATED);
-
+                return response()->json([
+                    "success" => true,
+                    "message" => "Study Subject file created successfully"
+                ], Response::HTTP_CREATED);
+            }
         } catch (\Throwable $th) {
             throw $th;
-
         } catch (Exception $e){
             return response()->json([
                 "success" => false,
@@ -68,14 +74,14 @@ class StudySubjectFileController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
     }
-
     /**
      * Display the specified resource.
      */
     public function show(StudySubjectFile $studySubjectFile)
     {
         try {
-            //code...
+            $studysubject = StudySubjectFile::Where('is_deleted',false)->first();
+            return $studysubject;
         } catch (\Throwable $th) {
             //throw $th;
         }

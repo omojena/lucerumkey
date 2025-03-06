@@ -39,7 +39,13 @@ class SpecieSeeder extends Seeder
                 'createdby' => 1,
                 'ownercompany' => 1,
                 'description' => '/tmp/',
+            ],[
+                'name' => 'Human',
+                'createdby' => 1,
+                'ownercompany' => 1,
+                'description' => '/tmp/',
             ]
+
             
         ]);
     }

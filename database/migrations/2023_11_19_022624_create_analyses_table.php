@@ -13,10 +13,11 @@ return new class extends Migration
     {
         Schema::create('analyses', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('request_id')->nullable()
+            $table->foreignId('request_id')->unique()
                         ->constrained('analysis_requests')->cascadeOnUpdate()
                         ->cascadeOnDelete();  
-            $table->enum('state',['Empty'])->default('Empty');
+            $table->enum('state',['Completed','Draft', 'In Progress','Invalid'])->default('Draft');
+            $table->string('notes')->nullable();
             $table->foreignId('createdby')->nullable()
                         ->constrained('users')->cascadeOnUpdate()
                         ->nullOnDelete();

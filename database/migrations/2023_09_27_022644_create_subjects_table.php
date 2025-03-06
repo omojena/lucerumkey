@@ -14,7 +14,7 @@ return new class extends Migration
                 Schema::create('subjects', function (Blueprint $table) {
                         $table->id();
                         $table->string('uid');                
-                        $table->foreignId('study_id')
+                        $table->foreignId('study_id') 
                                 ->constrained('studies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();
                         $table->foreignId('species_id')

@@ -45,9 +45,9 @@ class EEGController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'subjectid'                 => 'required',
-                'studyid'                   => 'required',
-                'subjectid'                 => 'required',
+                'studyid'                   => ['required','integer',Rule::exists('studies', 'id')],
+                'experimentalconditionid'   => ['required','integer',Rule::exists('experimental_conditions', 'id')],
+                'subjectid'                 => ['required','integer',Rule::exists('subjects', 'id')],
                 'experimentalconditionid'   => 'required',
                 'filepath'                  => 'nullable',
                 'ownercompany'              => ['nullable','integer',Rule::exists('companies', 'id')],
@@ -79,9 +79,9 @@ class EEGController extends Controller
                 $eeg->save();
         
                 return response()->json([
-                    "success" => true,
-                    "eeg" => $eeg->id,
-                    "message" => "Created successfully"
+                    "success"   => true,
+                    "eeg"       => $eeg->id,
+                    "message"   => "Created successfully"
                 ], Response::HTTP_CREATED);    
             }
         } catch (\Throwable $th) {
@@ -90,7 +90,7 @@ class EEGController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 "success"       => false,
-                "message" => "An error occurred: " . $e->getMessage(),
+                "message"       => "An error occurred: " . $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }        
     }
@@ -129,12 +129,12 @@ class EEGController extends Controller
             $study = Study::find($request->studyid);
 
             $validator = Validator::make($request->all(), [
-                'studyid'           => 'required',
-                'experimentalconditionid' => 'required',
-                'subjectid'         => 'required',
-                'filepath'          => 'nullable',
-                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-                'name'              => ['required','string','min:3','max:255',
+                'studyid'                   => ['required','integer',Rule::exists('studies', 'id')],
+                'experimentalconditionid'   => ['required','integer',Rule::exists('experimental_conditions', 'id')],
+                'subjectid'                 => ['required','integer',Rule::exists('subjects', 'id')],
+                'filepath'                  => 'nullable',
+                'ownercompany'              => ['nullable','integer',Rule::exists('companies', 'id')],
+                'name'                      => ['required','string','min:3','max:255',
                                         /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                         no se puede repetir ese nombre*/
                                         Rule::unique('e_e_g_s')->where(function ($query) use ($request) {
@@ -226,43 +226,48 @@ class EEGController extends Controller
         }
         
     }
-
     public function getBy_StudyId(Request $request)
     {
-        $eeg = EEG::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
+        $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
                     ->get();
-        $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)
-                                            ->Where('ownercompany', Auth::user()->company_id)
+        $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                                             ->where('study_id',$request->studyid)
                                             ->first();
+
+        if ($eeg->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'No records found'
+            ], Response::HTTP_OK);
+        }
+        
+        // El registro no está vacío, preparar la respuesta
+        $responseData = [
+            "eeg" => EEGResource::collection($eeg),
+        ];
+        
+        if ($timeofdosagefile !== null) {
+            $responseData["timeOfDosageFile"] = [
+                "id" => $timeofdosagefile->id,
+                "path" => $timeofdosagefile->path,
+            ];
+        }
+        return response()->json($responseData, Response::HTTP_OK);
+    }
+
+    public function getAll_StudyId(){
+
+        $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                    ->whereNotNull('study_id')
+                    ->get();
+
         if ($eeg->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 'success' => true,
-                'message' => 'not found records'
+                'message' => 'Not found records'
             ], Response::HTTP_OK);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return response()->json([
-                "eeg" => EEGResource::collection($eeg),
-                "TimeOfDosageFile" => [
-                    "Fileid" => $timeofdosagefile->id,
-                    "path" => $timeofdosagefile->path,
-                ]     
-            ], Response::HTTP_OK, $headers = ['Content-Type' => 'application/json']);
-        } 
-    }
-
-    public function getAll_StudyId(){
-        $eeg = EEG::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
-                    ->whereNotNull('study_id')
-                    ->get();
-        if ($eeg->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json(['message' => 'not found records']);
         } else {
             // El registro no está vacío, devolver los recursos
             return EEGResource::collection($eeg);
@@ -272,6 +277,7 @@ class EEGController extends Controller
     public function Deleted_by_list(Request $request){
         $data = $request->json()->all();
         $list = [];
+
         foreach ($data['eeg'] as $key){
             $eegs = EEG::Where('is_deleted',false)->Where('id',$key)->get();
             foreach($eegs as $keys){
@@ -279,55 +285,82 @@ class EEGController extends Controller
                 $keys->save();
             }
         }
-        return response()->json(["message" => "Listing successfully deleted"], 200);
+        return response()->json([
+            "success" => true,
+            "message" => "Listing successfully deleted"
+        ], Response::HTTP_OK);
     }
 
     /**
      * Dado un Subject ID obtener todos los egg vinculados en el
      */
     public function get_all_egg_by_subject(Request $request){
+
         $id = $request->subject;
         $eeg = EEG::where('is_deleted', false)->where('subject_id',$id)
-            ->where('ownercompany', Auth::user()->company_id)->get();
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->get();
             
         if ($eeg->isEmpty()) {            
-            return response()->json(['message' => 'Not have record']);
+            return response()->json([
+                "success" => true,
+                'message' => 'Not have record'
+            ], Response::HTTP_OK);
         } else {
             return EEGResource::collection($eeg);
-        }
-        
+        }        
     }
-
     /** Subida de ficheros asociados a los study para los eeg */
 
     public function upLoad_file_eegId(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'eegid'   => ['required','integer'],
+            'file'      => 'required|file', 
+        ]);
+
         $fileName = $request->file('file')->getClientOriginalName();
         $existingFile = EEG::where('id', $request->eegid)->first();
         $eeg = EEG::findOrFail($request->eegid);
-    
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Validation error:',
+                'messages' => $validator->errors(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }    
         if ($existingFile) {
             // Si existe un archivo, lo eliminamos
             Storage::delete('public/' . $existingFile->filepath);
-        }        
-        
-        $eeg->file = $fileName;
-        $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id, $fileName, 'public');    
-        $eeg->save();
+            //$existingFile->delete();
+            $eeg->file = $fileName;
+            $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');    
+            $eeg->save();
+            return response()->json([
+                "success"   => true,
+                'path'      => $eeg->filepath, 
+                "message"   => "file upload successfully"
+            ]);
+        }else{
+            $eeg->file = $fileName;
+            $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');    
+            $eeg->save();
     
-        return response()->json([
-            "success" => true,
-            'path' => $eeg->filepath, 
-            "message" => "file upload successfully"
-        ]);
+            return response()->json([
+                "success"   => true,
+                'path'      => $eeg->filepath, 
+                "message"   => "file upload successfully"
+            ]);
+        }               
+        
     }
-
     /**
      * Download eegId
      */
     public function download_file_eegId($eegid)
     {
         $tps = EEG::where('id', $eegid)->first();
+
         if($tps)
         {
             //$pathToFile = Storage::path('public/FilesEEG/study'.$tps->study_id . $tps->file);

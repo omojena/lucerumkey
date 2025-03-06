@@ -20,6 +20,7 @@ class AnalysisRequestSeeder extends Seeder
                 'configuration' => '1',
                 'invalid' => 'false',
                 'createdby' => 1,
+                'ownercompany' => 1,
             ]
         ]);
     }

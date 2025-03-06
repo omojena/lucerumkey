@@ -17,7 +17,7 @@ class TargetResource extends JsonResource
         return [
             "id"                => $this->id,
             "name"              => $this->name,
-            "targetclass_id"    => $this->targetclass_id,
+            "targetclassid"    => $this->targetclass_id,
             "accession"         => $this->accession,
             "swissprotid"       => $this->swissprotid,
             "organism"          => $this->organism,

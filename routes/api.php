@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalysisApprovalController;
 use App\Http\Controllers\AnalysisTypeController;
 use App\Http\Controllers\API\AnalysisController;
 use App\Http\Controllers\API\AnalysisRequestController;
@@ -40,6 +41,8 @@ use App\Http\Controllers\StudyConfigController;
 use App\Http\Controllers\StudySubjectFileController;
 use App\Http\Controllers\TargetActivityController;
 use App\Http\Controllers\DataTypeController;
+use App\Http\Controllers\ECGFilesController;
+use App\Http\Controllers\EEGAnalysisiController;
 use App\Http\Controllers\TimeofDosageFileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +50,7 @@ use App\Http\Controllers\UserController;
 use App\Models\Subject;
 use App\Models\TimePoint;
 use App\Http\Middleware\JwtMiddleware;
+use App\Models\EEGAnalysisi;
 use App\Models\StudySubjectFile;
 
 /*
@@ -74,162 +78,173 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::post('logout',[AutenticateController::class,'Logout']);
 
     /**User */
-    Route::get('user',[UserController::class,'index']);
-    Route::post('user',[UserController::class,'store'])->middleware(['user','internaluser']);
-    Route::get('user/{user}',[UserController::class,'show']);
-    Route::put('user/{user}',[UserController::class,'update']);
-    Route::put('user_deleted/{user}',[UserController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::get('user',[UserController::class,'index'])->middleware(['quality']);
+    Route::post('user',[UserController::class,'store'])->middleware(['user','internaluser','quality']);
+    Route::get('user/{user}',[UserController::class,'show'])->middleware(['quality']);
+    Route::put('user/{user}',[UserController::class,'update'])->middleware(['quality']);
+    Route::put('user_deleted/{user}',[UserController::class,'destroy'])->middleware(['quality','user','companyadmin','internaluser']);
 
     /** Email */
     Route::resource('email', EmailController::class);
     Route::put('email_deleted/{email}',[EmailController::class,'destroy']);
 
     /**Company */
-    Route::get('company', [CompanyController::class,'index']);
-    Route::post('company', [CompanyController::class,'store'])->middleware(['user','companyadmin','internaluser']);
-    Route::get('company/{company}', [CompanyController::class,'show']);
-    Route::put('company/{company}', [CompanyController::class,'update'])->middleware(['user','internaluser']);
-    Route::put('company_delete/{company}',[CompanyController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::get('company', [CompanyController::class,'index'])->middleware(['quality']);
+    Route::post('company', [CompanyController::class,'store'])->middleware(['user','companyadmin','internaluser','quality']);
+    Route::get('company/{company}', [CompanyController::class,'show'])->middleware(['quality']);
+    Route::put('company/{company}', [CompanyController::class,'update'])->middleware(['user','internaluser','quality']);
+    Route::put('company_delete/{company}',[CompanyController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Subject */
-    Route::resource('subject',SubjectController::class);
-    Route::put('subject_delete/{subject}',[SubjectController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('subject',SubjectController::class)->middleware(['quality']);
+    Route::put('subject_delete/{subject}',[SubjectController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**TimePoint */
-    Route::resource('timepoint',TimePointController::class);
-    Route::put('timepoint_delete/{timepoint}',[TimePointController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('timepoint',TimePointController::class)->middleware(['quality']);
+    Route::put('timepoint_delete/{timepoint}',[TimePointController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Employee */
-    Route::resource('employee',EmployeeController::class);
-    Route::put('employee_delete/{employee}',[EmployeeController::class,'destroy']);
+    Route::resource('employee',EmployeeController::class)->middleware(['quality']);
+    Route::put('employee_delete/{employee}',[EmployeeController::class,'destroy'])->middleware(['quality']);
 
     /**Study */
     /* The above code is defining routes in a PHP Laravel application. Here is a breakdown of what each
     route is doing: */
-    Route::resource('study',StudyController::class);
-    Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('study',StudyController::class)->middleware(['quality']);
+    Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
     Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
     Route::get('unlocked_study_id/{study}',[StudyController::class,'unlockedStudyById']);
     
     Route::get('status_study/{study}',[LockedConstroller::class,'Status_locked_study_by_id']);
-    Route::post('locked_study',[StudyController::class,'lockedStudy']);
+    Route::post('locked_study',[StudyController::class,'lockedStudy'])->middleware(['quality']);
     Route::get('all_locked_studies',[StudyController::class,'AllStudies']);
     Route::get('study_by_company/{company}',[StudyController::class,'StudyByOwnercompany'])->middleware(['user','companyadmin']);
     //Route::post('studytypemultiple',[StudyController::class,'studyTypemultiple']);
     
     /**Study Type */
-    Route::resource('studytype',StudyTypeController::class);
-    Route::put('studytype_delete/{studytype}',[StudyTypeController::class,'destroy']);
+    Route::resource('studytype',StudyTypeController::class)->middleware(['quality']);
+    Route::put('studytype_delete/{studytype}',[StudyTypeController::class,'destroy'])->middleware(['quality']);
     
 
     /**Compound Class */
-    Route::resource('compoundclass',CompoundClassController::class);
-    Route::put('compoundclass_delete/{compoundclass}',[CompoundClassController::class,'destroy']);
+    Route::resource('compoundclass',CompoundClassController::class)->middleware(['quality']);
+    Route::put('compoundclass_delete/{compoundclass}',[CompoundClassController::class,'destroy'])->middleware(['quality']);
 
     /**Compound */
-    Route::resource('compound',CompoundController::class);
-    Route::put('compound_delete/{compound}',[CompoundController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('compound',CompoundController::class)->middleware(['quality']);
+    Route::put('compound_delete/{compound}',[CompoundController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Compound SubClass */
-    Route::resource('compoundsubclass',CompoundSubclassController::class);
-    Route::put('compoundsubclass_delete/{compoundsubclass}',[CompoundSubclassController::class,'destroy']);
+    Route::resource('compoundsubclass',CompoundSubclassController::class)->middleware(['quality']);
+    Route::put('compoundsubclass_delete/{compoundsubclass}',[CompoundSubclassController::class,'destroy'])->middleware(['quality']);
 
     /**Dosage */
-    Route::resource('dosage',DosageController::class);
-    Route::put('dosage_delete/{dosage}',[DosageController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
-    Route::post('dosages_delete',[DosageController::class,'DeleteDosagebyCompound']);
+    Route::resource('dosage',DosageController::class)->middleware(['quality']);
+    Route::put('dosage_delete/{dosage}',[DosageController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
+    Route::post('dosages_delete',[DosageController::class,'DeleteDosagebyCompound'])->middleware(['quality']);
 
     /**Dosage Route */
-    Route::resource('dosageroute',DoseRouteController::class);
-    Route::put('dosageroute_delete/{dosageroute}',[DoseRouteController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('dosageroute',DoseRouteController::class)->middleware(['quality']);
+    Route::put('dosageroute_delete/{dosageroute}',[DoseRouteController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**EEG */
-    Route::resource('eeg',EEGController::class);
-    Route::put('eeg_delete/{eeg}',[EEGController::class,'destroy']);
+    Route::resource('eeg',EEGController::class)->middleware(['quality']);
+    Route::put('eeg_delete/{eeg}',[EEGController::class,'destroy'])->middleware(['quality']);
     //Route::post('uploadfileegg',[EEGController::class,'destroy']);
 
+    /**EEG Analysis */
+    Route::resource('eeg_analysis',EEGAnalysisiController::class)->middleware(['quality']);
+    Route::put('eeg_analysis_delete/{eeg_analysi}',[EEGAnalysisiController::class,'destroy'])->middleware(['quality']);
+
     /**EEG TYPE */
-    Route::resource('eegtype',EEGTypeController::class);
-    Route::put('eegtype_delete/{eegtype}',[EEGTypeController::class,'destroy']);
+    Route::resource('eegtype',EEGTypeController::class)->middleware(['quality']);
+    Route::put('eegtype_delete/{eegtype}',[EEGTypeController::class,'destroy'])->middleware(['quality']);
 
     /**Effecton Sleep */
-    Route::resource('effectionsleep',EffectonSleepController::class);
-    Route::put('effectionsleep_delete/{effectionsleep}',[EffectonSleepController::class,'destroy']);
+    Route::resource('effectionsleep',EffectonSleepController::class)->middleware(['quality']);
+    Route::put('effectionsleep_delete/{effectionsleep}',[EffectonSleepController::class,'destroy'])->middleware(['quality']);
 
     /**Experimental Condition */
-    Route::resource('experimental',ExperimentalConditionController::class);
-    Route::put('experimental_delete/{experimental}',[ExperimentalConditionController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('experimental',ExperimentalConditionController::class)->middleware(['quality']);
+    Route::put('experimental_delete/{experimental}',[ExperimentalConditionController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**genetically */
-    Route::resource('genetically',GeneticallyModifiedTypeController::class);
-    Route::put('genetically_delete/{genetically}',[GeneticallyModifiedTypeController::class,'destroy']);
+    Route::resource('genetically',GeneticallyModifiedTypeController::class)->middleware(['quality']);
+    Route::put('genetically_delete/{genetically}',[GeneticallyModifiedTypeController::class,'destroy'])->middleware(['quality']);
 
     /**Group */
-    Route::resource('group',GroupController::class);
+    Route::resource('group',GroupController::class)->middleware(['quality']);
     Route::get('group_not_deleted',[GroupController::class,'index_is_deleted']);
-    Route::put('group_delete/{group}',[GroupController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::put('group_delete/{group}',[GroupController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
     Route::get('is_deleted',[GroupController::class,'index_is_deleted']); 
 
     /**Result files */
-    Route::resource('resultfiles',ResultFilesController::class);
-    Route::put('resultfiles_delete/{resultfile}',[ResultFilesController::class,'destroy']);
+    Route::resource('resultfiles',ResultFilesController::class)->middleware(['quality']);
+    Route::put('resultfiles_delete/{resultfile}',[ResultFilesController::class,'destroy'])->middleware(['quality']);
 
     /**Specie  */
-    Route::resource('specie',SpecieController::class);
-    Route::put('specie_delete/{specie}',[SpecieController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('specie',SpecieController::class)->middleware(['quality']);
+    Route::put('specie_delete/{specie}',[SpecieController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Strain  */
-    Route::resource('strain',StrainController::class);
-    Route::put('strain_delete/{strain}',[StrainController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('strain',StrainController::class)->middleware(['quality']);
+    Route::put('strain_delete/{strain}',[StrainController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Target Class  */
-    Route::resource('targetclass',TargetClassController::class);
-    Route::put('targetclass_delete/{targetclass}',[TargetClassController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);
+    Route::resource('targetclass',TargetClassController::class)->middleware(['quality']);
+    Route::put('targetclass_delete/{targetclass}',[TargetClassController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Target */
-    Route::resource('target',TargetController::class);
-    Route::put('target_delete/{target}',[TargetController::class,'destroy']);
+    Route::resource('target',TargetController::class)->middleware(['quality']);
+    Route::put('target_delete/{target}',[TargetController::class,'destroy'])->middleware(['quality']);
 
     /**Subject Analysis */
-    Route::resource('subjectanalysis',SubjectAnalysisController::class);
-    Route::put('subjectanalysis_delete/{subjectanalysi}',[SubjectAnalysisController::class,'destroy']);
+    Route::resource('subjectanalysis',SubjectAnalysisController::class)->middleware(['quality']);
+    Route::put('subjectanalysis_delete/{subjectanalysi}',[SubjectAnalysisController::class,'destroy'])->middleware(['quality']);
 
     /**Analysis Request */
-    Route::resource('analysisrequest',AnalysisRequestController::class);
-    Route::put('analysisrequest_delete/{analysisrequest}',[AnalysisRequestController::class,'destroy']);
+    Route::resource('analysisrequest',AnalysisRequestController::class)->middleware(['quality']);
+    Route::put('analysisrequest_delete/{analysisrequest}',[AnalysisRequestController::class,'destroy'])->middleware(['quality']);
+
 
     /**Study Design */
-    Route::resource('studydesign',StudyDesignController::class);
-    Route::put('studydesign_delete/{studydesign}',[StudyDesignController::class,'destroy']);
+    Route::resource('studydesign',StudyDesignController::class)->middleware(['quality']);
+    Route::put('studydesign_delete/{studydesign}',[StudyDesignController::class,'destroy'])->middleware(['quality']);
 
     /** Analysis */
-    Route::resource('analysis',AnalysisController::class);
-    Route::put('analysis_delete/{analysi}',[AnalysisController::class,'destroy']);
+    Route::resource('analysis',AnalysisController::class)->middleware(['quality']);
+    Route::put('analysis_delete/{analysi}',[AnalysisController::class,'destroy'])->middleware(['quality']);
 
     /** Level Unit */
-    Route::resource('levelunit',LevelUnitController::class);
-    Route::put('levelunit_delete/{levelunit}',[LevelUnitController::class,'destroy'])->middleware(['user','companyadmin','internaluser']);	
+    Route::resource('levelunit',LevelUnitController::class)->middleware(['quality']);
+    Route::put('levelunit_delete/{levelunit}',[LevelUnitController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);	
     Route::get('levelunit_by_dosage/{dosage}',[DosageController::class,'LevelUnitByDosage']);
     Route::get('levelunit_by_dosage_all',[DosageController::class,'LevelUnitByDosage_all']);
 
     /** Target Activity */
-    Route::resource('target_activity',TargetActivityController::class);
+    Route::resource('target_activity',TargetActivityController::class)->middleware(['quality']);
 
     /** Analysis Type */
-    Route::resource('datatype', DataTypeController::class);
-    Route::put('datatype_delete/{datatype}',[DataTypeController::class,'destroy']);
+    Route::resource('datatype', DataTypeController::class)->middleware(['quality']);
+    Route::put('datatype_delete/{datatype}',[DataTypeController::class,'destroy'])->middleware(['quality']);
 
     /**Application dose configuration */
-    Route::resource('application_dose',DoseConfigController::class);
-    Route::put('application_dose_delete/{application_dose}',[DoseConfigController::class,'destroy']);
+    Route::resource('application_dose',DoseConfigController::class)->middleware(['quality']);
+    Route::put('application_dose_delete/{application_dose}',[DoseConfigController::class,'destroy'])->middleware(['quality']);
 
     /**Study Config */
-    Route::resource('study_config',StudyConfigController::class);
-    Route::put('study_config_delete/{study_config}',[StudyConfigController::class,'destroy']);
+    Route::resource('study_config',StudyConfigController::class)->middleware(['quality']);
+    Route::put('study_config_delete/{study_config}',[StudyConfigController::class,'destroy'])->middleware(['quality']);
 
     /**Investigation type*/
-    Route::resource('investigation_type',InvestigationTypeController::class);
-    Route::put('investigation_type_delete/{investigation_type}',[InvestigationTypeController::class,'destroy']);
+    Route::resource('investigation_type',InvestigationTypeController::class)->middleware(['quality']);
+    Route::put('investigation_type_delete/{investigation_type}',[InvestigationTypeController::class,'destroy'])->middleware(['quality']);
+
+    /**AnalysisApproval */
+    Route::resource('anlysis_approval',AnalysisApprovalController::class);
+    Route::put('anlysis_approval_delete/{anlysis_approval}',[AnalysisApprovalController::class,'destroy']);
+    Route::get('companies/pending-final-approvals/{companyId}',[AnalysisApprovalController::class,'ApprovalFinal']);
+
     
 /**GetBy y getAll StudyID */
     Route::get('subject_allstudy',[SubjectController::class,'getAll_StudyId']);
@@ -259,24 +274,40 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::get('resultfiles_allstudy',[ResultFilesController::class,'getAll_StudyId']);
     Route::get('resultfiles_bystudy/{studyid}',[ResultFilesController::class,'getBy_StudyId']);
 
-
-/**File Test */
+/** Ends point by upload and download files */
+/** 
+  *File Test 
+*/
     Route::post('upload_files_eeg',[EEGController::class,'upLoad_file_eegId']);
     Route::get('download_fileseeg/{eegid}',[EEGController::class,'download_file_eegId']);
-    
-/**File Study */
+/**
+ * File Study 
+ */
     Route::post('upload_studys',[StudySubjectFileController::class,'upLoad_file_studyId']);
     Route::post('delete_studys',[StudySubjectFileController::class,'deleteFileByStudyid']);
     Route::post('download_filestudy',[StudySubjectFileController::class,'download_file_study']);
-
 /**
- * File upload Time of Dosage File
+ * Time of Dosage File
  */
     Route::resource('time_of_dosage_file',TimeofDosageFileController::class);
-    Route::put('delete_time_of_dosage_file',[TimeofDosageFileController::class,'destroy']);
+    Route::put('delete_time_of_dosage_file/{time_of_dosage_file}',[TimeofDosageFileController::class,'destroy']);
     Route::post('upload_files_time_of_dosage',[TimeofDosageFileController::class,'upLoad_file_Dosage']);
-    Route::get('download_files_time_of_dosage/{eegid}',[TimeofDosageFileController::class,'download_file_eegId']);
+    Route::get('download_files_time_of_dosage/{studyid}',[TimeofDosageFileController::class,'download_file_study']);
+/**
+ * Result Files
+ */
+    Route::post('upload_result_files',[ResultFilesController::class,'upLoad_file_Result']);
+    Route::get('download_result_files/{id}',[ResultFilesController::class,'download_file_Result']);
 
+/**
+ * ECG Files 
+ */
+    Route::resource('ecg',ECGFilesController::class);
+    Route::post('upload_ecg_files',[ResultFilesController::class,'upLoad_file_ECG']);
+    Route::get('download_ecg_files/{studyid}',[ResultFilesController::class,'download_file_Result']);
+
+
+///-----------------------/--/------/-------------///-------------------///-------------------///--------    
 /** */
     Route::get('timepoint_by_studyID/{studyid}',[TimePointController::class,'TimepointByStudyId']);
     Route::get('experimental_by_studyID/{studyid}',[ExperimentalConditionController::class,'ExperimentalByStudyId']);
@@ -311,8 +342,16 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::put('delete_subjects/{subject}',[SubjectController::class,'destroy']);
     Route::put('delete_experimentals/{experimental}',[ExperimentalConditionController::class,'destroy']);
 
-/**17/12/23  new endpoint*/
+/**  new endpoint*/
     Route::get('all_tables',[OtherFunctionController::class,'AllTables']);
+    Route::get('analysis_by_study/{studyid}',[AnalysisController::class,'getBy_StudyId']);
+    Route::get('getall_ase/{studyid}',[OtherFunctionController::class,'getAll_ASE']);
+
+    /**Created automatic Analysis Request By Id Study */
+    Route::post('created_analysis_by_study',[OtherFunctionController::class,'createdAnalysisRequestByStudy']);
+    Route::get('resultfiles_by_analysis/{analysis}',[ResultFilesController::class,'getResultFilesbyAnalysis']);
+    Route::get('analysis_by_analysisrequest/{requestid}',[AnalysisController::class,'getByAnalysisRequest']);
+
 
 });
 
@@ -322,9 +361,11 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 Route::group(['prefix'=>'v1'],function(){    
     Route::post('login', [AutenticateController::class,'authenticate']);
     
+
     /**Code verified */
     Route::post('sendexpirytcode',[EmailController::class,'SendExpirytCode']);
     Route::post('verifycode',[EmailController::class,'VerifyEmailCode']);
+    
 });
 
 Route::get('/websocket', [AutenticateController::class,'llamarEvento']);

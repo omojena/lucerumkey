@@ -47,10 +47,10 @@ class DatabaseSeeder extends Seeder
                 ExperimentalConditionSeeder::class,
                 EEGSeeder::class,
                 GeneticallyModifiedTypeSeeder::class,
-                ResultFilesSeeder::class,
                 SubjectAnalysisSeeder::class,
                 AnalysisRequestSeeder::class,
                 AnalysisSeeder::class,
+                ResultFilesSeeder::class,
 
             ]);
     }

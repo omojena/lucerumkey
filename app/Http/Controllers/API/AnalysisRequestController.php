@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Events\CreateAnalysisEvent;
+use App\Events\CreateResultFilesEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AnalysisequestResource;
+use App\Models\Analysis;
 use App\Models\AnalysisRequest;
 use App\Models\Study;
 use Carbon\Carbon;
@@ -45,7 +48,7 @@ class AnalysisRequestController extends Controller
         }
     }
 
-    /**
+    /** 
      * Store a newly created resource in storage.
      */
     /**
@@ -65,8 +68,8 @@ class AnalysisRequestController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-                'studyversion'      => 'required|integer',
-                'configuration'     => 'required|string',
+                'studyversion'      => 'nullable|integer',
+                'configuration'     => 'nullable|string',
                 'invalid'           => 'nullable|boolean',
                 'notes'             => 'nullable|string',
                 'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
@@ -78,8 +81,9 @@ class AnalysisRequestController extends Controller
                 ], 422);
             } else{            
                 $analysis = new AnalysisRequest();
+                $study = Study::find($request->studyid);
                 $analysis->study_id             = $request->studyid;
-                $analysis->studyversion         = $request->studyversion;
+                $analysis->studyversion         = $request->has('studyversion') ? $request->studyversion : $study->version;
                 $analysis->configuration        = $request->configuration;
                 $analysis->invalid              = $request->has('invalid') ? $request->invalid : false;
                 $analysis->notes                = $request->notes;
@@ -87,11 +91,30 @@ class AnalysisRequestController extends Controller
                 $analysis->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
                 $analysis->lastupdatedby        = Auth::user()->id;
                 $analysis->save();
+
+                $data = [
+                    'request_id'     => $analysis->id,
+                    'createdby'      => Auth::user()->id,
+                    'ownercompany'   => Auth::user()->company_id,
+                    'lastupdatedby'  => Auth::user()->id,  
+                ];
+                /**Create new Analysis */
+                event(new CreateAnalysisEvent($data));
+
+                /**Create new Result Files */
+                $analysisid = Analysis::Where('is_deleted',false)->latest('id')->first();
+                $data_result = [
+                    'studyid'       => $request->studyid,
+                    'analysisid'    => $analysisid->id,
+                    'createdby'     => Auth::user()->id,
+                    'ownercompany'  => Auth::user()->company_id,
+                ];
+                event(new CreateResultFilesEvent($data_result));
         
                 return response()->json([
-                    "success" => true,
+                    "success"           => true,
                     "AnalysisRequestid" => $analysis->id,
-                    "message" => "AnalysisRequest created correctly"
+                    "message"           => "AnalysisRequest created correctly"
                 ], Response::HTTP_CREATED);
             }
         } catch (\Throwable $th) {
@@ -167,8 +190,8 @@ class AnalysisRequestController extends Controller
 
             $validator = Validator::make($request->all(), [
                 'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-                'studyversion'      => 'required|integer',
-                'configuration'     => 'required|string',
+                'studyversion'      => 'nullable|integer',
+                'configuration'     => 'nullable|string',
                 'invalid'           => 'nullable|boolean',
                 'notes'             => 'nullable|string',
                 'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
@@ -225,7 +248,7 @@ class AnalysisRequestController extends Controller
 
     /**
      * Remove the specified resource from storage.
-     */
+     */ 
     /**
      * The function destroys an AnalysisRequest by setting its is_deleted attribute to true.
      * 

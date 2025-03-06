@@ -49,5 +49,17 @@ class UserSeeder extends Seeder
             $user_delete,
             $user_list
         ]);
+
+        $quality = User::create([
+            'name'      => 'Andres',
+            'username'  => 'Quality',
+            'firstname' => 'Smiths',
+            'lastname'  => 'Smith',
+            'uid'       =>  'jas',
+            'company_id'  => 1,
+            'verified'  => true,
+            'role'  => 5,
+            'password'  => bcrypt(12345678),                
+        ]);
     }
 }

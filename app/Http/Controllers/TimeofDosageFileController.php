@@ -14,6 +14,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class TimeofDosageFileController extends Controller
 {
@@ -44,7 +45,7 @@ class TimeofDosageFileController extends Controller
     {
         try {
             $validator = Validator::make($request->all(),[
-                'studyid' => "required|integer",
+                'studyid' => ['required','integer',Rule::exists('studies', 'id')],
                 'file'    => "required|file",
                 'path'    => "required"
             ]);
@@ -53,7 +54,7 @@ class TimeofDosageFileController extends Controller
                 return response()->json([
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
-                ], Response::HTTP_UNPROCESSABLE_ENTITY); // Código de estado 422
+                ], Response::HTTP_UNPROCESSABLE_ENTITY); 
             } else {
                 $TimeofDosageFile = new TimeofDosageFile();
                 $TimeofDosageFile->study_id         = $request->studyid;
@@ -70,7 +71,6 @@ class TimeofDosageFileController extends Controller
                     "message" => "Time of Dosage file created successfully"
                 ], Response::HTTP_CREATED);
             }
-
         } catch (\Throwable $th) {
             throw $th;
         } catch (Exception $e){
@@ -95,7 +95,7 @@ class TimeofDosageFileController extends Controller
         } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                'message' => "This model not found "
+                'message' => "This model not found"
             ], Response::HTTP_NOT_FOUND);
         }
     }
@@ -107,31 +107,37 @@ class TimeofDosageFileController extends Controller
         try {
             $TimeofDosageFile = TimeofDosageFile::findorfail($request->time_of_dosage_file);
             $validator = Validator::make($request->all(),[
-                'study' => "required|integer",
-                'file'    => "nullable",
-                'path'    => "required"
+                'study'     => ['required','integer',Rule::exists('studies', 'id')],
+                'file'      => "nullable",
+                'path'      => "required"
             ]);
 
-            $TimeofDosageFile->study_id         = $request->study;
-            $TimeofDosageFile->file             = $request->file;
-            $TimeofDosageFile->path             = $request->path;
-            $TimeofDosageFile->lastupdatedby    = Auth()->user()->id;
-            $TimeofDosageFile->ownercompany     = Auth()->user()->id;
-            $TimeofDosageFile->save();
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error:',
+                    'messages' => $validator->errors(),
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }else{
+                $TimeofDosageFile->study_id         = $request->study;
+                $TimeofDosageFile->file             = $request->file;
+                $TimeofDosageFile->path             = $request->path;
+                $TimeofDosageFile->lastupdatedby    = Auth()->user()->id;
+                $TimeofDosageFile->ownercompany     = Auth()->user()->id;
+                $TimeofDosageFile->save();
 
-            return response()->json([
-                "success" => true,
-                "TimeOfDosageFile" => $TimeofDosageFile->id,
-                "message" => "Time of Dosage file updated successfully"
-            ], Response::HTTP_OK);
-
+                return response()->json([
+                    "success" => true,
+                    "TimeOfDosageFile" => $TimeofDosageFile->id,
+                    "message" => "Time of Dosage file updated successfully"
+                ], Response::HTTP_OK);
+            }
         } catch (\Throwable $th) {
             throw $th;
         } catch (Exception $e){
             return response()->json([
                 "success" => false,
                 "message" => "An error occurred" . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR); // Código de estado 500
+            ], Response::HTTP_INTERNAL_SERVER_ERROR); 
         }
     }
     /**
@@ -146,6 +152,7 @@ class TimeofDosageFileController extends Controller
 
             return response()->json([
                 "success" => true,
+                "TimeofDosageFileid" => $TimeofDosageFile->id,
                 "message" => "Time of Dosage file deleted successfully"
             ], Response::HTTP_OK);
         } catch (\Throwable $th) {
@@ -164,7 +171,7 @@ class TimeofDosageFileController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'studyid'   => 'required|integer',
+                'studyid'   => ['required','integer',Rule::exists('studies', 'id')],
                 'file'      => 'required|file', 
             ]);
             
@@ -172,14 +179,15 @@ class TimeofDosageFileController extends Controller
                 return response()->json([
                     'error' => 'Validation error:',
                     'messages' => $validator->errors(),
-                ], 422);
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
             }           
 
-            $existingFile = TimeofDosageFile::where('study_id', $request->studyid)->where('file', $request->file('file')->getClientOriginalName())->first();
+            $existingFile = TimeofDosageFile::where('study_id', $request->studyid)->first();
             
             if ($existingFile) {
                 // Borra el archivo existente
-                Storage::delete('public/' . $existingFile->path);                
+                Storage::delete('public/' . $existingFile->path);
+                $existingFile->delete();                
                 // Actualiza los datos del registro existente
                 $existingFile->study_id         = $request->studyid;    
                 $existingFile->file             = $request->file('file')->getClientOriginalName();
@@ -191,15 +199,16 @@ class TimeofDosageFileController extends Controller
                 $existingFile->save();
 
                 return response()->json([
-                    'success' => true,
-                    "message" => "the existing file has been modified and saved successfully"
+                    'success'   => true,
+                    "idfile"    => $existingFile->id,
+                    "message"   => "the existing file has been modified and saved successfully"
                 ], Response::HTTP_OK);
             } else {
                 // El registro no existe, crea uno nuevo */
                 $newFile = new TimeofDosageFile();
                 $newFile->study_id      = $request->studyid;
                 $newFile->file          = $request->file('file')->getClientOriginalName();
-                $newFilePath            = $request->file('file')->storeAs('TimeofDosage'. $request->studyid, $newFile->file, 'public');
+                $newFilePath            = $request->file('file')->storeAs('TimeofDosage/'. $request->studyid, $newFile->file, 'public');
                 $newFile->path          = $newFilePath;
                 $newFile->createdby     = Auth()->user()->id;
                 $newFile->ownercompany  = Auth()->user()->id;
@@ -207,9 +216,11 @@ class TimeofDosageFileController extends Controller
                 $newFile->save();
                                 
                 return response()->json([
+                    'success'   => true,
                     'path'      => $newFile->file, 
+                    "idfile"    => $newFile->id,
                     "message"   => "Time of Dosage File uploaded successfully"
-                ]);
+                ], Response::HTTP_OK);
             }            
         } catch (\Throwable $th) {
             throw $th;
@@ -224,34 +235,24 @@ class TimeofDosageFileController extends Controller
     /**
      * Download Dicoms by study associated
      */
-    public function download_file_study(Request $request)
+    public function download_file_study($studyid)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'studyid'   => 'required|integer',
-                'file'      => 'required|file', 
-            ]);
-            
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error:',
-                    'messages' => $validator->errors(),
-                ], 422);
-            } 
-            $tps = TimeofDosageFile::where('study_id', $request->studyid)->where('file',$request->file)->first();
+            $tps = TimeofDosageFile::where('study_id', $studyid)->first();
                         
             if($tps)
             {
-                $pathToFile = Storage::path('public/TimeofDosage/' . $tps->file);
-                $fileSize = Storage::disk('public')->size('TimeofDosage/'.$request->studyid . $tps->file);
+                
+            $pathToFile = Storage::path('public/'.$tps->path);
+            $fileSize = Storage::disk('public')->size($tps->path);
                 $headers = [
                     'Content-Type' => 'application/json',
                     'file_name' => 'attachment; filename="' . $tps->file . '"',
+                    'id_file' => $tps->id,
                     'file_size' => $fileSize * 8,                
                 ];                
                 return response()->download($pathToFile, $tps->file,$headers);
             }
-
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {

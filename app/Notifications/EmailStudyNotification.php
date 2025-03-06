@@ -35,9 +35,9 @@ class EmailStudyNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-                                                        //*Asunto del mensaje **//
-                    ->subject('Information about study') 
-                                                        //*Cuerpo del mensaje **//
+                        //*Asunto del mensaje **//
+                    ->subject('Information about study')
+                        //*Cuerpo del mensaje **//
                     ->line('Study Completed Successfully.') 
                     ->line('Thank you for using our application!');
     }

@@ -16,7 +16,7 @@ class AnalysisSeeder extends Seeder
         DB::table('analyses')->insert([
             [
                 'request_id'    => 1,
-                'state'         => 'Empty',
+                'state'         => 'Draft',
                 'createdby'     => 1,
                 'lastupdatedby' => 1,
                 'ownercompany'  => 1,
