@@ -50,6 +50,7 @@ use App\Http\Controllers\UserController;
 use App\Models\Subject;
 use App\Models\TimePoint;
 use App\Http\Middleware\JwtMiddleware;
+use App\Models\AnalysisApproval;
 use App\Models\EEGAnalysisi;
 use App\Models\StudySubjectFile;
 
@@ -244,6 +245,8 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::resource('anlysis_approval',AnalysisApprovalController::class);
     Route::put('anlysis_approval_delete/{anlysis_approval}',[AnalysisApprovalController::class,'destroy']);
     Route::get('companies/pending-final-approvals/{companyId}',[AnalysisApprovalController::class,'ApprovalFinal']);
+    Route::put('approvals/{approvalId}',[AnalysisApprovalController::class,'Approvals']);
+    Route::post('analyses/approval',[AnalysisApprovalController::class,'CreateorUpdateApproval']);
 
     
 /**GetBy y getAll StudyID */
