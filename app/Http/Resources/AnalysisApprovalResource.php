@@ -54,7 +54,6 @@ class AnalysisApprovalResource extends JsonResource
             'creationdate'    => $this->created_at,
             'createdby'    => $this->createdby,
             'lastupdatedby'    => $this->lastupdatedby,
-
         ];
         
     }

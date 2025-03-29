@@ -43,6 +43,7 @@ use App\Http\Controllers\TargetActivityController;
 use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\ECGFilesController;
 use App\Http\Controllers\EEGAnalysisiController;
+use App\Http\Controllers\MarkerFilesController;
 use App\Http\Controllers\TimeofDosageFileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -355,7 +356,16 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::get('resultfiles_by_analysis/{analysis}',[ResultFilesController::class,'getResultFilesbyAnalysis']);
     Route::get('analysis_by_analysisrequest/{requestid}',[AnalysisController::class,'getByAnalysisRequest']);
 
-
+/** Marker Files  */
+    Route::get('eeg/marker-file/{eegId}',[MarkerFilesController::class,'GetMarkerFileEeg']);
+    Route::post('eeg/marker_file/upload',[MarkerFilesController::class,'UploadMarkerFile']);
+    Route::delete('eeg/marker-file/{eegId}',[MarkerFilesController::class,'destroyByEEG']);
+    Route::get('eeg/marker-file/download/{eegId}',[MarkerFilesController::class,'DownloadFileMarkerByEEG']);
+    
+    Route::get('marker-file/{id}',[MarkerFilesController::class,'GetMarkerFileById']);
+    Route::delete('marker-file/{id}',[MarkerFilesController::class,'destroy']);
+    Route::get('marker-file-download/{id}',[MarkerFilesController::class,'DownloadFileMarker']);
+    
 });
 
 /**
@@ -363,6 +373,8 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
  */
 Route::group(['prefix'=>'v1'],function(){    
     Route::post('login', [AutenticateController::class,'authenticate']);
+    
+    
     
 
     /**Code verified */

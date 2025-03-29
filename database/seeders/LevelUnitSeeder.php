@@ -40,6 +40,14 @@ class LevelUnitSeeder extends Seeder
             [
                 'name'          => 'u',
                 "createdby"      => 1,
+            ],
+            [
+                'name'          => 'mg/kg',
+                "createdby"      => 1,
+            ],
+            [
+                'name'          => 'mg/kg/day',
+                "createdby"      => 1,
             ]
             ]);
     }

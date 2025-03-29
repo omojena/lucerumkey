@@ -8,7 +8,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AnalysisequestResource;
 use App\Models\Analysis;
 use App\Models\AnalysisRequest;
+use App\Models\CustomNotifiable;
+use App\Models\Email;
 use App\Models\Study;
+use App\Notifications\EmailAnalysisRequestNotification;
+use App\Notifications\EmailStudyNotification;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -99,7 +103,7 @@ class AnalysisRequestController extends Controller
                     'lastupdatedby'  => Auth::user()->id,  
                 ];
                 /**Create new Analysis */
-                event(new CreateAnalysisEvent($data));
+                //event(new CreateAnalysisEvent($data));
 
                 /**Create new Result Files */
                 $analysisid = Analysis::Where('is_deleted',false)->latest('id')->first();
@@ -109,11 +113,22 @@ class AnalysisRequestController extends Controller
                     'createdby'     => Auth::user()->id,
                     'ownercompany'  => Auth::user()->company_id,
                 ];
-                event(new CreateResultFilesEvent($data_result));
+                //event(new CreateResultFilesEvent($data_result));
+
+                $email = [
+                    'analysisid' => $analysis->id,
+                ];
+                // Crear una instancia del objeto notifiable con el correo fijo
+                $email = Email::where('user_id', 3)->first();
+
+                
+                $email->notify(new EmailStudyNotification());
+                
         
                 return response()->json([
                     "success"           => true,
                     "AnalysisRequestid" => $analysis->id,
+                    "emial" => $email,
                     "message"           => "AnalysisRequest created correctly"
                 ], Response::HTTP_CREATED);
             }

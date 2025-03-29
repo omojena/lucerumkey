@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EEGResource;
 use App\Models\EEG;
+use App\Models\MarkerFiles;
 use App\Models\Study;
 use App\Models\TimeofDosageFile;
 use Carbon\Carbon;
@@ -332,6 +333,9 @@ class EEGController extends Controller
         if ($existingFile) {
             // Si existe un archivo, lo eliminamos
             Storage::delete('public/' . $existingFile->filepath);
+            $marker = MarkerFiles::where('is_deleted',false)->where('eeg_id',$request->eegid)->first();
+            Storage::delete('public/' . $marker->filepath);
+            $marker->delete();
             //$existingFile->delete();
             $eeg->file = $fileName;
             $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');    

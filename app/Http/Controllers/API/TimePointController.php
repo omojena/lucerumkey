@@ -46,7 +46,7 @@ class TimePointController extends Controller
             $validator = Validator::make($request->all(), [
                 'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
                 'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-                'name'              => ['required','string','min:3','max:255',
+                'name'              => ['required','string','min:1','max:255',
                                         /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                         no se puede repetir ese nombre*/
                                             Rule::unique('time_points')->where(function ($query) use ($request) {
@@ -126,7 +126,7 @@ class TimePointController extends Controller
                 'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
                 'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
                 'index'             => ['nullable','integer'],
-                'name'              => ['required','string','min:3','max:255',
+                'name'              => ['required','string','min:1','max:255',
                                         /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                         no se puede repetir ese nombre*/
                                             Rule::unique('time_points')->where(function ($query) use ($request) {

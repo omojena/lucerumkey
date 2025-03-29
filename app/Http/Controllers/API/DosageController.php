@@ -53,7 +53,7 @@ class DosageController extends Controller
                 'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
                 'level'         => 'required|integer|min:0',
                 'levelunit'     => 'nullable',
-                'name'          => ['required','string','min:3','max:255',
+                'name'          => ['required','string','min:1','max:255',
                                     /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                     no se puede repetir ese nombre*/
                                     Rule::unique('dosages')->where(function ($query) use ($request) {

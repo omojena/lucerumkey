@@ -14,8 +14,14 @@ class EmailSeeder extends Seeder
     public function run(): void
     {
         DB::table('emails')->insert([
-            'user_id' => 1,
-            'email' => 'jmv2198@gmail.com',
+            [
+                'user_id' => 1,
+                'email' => 'jmv2198@gmail.com'
+            ],[
+                'user_id' => 3,
+                'email' => 'yhmarzo@gmail.com'
+            ]
+            
         ]);
     }
 }

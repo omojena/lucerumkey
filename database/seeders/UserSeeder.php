@@ -61,5 +61,17 @@ class UserSeeder extends Seeder
             'role'  => 5,
             'password'  => bcrypt(12345678),                
         ]);
+
+        $support = User::create([
+            'name'      => 'support',
+            'username'  => 'support',
+            'firstname' => 'support',
+            'lastname'  => 'support',
+            'uid'       =>  'support',
+            'company_id'  => 1,
+            'verified'  => true,
+            'role'  => 4,
+            'password'  => bcrypt(12345678),                
+        ]);
     }
 }

@@ -53,4 +53,8 @@ class EEG extends Model
     public function Study() {
         return $this->hasOne(Study::class,'study_id');
     }
+
+    public function MarkerFiles(){
+        return $this->hasOne(MarkerFiles::class,'eeg_id');
+    }
 }
