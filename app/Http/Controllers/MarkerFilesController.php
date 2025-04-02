@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\MarkerFilesResource;
 use App\Models\MarkerFiles;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -181,6 +182,13 @@ class MarkerFilesController extends Controller
                     'data'      => MarkerFilesResource::collection(collect([$newFile])), 
                     "message"   => "File uploaded successfully"
                 ], Response::HTTP_CREATED);    
+            }
+        } catch (QueryException $e){
+            if ($e->getCode() === '23505') { 
+                return response()->json([
+                    "success" => false,
+                    "message" => "marker file already has a file assigned."
+                ], Response::HTTP_CONFLICT);
             }
         } catch (\Throwable $th) {
             throw $th;

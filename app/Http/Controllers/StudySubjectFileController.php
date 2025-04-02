@@ -87,17 +87,6 @@ class StudySubjectFileController extends Controller
         }
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update( $request, StudySubjectFile $studySubjectFile)
-    {
-        try {
-            //code...
-        } catch (\Throwable $th) {
-            throw $th;
-        }
-    }
 
     /**
      * Remove the specified resource from storage.
@@ -117,7 +106,7 @@ class StudySubjectFileController extends Controller
     public function deleteFileByStudyid(Request $request){
         try {
             $validator = Validator::make($request->all(), [
-                'studyid' => 'required|integer'
+                'studyid' => ['required','integer',Rule::exists('studies','id')],
             ]);
             
             if ($validator->fails()) {
@@ -154,7 +143,7 @@ class StudySubjectFileController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'study' => 'required|integer',
+                'study' => ['required','integer',Rule::exists('studies','id')],
                 'file' => 'required|file', 
             ]);
             
@@ -222,12 +211,11 @@ class StudySubjectFileController extends Controller
     /**
      * Download Dicoms
      */
-    public function download_file_study(Request $request)
+    public function download_file_study($studyid)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'study' => 'required|integer',
-                'file' => 'required|file', 
+            $validator = Validator::make(['studyid' => $studyid], [
+                'studyid' => ['required','integer',Rule::exists('studies','id')],
             ]);
             
             if ($validator->fails()) {
@@ -236,7 +224,7 @@ class StudySubjectFileController extends Controller
                     'messages' => $validator->errors(),
                 ], 422);
             } 
-            $tps = StudySubjectFile::where('study_id', $request->study)->where('file',$request->file)->first();
+            $tps = StudySubjectFile::Where('study_id', $studyid)->first();
                         
             if($tps)
             {

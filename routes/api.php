@@ -289,7 +289,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
  */
     Route::post('upload_studys',[StudySubjectFileController::class,'upLoad_file_studyId']);
     Route::post('delete_studys',[StudySubjectFileController::class,'deleteFileByStudyid']);
-    Route::post('download_filestudy',[StudySubjectFileController::class,'download_file_study']);
+    Route::get('download_filestudy/{studyid}',[StudySubjectFileController::class,'download_file_study']);
 /**
  * Time of Dosage File
  */

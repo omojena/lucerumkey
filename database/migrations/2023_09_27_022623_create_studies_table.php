@@ -20,9 +20,15 @@ public function up(): void
                         ->cascadeOnDelete();                        
                 $table->foreignId('design_id')->constrained('study_designs')
                         ->cascadeOnUpdate()->cascadeOnDelete();
-                /*$table->foreignId('analysis_type_id')->nullable()
+                $table->foreignId('analysis_type_id')->nullable()
                         ->constrained('analysis_types')->cascadeOnUpdate() 
-                        ->cascadeOnDelete();*/
+                        ->cascadeOnDelete();
+                $table->foreignId('brian_sig_data_type_id')->nullable()
+                        ->constrained('brain_signals_data_types')->cascadeOnUpdate() 
+                        ->cascadeOnDelete();
+                $table->foreignId('bio_signal_id')->nullable()
+                        ->constrained('biosignals')->cascadeOnUpdate() 
+                        ->cascadeOnDelete();
                 $table->string('datatype_id')->nullable();
                 $table->string('name'); 
                 $table->string('uid')->nullable();
