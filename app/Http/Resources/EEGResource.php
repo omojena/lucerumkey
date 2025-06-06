@@ -21,6 +21,7 @@ class EEGResource extends JsonResource
             "studyid"                   => $this->study_id,
             "experimentalconditionid"   =>  $this->experimentalcondition_id,
             "filepath"                  => $this->filepath,
+            "filesize"                  => $this->filesize,
             //"analysisstate"             => $this->analysisstate,
             //"lastanalysiserror"             => $this->lastanalysiserror,
             "createdby"     => $this->createdby,

@@ -7,11 +7,12 @@ use App\Events\CreateStudyConfigEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AllStudiesResource;
 use App\Http\Resources\StudyResource;
+use App\Models\AnalysisType;
 use App\Models\Compound;
 use App\Models\Dosage;
 use App\Models\DoseConfig;
 use App\Models\Email;
-use App\Models\Study;
+use App\Models\Study; 
 use App\Models\StudyConfig;
 use App\Models\Subject;
 use App\Notifications\EmailStudyNotification;
@@ -31,7 +32,8 @@ class StudyController extends Controller
      */
     public function index()
     {
-        $study  = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('StudyConfig')->get();        
+        $study  = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                        ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();        
         $study_ids = Study::where('is_deleted', false)
                         ->where('ownercompany', Auth::user()->company_id)
                         ->pluck('id');
@@ -70,7 +72,7 @@ class StudyController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos         
             return response()->json([
@@ -88,8 +90,11 @@ class StudyController extends Controller
     { 
         try {
             $validator = Validator::make($request->all(), [
-                'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+                'typeid'            => ['nullable','integer',Rule::exists('study_types', 'id')],
                 'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
+                'analysistypeid'    => ['nullable','array'],                
+                'brainsigdatatype'  => ['nullable','array',Rule::exists('brain_signals_data_types', 'id')],
+                'biosignalid'       => ['nullable','array',Rule::exists('biosignals', 'id')],
                 'datatype'          => ['nullable','string'],
                 'valid'             => ['nullable','boolean'],
                 'datacollectionf'   => ['nullable','string'],
@@ -121,11 +126,15 @@ class StudyController extends Controller
                     'messages' => $validator->errors(),
                 ], 422); // Código de estado 422: Entidad no procesable
             } else {
+                
                 $study = new Study();
                 $study->type_id             = $request->typeid;
                 $study->design_id           = $request->designid;
                 $study->datatype_id         = $request->datatype;
-                $study->uid                 = $request->uid;
+                $study->analysis_type_id    = $request->analysistypeid;
+                $study->brian_sig_data_type_id    = $request->brainsigdatatype;
+                $study->bio_signal_id       = $request->biosignalid;
+                $study->uid                 = $request->uid; 
                 $study->name                = $request->name;                
                 $study->state               = $request->has('state') ? $request->state : 'Draft';
                 $study->version             = $request->version ?? 0;
@@ -231,13 +240,16 @@ class StudyController extends Controller
         try {
         $study = Study::findorfail($request->study);
         $validator = Validator::make($request->all(), [
-            'typeid'            => ['required','integer',Rule::exists('study_types', 'id')],
+            'typeid'            => ['nullable','integer',Rule::exists('study_types', 'id')],
             'designid'          => ['required','integer',Rule::exists('study_designs', 'id')],
+            'analysistypeid'    => ['nullable','array'],    
+            'brainsigdatatype'  => ['nullable','array',Rule::exists('brain_signals_data_types', 'id')],
+            'biosignalid'       => ['nullable','array',Rule::exists('biosignals', 'id')],
             'datatype'          => ['nullable','string'],
             'valid'             => ['nullable','boolean'],
             'version'           => ['nullable','integer'],
             'datacollectionf'   => ['nullable','string'],
-            'configid'          => ['required','integer',Rule::exists('study_configs', 'id')],
+            'configid'          => ['nullable','integer',Rule::exists('study_configs', 'id')],
             'state'             => 'nullable|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed","Draft"',
             'locked'            => 'nullable|boolean',
@@ -286,20 +298,25 @@ class StudyController extends Controller
             return response()->json([
                 "success" => false,
                 "message" => "This user does not have an associated company."
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_OK);
 
-        }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
+        } elseif( $study->locked && $study->lockedby !== Auth::user()->id){
+            return response()->json(['error' => 'No tienes permiso para modificar este estudio.'], 403);
+        } elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $study->type_id             = $request->typeid;
             $study->design_id           = $request->designid;
             $study->datatype_id         = $request->datatype;
+            $study->analysis_type_id    = $request->analysistypeid;
+            $study->brian_sig_data_type_id    = $request->brainsigdatatype;
+            $study->bio_signal_id       = $request->biosignalid;
             $study->config_id           = $request->configid;
             $study->uid                 = $request->uid;            
             $study->name                = $request->name;
             $study->datacollectionf     = $request->datacollectionf;
-            $study->state               = $request->state;
+            $study->state               = $request->has('state') ? $request->state :  'Draft';
             $study->version++;
             $study->datacollectionf     = $request->datacollectionf;
-            $study->valid              = $request->has('valid') ? $request->valid : true;
+            $study->valid               = $request->has('valid') ? $request->valid : true;
             $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $study->lastupdatedby       = Auth::user()->id;
             $study->save();
@@ -372,24 +389,9 @@ class StudyController extends Controller
 
         }        
     }
-
-    /**
-     * The function `unlockedStudy` unlocks any studies that have been locked for more than 10 minutes.
-     * 
-     * @return The `unlockedStudy()` function is returning a JSON response with the "studio" key
-     * containing all the Study records fetched using `Study::all()`. The commented out code suggests
-     * that there was an intention to check if the difference in minutes between the current time and
-     * the locked moment of each study is greater than 10 minutes, but it is currently disabled. The
-     * function then loops through each study,
-     */
-    
     public function unlockedStudy(){
         $study = Study::all();
         $time = Carbon::now();
-        //$min  = $time->diffInMinutes($study->lockedmoment);
-        // if ($min > 10 ){
-            
-        // }
         foreach ($study as $studies) {
             $min  = $time->diffInMinutes($studies->lockedmoment);
             //if ($studies->locked == true && $min > 10) {
@@ -404,38 +406,39 @@ class StudyController extends Controller
             //"minutos" =>$min
         ], Response::HTTP_OK);
     }
-
-    /**
-     * The function `unlockedStudyById` unlocks a study if it is currently locked and returns a success
-     * message accordingly.
-     * 
-     * @param Request request The `unlockedStudyById` function takes a Request object as a parameter.
-     * This Request object likely contains information needed to identify the study that needs to be
-     * unlocked. The function then retrieves the study based on the provided study ID from the request.
-     * 
-     * @return The `unlockedStudyById` function returns a JSON response with a success status and a
-     * message indicating whether the study was successfully unlocked or not. If the study is already
-     * unlocked (`->locked == true`), it returns a JSON response with `"success" => false` and a
-     * message saying "This study is unlocked". If the study is not already unlocked, it sets the
-     * `locked`
-     */
-    
     //Unlocked studyById 
     public function unlockedStudyById(Request $request){
-        $study = Study::find($request->study);
-        if ($study->locked == true){
+        try{
+            $time = Carbon::now(); // Obtener el tiempo actual
+            $study = Study::findorfail($request->study);
+
+            $lockedMoment = Carbon::parse($study->lockedmoment);
+            $min = $time->diffInMinutes($lockedMoment);
+            if($min < 10){
+                return response()->json([
+                    "success" => true,
+                    "message" => "The study is blocked and the necessary time to unlock it has not yet passed."
+                ], Response::HTTP_OK );
+            }elseif ($study->locked && $min > 10){
+                $study->locked = false;
+                $study->lockedmoment = null;
+                $study->save();
+                return response()->json([
+                    "success" => true,
+                    "message" => "The study is unlocked successfully"
+                ], Response::HTTP_OK );
+            } elseif( $study->locked == false){
+                return response()->json([
+                    "success" => true,
+                    "message" => "The study is unlocked"
+                ], Response::HTTP_OK );
+        } 
+        } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
-                "message" => "This study is unlocked"
-            ], Response::HTTP_OK);
-        }else{
-            $study->locked = true;
-            $study->save();
-            return response()->json([
-                "success" => true,
-                "message" => "The study is unlocked successfully"
-            ], Response::HTTP_OK );
-        }
+                "message" => "This model not found."
+            ], Response::HTTP_NOT_FOUND);
+        }        
     }
 
     /**
@@ -450,7 +453,7 @@ class StudyController extends Controller
 
         return response()->json([
             "success" => true,
-            "study" => $study->id,
+            "study" => $study,
             "user_id" => Auth::user()->id,
             "user_name" => Auth::user()->username,
             "message"   => "locked successfully"

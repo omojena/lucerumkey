@@ -42,4 +42,11 @@ class StudyTypeResource extends JsonResource
             "updated_at"        => $this->updated_at
         ];
     }
+
+    public function StudyModelview(){
+        return [
+            "id"                => $this->id,
+            "name"              => $this->name
+        ];
+    }
 }

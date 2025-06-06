@@ -25,18 +25,21 @@ return new class extends Migration
                 $table->foreignId('general_strain_id')->nullable() 
                         ->constrained('strains')->cascadeOnUpdate() 
                         ->cascadeOnDelete();
-                $table->float('age');
-                $table->enum('ageunit',["Y","M","W","D"])->nullable();
+                $table->date('studyinitiationdate')->default(now()->toDateString());
+                //$table->float('age');
+               // $table->enum('ageunit',["Y","M","W","D"])->nullable();
                 $table->enum('eeguploadtype',["Granular","Batch","None"])->nullable();
+                $table->date('agedeterminationdate')->nullable();
+                $table->boolean('isagedateactive')->default(true);
                 $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->foreignId('createdby')->nullable()
+                $table->foreignId('createdby')->default(3)
                         ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
-                $table->foreignId('lastupdatedby')->nullable()
+                        ->onDelete('set default');
+                $table->foreignId('lastupdatedby')->default(3)
                         ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
+                        ->OnDelete('set default');   
                 $table->boolean('is_deleted')->default(false);
                 $table->timestamp('deleted_at')->nullable();
                 $table->timestamps();

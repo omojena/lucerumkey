@@ -14,12 +14,12 @@ return new class extends Migration
         Schema::create('investigation_types', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->foreignId('createdby')
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
-            $table->foreignId('lastupdatedby')
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');   
             $table->boolean('is_deleted')->default(false);
             $table->timestamp('deleted_at')->nullable();
             $table->timestamps();

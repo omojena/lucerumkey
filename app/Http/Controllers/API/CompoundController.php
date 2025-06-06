@@ -32,7 +32,7 @@ class CompoundController extends Controller
             return response()->json([
                 "success" => true,
                 'message' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos
             return CompoundResources::collection($compound);
@@ -226,6 +226,45 @@ class CompoundController extends Controller
      * Remove the specified resource from storage.
      */
     public function destroy(Request $request)
+    {
+        try {
+            DB::beginTransaction();
+            $compound = Compound::findorfail($request->compound);
+            $compound->is_deleted = true;
+            $compound->save();
+
+            DB::commit();
+            
+            return response()->json([
+                "success"   => true,
+                "compound"  => $compound->id,
+                "message"   => "Deleted successfully"
+            ], Response::HTTP_OK);
+
+        }catch(ModelNotFoundException $e){
+            DB::rollBack();
+            return response()->json([
+                "success" => false,
+                "msg" => "This model not found."
+            ], Response::HTTP_NOT_FOUND);
+            
+        }catch(QueryException $e){
+            DB::rollBack();
+            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
+                return response()->json([
+                    "success" => false,
+                    "msg" => "Cannot delete Compound because it is referenced by other records."
+                ], Response::HTTP_CONFLICT);
+            }    
+            // Manejar otros errores de consulta
+            return response()->json([
+                "success" => false,
+                "msg" => "An error occurred: "  . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    public function HardDeleteCompound(Request $request)
     {
         try {
             DB::beginTransaction();

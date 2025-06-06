@@ -15,7 +15,7 @@ return new class extends Migration
                         $table->id();
                         $table->foreignId('dosage_id')->nullable()
                                 ->constrained('dosages')->cascadeOnUpdate() 
-                                ->nullOnDelete(); 
+                                ->cascadeOnDelete(); 
                         $table->foreignId('study_id')->nullable()
                                 ->constrained('studies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();
@@ -25,12 +25,12 @@ return new class extends Migration
                         $table->foreignId('group_id')->nullable()
                                 ->constrained('groups')->cascadeOnUpdate()
                                 ->cascadeOnDelete();
-                        $table->foreignId('createdby')->nullable()
+                        $table->foreignId('createdby')->default(3)
                                 ->constrained('users')->cascadeOnUpdate()
-                                ->nullOnDelete();
-                        $table->foreignId('lastupdatedby')->nullable()
+                                ->onDelete('set default');
+                        $table->foreignId('lastupdatedby')->default(3)
                                 ->constrained('users')->cascadeOnUpdate()
-                                ->nullOnDelete();
+                                ->OnDelete('set default');   
                         $table->foreignId('ownercompany')->nullable()
                                 ->constrained('companies')->cascadeOnUpdate()
                                 ->cascadeOnDelete();

@@ -23,12 +23,12 @@ return new class extends Migration
             $table->foreignId('approvedby')->nullable()
                     ->constrained('users')->cascadeOnUpdate()
                     ->nullOnDelete();
-            $table->foreignId('createdby')->nullable()
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
-                    ->constrained('users')->cascadeOnUpdate() 
-                    ->nullOnDelete();
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');   
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();

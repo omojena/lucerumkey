@@ -51,7 +51,6 @@ class LevelUnitController extends Controller
                 $unit = new LevelUnit();
                 $unit->name            = $request->name;
                 $unit->createdby       = Auth::user()->id;
-                $unit->lastupdatedby   = Auth::user()->id;
                 $unit->save();
     
                 return response()->json([

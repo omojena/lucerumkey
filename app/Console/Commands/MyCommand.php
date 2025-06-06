@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\LockedConstroller;
+use App\Models\Study;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Artisan;
@@ -31,8 +33,21 @@ class MyCommand extends Command
      */
     public function handle()
     {
-        $studyController = new LockedConstroller();
-        $studyController->unlockedStudy();
-        //$this->call('GET', '/unlocked_study');    
+       $studies = Study::all(); // Obtener todos los estudios
+        $time = Carbon::now(); // Obtener el tiempo actual
+
+        foreach ($studies as $study) {
+            $lockedMoment = Carbon::parse($study->lockedmoment);
+            $min = $time->diffInMinutes($lockedMoment);
+
+            // Desbloquear si está bloqueado y han pasado más de 10 minutos
+            if ($study->locked && $min > 10) {
+                $study->locked = false; // Desbloquear
+                $study->lockedmoment = null;
+                $study->save(); // Guardar el cambio
+                $this->info("Unlocked study ID: {$study->id}"); // Mensaje de éxito
+            }
+        }
+        $this->info('Finished unlocking studies.');       
     }
 }

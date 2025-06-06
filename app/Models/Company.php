@@ -5,10 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
+use App\Traits\AuditTrait;
+use OwenIt\Auditing\Auditable;
+use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
-class Company extends Model
+class Company extends Model implements AuditableContract
 {
-    use HasFactory;
+    use HasFactory, Auditable;
 
     protected $fillable =[
         'companyname',
@@ -49,6 +52,16 @@ class Company extends Model
 
     public function StudySubjectFile() {
         return $this->belongsTo(StudySubjectFile::class,'id');
+    }
+
+    public function transformAudit(array $data): array
+    {
+        $user = auth()->user();
+        $data['companyname'] = $user?->Company->companyname ?? 'N/A'; // asegúrate de tener esa relación
+        $data['username'] = $user?->username ?? 'N/A';
+        $data['company_id'] = $user?->company_id;
+
+        return $data;
     }
     
 }

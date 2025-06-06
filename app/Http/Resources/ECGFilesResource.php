@@ -18,10 +18,18 @@ class ECGFilesResource extends JsonResource
             "id"            => $this->id,
             "studyid"       => $this->study_id,
             "file"          => $this->file,
-            "path"          => $this->path,
+            "filepath"      => $this->filepath,
+            "filesize"      => $this->filesize,
             "createdby"     => $this->createdby,
             "lastupdatedby" => $this->lastupdatedby,
             "ownercompany"  => $this->ownercompany
+        ];
+    }
+
+    public function StudyResource(){
+        return [
+            "id"            => $this->id,
+            "filepath"      => $this->filepath,
         ];
     }
 }

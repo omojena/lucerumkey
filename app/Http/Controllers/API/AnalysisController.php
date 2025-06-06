@@ -118,7 +118,7 @@ class AnalysisController extends Controller
                 return Response()->json([
                     "success" => false,
                     "message" => "This model not associated with this user"
-                ], Response::HTTP_BAD_REQUEST);
+                ], Response::HTTP_OK);
             }else{
                 return AnalysisResource::collection(collect([$analysis])); 
             }            
@@ -197,7 +197,7 @@ class AnalysisController extends Controller
                 "success" => true,
                 "Analysisid" => $analysis->id,
                 "message"   => "Deleted successfully"
-            ], Response::HTTP_OK);
+            ], Response::HTTP_NO_CONTENT);
 
         } catch (\Throwable $th) {
             throw $th;

@@ -62,7 +62,7 @@ class TimeofDosageFileController extends Controller
                 $TimeofDosageFile->path             = $request->path;
                 $TimeofDosageFile->createdby        = Auth()->user()->id;
                 $TimeofDosageFile->lastupdatedby    = Auth()->user()->id;
-                $TimeofDosageFile->ownercompany     = Auth()->user()->id;
+                $TimeofDosageFile->ownercompany     = Auth()->user()->company_id;
                 $TimeofDosageFile->save();
 
                 return response()->json([
@@ -122,7 +122,7 @@ class TimeofDosageFileController extends Controller
                 $TimeofDosageFile->file             = $request->file;
                 $TimeofDosageFile->path             = $request->path;
                 $TimeofDosageFile->lastupdatedby    = Auth()->user()->id;
-                $TimeofDosageFile->ownercompany     = Auth()->user()->id;
+                $TimeofDosageFile->ownercompany     = Auth()->user()->company_id;
                 $TimeofDosageFile->save();
 
                 return response()->json([
@@ -193,8 +193,9 @@ class TimeofDosageFileController extends Controller
                 $existingFile->file             = $request->file('file')->getClientOriginalName();
                 $newFilePath                    = $request->file('file')->storeAs('TimeofDosage/'. $request->studyid, $existingFile->file, 'public');
                 $existingFile->path             = $newFilePath;
+                $existingFile->filesize         = Storage::disk('public')->size($existingFile->path);    	
                 $existingFile->createdby        = Auth()->user()->id;
-                $existingFile->ownercompany     = Auth()->user()->id;
+                $existingFile->ownercompany     = Auth()->user()->company_id;
                 $existingFile->lastupdatedby    = Auth()->user()->id;
                 $existingFile->save();
 
@@ -210,8 +211,9 @@ class TimeofDosageFileController extends Controller
                 $newFile->file          = $request->file('file')->getClientOriginalName();
                 $newFilePath            = $request->file('file')->storeAs('TimeofDosage/'. $request->studyid, $newFile->file, 'public');
                 $newFile->path          = $newFilePath;
+                $newFile->filesize      = Storage::disk('public')->size($newFile->path);    	
                 $newFile->createdby     = Auth()->user()->id;
-                $newFile->ownercompany  = Auth()->user()->id;
+                $newFile->ownercompany  = Auth()->user()->company_id;
                 $fullFilePath           = storage_path('app/public/' . $newFilePath);
                 $newFile->save();
                                 

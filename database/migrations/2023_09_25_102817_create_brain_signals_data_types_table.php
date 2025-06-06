@@ -13,13 +13,16 @@ return new class extends Migration
     {
         Schema::create('brain_signals_data_types', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->foreignId('createdby')->nullable()
+            $table->string('name')->unique();
+            $table->json('study_type_id')->nullable()
+                        ->constrained('study_types')->cascadeOnUpdate() 
+                        ->cascadeOnDelete();
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
-                    ->constrained('users')->cascadeOnUpdate() 
-                    ->nullOnDelete();
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');   
             $table->boolean('is_deleted')->default(false);
             $table->timestamp('deleted_at')->nullable();
             $table->timestamps();

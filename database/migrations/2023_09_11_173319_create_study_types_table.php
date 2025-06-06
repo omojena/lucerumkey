@@ -15,15 +15,15 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->json('target_activity')->nullable();
-            $table->foreignId('createdby')->nullable()
-                    ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');   
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
             $table->timestamp('deleted_at')->nullable();

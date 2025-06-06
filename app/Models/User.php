@@ -3,16 +3,22 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+
+use App\Traits\AuditTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 use Tymon\JWTAuth\Contracts\JWTSubject;
+use OwenIt\Auditing\Auditable;
+use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-class User extends Authenticatable implements JWTSubject
+class User extends Authenticatable implements JWTSubject , AuditableContract
 {
-    use HasApiTokens, HasFactory, Notifiable, HasRoles; 
+    use HasApiTokens, HasFactory, Notifiable, HasRoles, Auditable; 
+    
 
     /**
      * The attributes that are mass assignable.
@@ -29,6 +35,7 @@ class User extends Authenticatable implements JWTSubject
         'role',
         'password',
         'verified',
+        'dob',
         'createdby'
     ];
 
@@ -69,7 +76,7 @@ class User extends Authenticatable implements JWTSubject
     }
 
     public function Company(){
-        return $this->hasMany(Company::class,'company_id');
+        return $this->belongsTo(Company::class,'company_id');
     }
 
     public function Study(){
@@ -80,4 +87,20 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->roles->contains('role', $role);
     }
+
+    public function transformAudit(array $data): array
+    {
+        $user = auth()->user();
+        $data['companyname'] = $user?->Company->companyname ?? 'N/A'; // asegúrate de tener esa relación
+        $data['username'] = $user?->username ?? 'N/A';
+        $data['company_id'] = $user?->company_id;
+
+        return $data;
+    }
+
+    public function audit()
+    {
+        return $this->hasMany(AuditCustom::class); // Ajusta según tu modelo de auditoría
+    }
+
 }

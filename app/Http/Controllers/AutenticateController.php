@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Events\LoginUserEvent;
 use App\Events\RealTimeEvent;
+use App\Events\UserLoggedInEvent;
+use App\Http\Resources\UserResource;
 use App\Models\Email;
 use Illuminate\Http\Request;
 use App\Models\User;
@@ -15,6 +17,7 @@ use Tymon\JWTAuth\Exceptions\JWTException;
 use Log;
 use Tymon\JWTAuth\Facades\JWTAuth as FacadesJWTAuth;
 use Carbon\Carbon;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 
@@ -48,7 +51,14 @@ class AutenticateController extends Controller
                     return response()->json($validator->errors(),400);
             }
             
-            $user = User::Where('username',$request->username)->first();
+            $user = User::Where('is_deleted',false)->Where('username',$request->username)->with('Email')->first();
+            if (!$user) {
+                return response([
+                    "success" => false,
+                    "message" => "This user not exists"
+                ], Response::HTTP_NOT_FOUND);
+                
+            }
         
             $credentials = $request->only('username', 'password');
             try {
@@ -56,10 +66,14 @@ class AutenticateController extends Controller
                     return response()->json(['error' => 'invalid_credentials'], 400);
                 }
                 
+                if (Auth::attempt($credentials)) {
+                    event(new UserLoggedInEvent(Auth::user()));
+                    //return response()->json(['message' => 'Login successful']);
+                }
     
                 // Elimina el token anterior, si existe
                 UserToken::where('user_id', $user->id)->delete();
-    
+                
                 // Almacena el nuevo token en la base de datos
                 UserToken::create([
                     'user_id' => $user->id,
@@ -67,9 +81,11 @@ class AutenticateController extends Controller
                 ]);
 
                 $username = $user->username;
+                $user = $user;
                 $id = $user->id;
-                
-                return response()->json(compact('id', 'username', 'token')); 
+                $result = User::where('id',$id)->with('Company')->get();
+                $company = UserResource::collection($result);
+                return response()->json(compact('id', 'username', 'user','company','token')); 
     
             } catch (JWTException $e) {
                 return response()->json(['error' => 'could_not_create_token'], 500);

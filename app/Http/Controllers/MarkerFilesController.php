@@ -20,7 +20,7 @@ class MarkerFilesController extends Controller
             $markerfile = MarkerFiles::Where('is_deleted',false)->where('id',$request->id)
                                         ->where('ownercompany',Auth()->user()->company_id)
                                         ->firstOrFail();
-                    return MarkerFilesResource::collection($markerfile);
+                    return MarkerFilesResource::collection([$markerfile]);
         } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,

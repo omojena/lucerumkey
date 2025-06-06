@@ -119,11 +119,10 @@ class AnalysisRequestController extends Controller
                     'analysisid' => $analysis->id,
                 ];
                 // Crear una instancia del objeto notifiable con el correo fijo
-                $email = Email::where('user_id', 3)->first();
+                //$email = Email::where('user_id', 3)->first();
 
                 
-                $email->notify(new EmailStudyNotification());
-                
+                //$email->notify(new EmailStudyNotification());               
         
                 return response()->json([
                     "success"           => true,
@@ -353,8 +352,8 @@ class AnalysisRequestController extends Controller
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
-                'mensaje' => 'Not found records',
-            ], Response::HTTP_NOT_FOUND);
+                'mensaje' => 'This model is Empty',
+            ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos
             return AnalysisequestResource::collection($analysis);

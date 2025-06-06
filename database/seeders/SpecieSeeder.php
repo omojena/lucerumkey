@@ -40,7 +40,7 @@ class SpecieSeeder extends Seeder
                 'ownercompany' => 1,
                 'description' => '/tmp/',
             ],[
-                'name' => 'Homo Sapiens',
+                'name' => 'Human',
                 'createdby' => 1,
                 'ownercompany' => 1,
                 'description' => '/tmp/',

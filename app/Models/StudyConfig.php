@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\AuditTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Auditable;
+use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
-class StudyConfig extends Model
+class StudyConfig extends Model implements AuditableContract
 {
-    use HasFactory;
+    use HasFactory, Auditable ;
 
     protected $fillable =[
         'createdby', 'ownercompany', 'lastupdatedby','created_at', 'updated_at' , 
@@ -32,6 +35,16 @@ class StudyConfig extends Model
 
     public function InvestigationType(){
         return $this->belongsTo(DoseConfig::class,'investigationtype_id');
+    }
+
+    public function transformAudit(array $data): array
+    {
+        $user = auth()->user();
+        $data['companyname'] = $user?->Company->companyname ?? 'N/A'; // asegúrate de tener esa relación
+        $data['username'] = $user?->username ?? 'N/A';
+        $data['company_id'] = $user?->company_id;
+
+        return $data;
     }
 
 }

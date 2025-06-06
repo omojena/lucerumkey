@@ -58,20 +58,62 @@ class UserSeeder extends Seeder
             'uid'       =>  'jas',
             'company_id'  => 1,
             'verified'  => true,
-            'role'  => 5,
+            'role'      => 5,
+            'password'  => bcrypt(12345678),                
+        ]);
+        
+        $DeletedUser = User::create([
+            'name'      => 'DeletedUser',
+            'username'  => 'DeletedUser',
+            'firstname' => 'DeletedUser',
+            'lastname'  => 'DeletedUser',
+            'uid'       =>  'DeletedUser',
+            'company_id'  => 1,
+            'verified'  => true,
+            'role'      => 4,
+            'password'  => bcrypt(12345678),                
+        ]);
+        /*
+        $monica = User::create([
+            'name'          => 'Monica',
+            'username'      => 'Monica',
+            'firstname'     => 'Matea',
+            'lastname'      => 'Matea',
+            'uid'           =>  'SysAdmin',
+            'company_id'    => 1,
+            'verified'      => true,
+            'role'          => 4,
             'password'  => bcrypt(12345678),                
         ]);
 
-        $support = User::create([
-            'name'      => 'support',
-            'username'  => 'support',
-            'firstname' => 'support',
-            'lastname'  => 'support',
-            'uid'       =>  'support',
-            'company_id'  => 1,
-            'verified'  => true,
-            'role'  => 4,
-            'password'  => bcrypt(12345678),                
+        $monica->assignRole($admin_role);
+        $monica->givePermissionTo([
+            $user_get, 
+            $user_create,
+            $user_update,
+            $user_delete,
+            $user_list
         ]);
+
+        $Mark = User::create([
+            'name'          => 'Mark',
+            'username'      => 'Mark',
+            'firstname'     => 'Jahnke',
+            'lastname'      => 'Jahnke',
+            'uid'           =>  'SysAdmin',
+            'company_id'    => 1,
+            'verified'      => true,
+            'role'          => 4,
+            'password'      => bcrypt(12345678),                
+        ]);
+
+        $Mark->assignRole($admin_role);
+        $Mark->givePermissionTo([
+            $user_get, 
+            $user_create,
+            $user_update,
+            $user_delete,
+            $user_list
+        ]);*/
     }
 }

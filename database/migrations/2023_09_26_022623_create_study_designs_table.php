@@ -14,12 +14,12 @@ return new class extends Migration
         Schema::create('study_designs', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->foreignId('createdby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();            
+            $table->foreignId('createdby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');             
             $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();

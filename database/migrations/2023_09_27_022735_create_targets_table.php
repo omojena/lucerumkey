@@ -21,12 +21,12 @@ return new class extends Migration
             $table->string('swissprotid')->nullable()->unique();
             $table->string('organism')->nullable();
             $table->string('gene')->nullable();
-            $table->foreignId('createdby')
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
-            $table->foreignId('lastupdatedby')
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
+                    ->OnDelete('set default');   
             $table->foreignId('ownercompany')
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();

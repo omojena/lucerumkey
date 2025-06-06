@@ -14,6 +14,12 @@ class DataCollectionResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            "id"            => $this->id,
+            "name"          => $this->name,
+            "createdby"     => $this->createdby,
+            "lastupdatedby" => $this->lastupdatedby,
+            "ownercompany"  => $this->ownercompany
+        ];
     }
 }

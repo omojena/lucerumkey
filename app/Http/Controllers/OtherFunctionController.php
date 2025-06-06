@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\AnalysisTypeResource;
+use App\Http\Resources\BiosignalResource;
+use App\Http\Resources\BrainSignalsDataTypeResource;
+use App\Http\Resources\DataCollectionResource;
 use App\Http\Resources\DosageRouteResource;
 use App\Http\Resources\InvestigationTypeResource;
 use App\Http\Resources\LevelUnitResources;
@@ -10,6 +14,9 @@ use App\Http\Resources\StudyTypeResource;
 use App\Models\Analysis;
 use App\Models\AnalysisRequest;
 use App\Models\AnalysisType;
+use App\Models\Biosignal;
+use App\Models\BrainSignalsDataType;
+use App\Models\DataCollectionFacility;
 use App\Models\DoseRoute; 
 use App\Models\InvestigationType;
 use App\Models\LevelUnit;
@@ -37,6 +44,11 @@ class OtherFunctionController extends Controller
         $DoseRoute      = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
         $studyConfig    = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->get();
         $LevelUnit      = LevelUnit::Where('is_deleted',false)->get();
+        $DataCollection = DataCollectionFacility::Where('is_deleted',false)->get();
+        $AnalysisType   = AnalysisType::Where('is_deleted',false)->get();
+        $Biosignal      = Biosignal::Where('is_deleted',false)->get();
+        $BrainSignal    = BrainSignalsDataType::Where('is_deleted',false)->get();
+
         
         $headers = [
             'Content-Type' => 'application/json',
@@ -48,8 +60,11 @@ class OtherFunctionController extends Controller
             "Investigationtype" => InvestigationTypeResource::collection($Investigationtype),
             "DoseRoute"         => DosageRouteResource::collection($DoseRoute),
             "StudyConfig"       => StudyConfigResource::collection($studyConfig),
-            "LevelUnit"         => LevelUnitResources::collection($LevelUnit)
-
+            "LevelUnit"         => LevelUnitResources::collection($LevelUnit),
+            "DataCollection"    => DataCollectionResource::collection($DataCollection),
+            "AnalysisType"      => AnalysisTypeResource::collection($AnalysisType),
+            "Biosignal"         => BiosignalResource::collection($Biosignal),
+            "BrainSignal"       => BrainSignalsDataTypeResource::collection($BrainSignal)           
         ], Response::HTTP_OK, $headers = ['Content-Type' => 'application/json']);
     }
     /**

@@ -17,13 +17,14 @@ return new class extends Migration
                     ->constrained('studies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
             $table->string('file');
-            $table->string('path');
-            $table->foreignId('createdby')->nullable()
+            $table->string('filepath');
+            $table->float('filesize')->nullable();
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
-                    ->constrained('users')->cascadeOnUpdate() 
-                    ->nullOnDelete();
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');   
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();

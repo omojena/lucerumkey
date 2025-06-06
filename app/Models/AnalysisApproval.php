@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\AuditTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Auditable;
+use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
-class AnalysisApproval extends Model
+class AnalysisApproval extends Model implements AuditableContract
 {
-    use HasFactory;
+    use HasFactory, Auditable;
 
     protected $fillable =[
         'analysisid',
@@ -38,5 +41,15 @@ class AnalysisApproval extends Model
 
     public function AnalysisRequest() {
         return $this->hasOne(AnalysisRequest::class,'request_id'); 
+    }
+
+    public function transformAudit(array $data): array
+    {
+        $user = auth()->user();
+        $data['companyname'] = $user?->Company->companyname ?? 'N/A'; // asegúrate de tener esa relación
+        $data['username'] = $user?->username ?? 'N/A';
+        $data['company_id'] = $user?->company_id;
+
+        return $data;
     }
 }

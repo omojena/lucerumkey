@@ -187,4 +187,27 @@ class CompanyController extends Controller
             throw $th;
         }        
     }
+
+    public function filterCompany(Request $request){
+        $company = Company::query();
+
+        if ($request->filled('companyname')) {
+            $company->where('companyname',$request->companyname);
+        }
+        if ($request->filled('country')) {
+            $company->where('countryoforigin',$request->country);
+        }
+        if ($request->filled('address')) {
+            $company->where('address',$request->address);
+        }
+        if ($request->filled('registeringcode')) {
+            $company->where('registeringcode',$request->registeringcode);
+        }
+        if ($request->filled('codecreationdate')) {
+            $company->where('codecreationdate',$request->codecreationdate);
+        }
+        $resuls = $company->get();
+
+        return  CompanyResource::collection($resuls);
+    }
 }

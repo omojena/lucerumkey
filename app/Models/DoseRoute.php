@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\AuditTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Auditable;
+use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
-class DoseRoute extends Model
+class DoseRoute extends Model implements AuditableContract
 {
-    use HasFactory;
+    use HasFactory, Auditable ;
 
     protected $fillable =[
         'name', 'createdby', 'ownercompany', 'lastupdatedby',
@@ -21,5 +24,15 @@ class DoseRoute extends Model
     /**Relations */
     public function Dosage(){
         return $this->hasMany(Dosage::class,'route_id'); 
+    }
+
+    public function transformAudit(array $data): array
+    {
+        $user = auth()->user();
+        $data['companyname'] = $user?->Company->companyname ?? 'N/A'; // asegúrate de tener esa relación
+        $data['username'] = $user?->username ?? 'N/A';
+        $data['company_id'] = $user?->company_id;
+
+        return $data;
     }
 }

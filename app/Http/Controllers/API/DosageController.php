@@ -31,7 +31,7 @@ class DosageController extends Controller
             return response()->json([
                 "success" => false,
                 'messages' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_OK);
         } else {
             // El registro no está vacío, devolver los recursos
             return DosageResources::collection($dosage);

@@ -18,12 +18,12 @@ return new class extends Migration
             $table->foreignId('study_id')->nullable()
                     ->constrained('studies')->cascadeOnUpdate()
                     ->cascadeOnDelete();
-            $table->foreignId('createdby')->nullable()
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
+                    ->OnDelete('set default');   
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();

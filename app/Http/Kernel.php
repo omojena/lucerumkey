@@ -8,13 +8,14 @@ class Kernel extends HttpKernel
 {
     protected $routeMiddleware = [
         /* ... */
-        'jwt.verify' => \App\Http\Middleware\JwtMiddleware::class,
-        'role' => \App\Http\Middleware\RoleMiddleware::class,
-        'user' => \App\Http\Middleware\UserMiddleware::class,
-        'companyadmin' => \App\Http\Middleware\CompanyAdminMiddleware::class,
-        'internaluser' => \App\Http\Middleware\InternalUserMiddleware::class,
-        'quality' => \App\Http\Middleware\QualityControlMiddleware::class,
-        'update.last.active' => \App\Http\Middleware\UpdateLastActiveToken::class,
+        'jwt.verify'            => \App\Http\Middleware\JwtMiddleware::class,
+        'role'                  => \App\Http\Middleware\RoleMiddleware::class,
+        'user'                  => \App\Http\Middleware\UserMiddleware::class,
+        'companyadmin'          => \App\Http\Middleware\CompanyAdminMiddleware::class,
+        'internaluser'          => \App\Http\Middleware\InternalUserMiddleware::class,
+        'quality'               => \App\Http\Middleware\QualityControlMiddleware::class,
+        'update.last.active'    => \App\Http\Middleware\UpdateLastActiveToken::class,
+        'checkStudyLock'        => \App\Http\Middleware\CheckStudyLockMiddleware::class,
     ];
     /**
      * The application's global HTTP middleware stack.

@@ -56,7 +56,7 @@ class StrainSeeder extends Seeder
                 'createdby' => 1,
                 'ownercompany' => 1
             ],
-            [
+            /*[
                 'name' => 'Labrador Retriever',
                 'specie_id' => 3,
                 'createdby' => 1,
@@ -73,7 +73,7 @@ class StrainSeeder extends Seeder
                 'specie_id' => 3,
                 'createdby' => 1,
                 'ownercompany' => 1
-            ],
+            ],*/
             [
                 'name' => 'Rhesus Macaque',
                 'specie_id' => 4,
@@ -112,7 +112,7 @@ class StrainSeeder extends Seeder
             ],
             [
                 'name' => 'Homo Sapiens',
-                'specie_id' => 5,
+                'specie_id' => 6,
                 'createdby' => 1,
                 'ownercompany' => 1
             ]

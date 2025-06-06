@@ -125,6 +125,7 @@ return [
     'key' => env('APP_KEY'),
 
     'cipher' => 'AES-256-CBC',
+    'max_post_size' => 20 * 1024 * 1024 * 1024,
 
     /*
     |--------------------------------------------------------------------------
@@ -169,7 +170,8 @@ return [
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
         Spatie\Permission\PermissionServiceProvider::class,
-        Tymon\JWTAuth\Providers\LaravelServiceProvider::class,        
+        Tymon\JWTAuth\Providers\LaravelServiceProvider::class,
+        OwenIt\Auditing\AuditingServiceProvider::class,        
         
     ])->toArray(),
 

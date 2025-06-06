@@ -7,26 +7,23 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
 /**
- * Run the migrations.
+ * Run the migrations. 
  */
 public function up(): void  
 {
         Schema::create('studies', function (Blueprint $table) {
                 $table->id(); 
-                $table->foreignId('type_id')->constrained('study_configs')
-                        ->cascadeOnUpdate()->cascadeOnDelete();
+                $table->foreignId('type_id')->nullable()
+                        ->constrained('study_types')->cascadeOnUpdate()
+                        ->cascadeOnDelete();
                 $table->foreignId('config_id')->nullable()
                         ->constrained('study_configs')->cascadeOnUpdate() 
                         ->cascadeOnDelete();                        
                 $table->foreignId('design_id')->constrained('study_designs')
                         ->cascadeOnUpdate()->cascadeOnDelete();
-                $table->foreignId('analysis_type_id')->nullable()
-                        ->constrained('analysis_types')->cascadeOnUpdate() 
-                        ->cascadeOnDelete();
-                $table->foreignId('brian_sig_data_type_id')->nullable()
-                        ->constrained('brain_signals_data_types')->cascadeOnUpdate() 
-                        ->cascadeOnDelete();
-                $table->foreignId('bio_signal_id')->nullable()
+                $table->json('analysis_type_id')->nullable(); 
+                $table->json('brian_sig_data_type_id')->nullable();
+                $table->json('bio_signal_id')->nullable()
                         ->constrained('biosignals')->cascadeOnUpdate() 
                         ->cascadeOnDelete();
                 $table->string('datatype_id')->nullable();
@@ -42,16 +39,17 @@ public function up(): void
                         ->cascadeOnDelete();
                 $table->timestamp('lockedmoment')->nullable();
                 $table->boolean('valid')->default(true);
-                $table->string('batchfileaddress')->nullable();
+                $table->integer('batchfileaddress')->nullable();
                 $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->foreignId('createdby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
-                $table->foreignId('lastupdatedby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
+                $table->foreignId('study_ecg_file')->nullable();
+                $table->foreignId('createdby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');   
                 $table->boolean('is_deleted')->default(false);
                 $table->timestamp('deleted_at')->nullable();
                 $table->timestamps();

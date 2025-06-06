@@ -20,8 +20,6 @@ class DoseConfigSeeder extends Seeder
                 'study_config_id' => 1,
                 'general_species_id' => 1,
                 'general_strain_id' => 1,
-                'age' => 1.1,
-                'ageunit' => "M",
                 'eeguploadtype' => "None" ,
                 'ownercompany' => 1                      
             ],[
@@ -29,8 +27,6 @@ class DoseConfigSeeder extends Seeder
                 'study_config_id' => 2,
                 'general_species_id' => 1,
                 'general_strain_id' => 1, 
-                'age' => 1.1,
-                'ageunit' => "M",
                 'eeguploadtype' => "None",            
                 'ownercompany' => 1            
             ]

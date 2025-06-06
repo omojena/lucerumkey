@@ -17,6 +17,7 @@ return new class extends Migration
                     ->cascadeOnUpdate()->cascadeOnDelete();
             $table->string('file');
             $table->string('path');
+            $table->float('filesize')->nullable();
             $table->timestamps();
             $table->timestamp('deleted_at')->nullable();
         });

@@ -18,7 +18,8 @@ return new class extends Migration
             $table->string('firstname');
             $table->string('lastname');
             $table->string('uid');
-            $table->string('password');
+            $table->date('dob')->nullable();
+            $table->string('password')->nullable();
             $table->rememberToken();
             $table->foreignId('company_id')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()

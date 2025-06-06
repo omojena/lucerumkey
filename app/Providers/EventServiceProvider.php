@@ -8,6 +8,8 @@ use App\Events\CreateResultFilesEvent;
 use App\Events\CreateStudyConfigEvent;
 use App\Events\SpecieDelete;
 use App\Events\UserAuthenticated;
+use App\Events\UserLoggedInEvent;
+use App\Listeners\AuditUserLogin;
 use App\Listeners\CreateAnalysisListener;
 use App\Listeners\CreateApplicationDoseConfigListener;
 use App\Listeners\CreateResultFilesListener;
@@ -46,6 +48,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         CreateResultFilesEvent::class =>[
             CreateResultFilesListener::class,
+        ],
+        UserLoggedInEvent::class => [
+            AuditUserLogin::class,
         ],
     ];
 

@@ -21,12 +21,12 @@ return new class extends Migration
                     ->cascadeOnDelete();
             $table->string('lastanalysiserror')->nullable();            
             $table->enum('analysisstate',["Available","Error","Not","Computed","Not Computed"])->default("Not Computed");            
-            $table->foreignId('createdby')->nullable()
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
+                    ->OnDelete('set default');   
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();

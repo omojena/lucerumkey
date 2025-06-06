@@ -16,13 +16,13 @@ return new class extends Migration
             $table->string('name')->unique(); 
             $table->foreignId('specie_id')->nullable()
                     ->constrained('species')->cascadeOnUpdate()
-                    ->nullOnDelete();
-            $table->foreignId('createdby')->nullable()
+                    ->cascadeOnDelete();
+            $table->foreignId('createdby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
                     ->constrained('users')->cascadeOnUpdate()
-                    ->nullOnDelete();
+                    ->OnDelete('set default');   
             $table->foreignId('ownercompany')->nullable()
                     ->constrained('companies')->cascadeOnUpdate()
                     ->cascadeOnDelete();

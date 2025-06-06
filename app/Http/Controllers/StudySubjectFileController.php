@@ -57,7 +57,7 @@ class StudySubjectFileController extends Controller
                 $studysubject->path             = $request->path;
                 $studysubject->createdby        = Auth()->user()->id;
                 $studysubject->lastupdatedby    = Auth()->user()->id;
-                $studysubject->ownercompany     = Auth()->user()->id;
+                $studysubject->ownercompany     = Auth()->user()->company_id;
                 $studysubject->save();
 
                 return response()->json([
@@ -118,7 +118,7 @@ class StudySubjectFileController extends Controller
             
             $studyid = $request->studyid;
             $study = Study::find($request->studyid);
-            $study->batchfileaddress        = null;
+            $study->batchfileaddress  = null;
             $study->save();   
             $file = StudySubjectFile::where('study_id', $studyid)->first();
             Storage::delete('public/' . $file->path);
@@ -154,24 +154,27 @@ class StudySubjectFileController extends Controller
                 ], 422);
             }           
 
-            $existingFile = StudySubjectFile::where('study_id', $request->study)->where('file', $request->file('file')->getClientOriginalName())->first();
+            $existingFile = StudySubjectFile::where('study_id', $request->study)->first();
             $study = Study::find($request->study);
 
             if ($existingFile) {
                 // El registro existe
                 // Borra el archivo existente
                 Storage::delete('public/' . $existingFile->path);
+                $existingFile->delete();
                 
                 // Actualiza los datos del registro existente
                 $existingFile->study_id         = $request->study;    
                 $existingFile->file             = $request->file('file')->getClientOriginalName();
                 $newFilePath                    = $request->file('file')->storeAs('FilesStudy', $existingFile->file, 'public');
                 $existingFile->path             = $newFilePath;
+                $existingFile->filesize         = Storage::disk('public')->size($existingFile->path);    	
                 $fullFilePath                   = storage_path('app/public/' . $newFilePath);
                 $existingFile->lastupdatedby    = Auth()->user()->id;
                 $existingFile->save();
+                
                 // Se le pasa aqui la url completa donde se guarda el fichero subido */
-                $study->batchfileaddress        = $fullFilePath;
+                $study->batchfileaddress        = $request->get('study');
                 $study->save();           
                 
                 return response()->json([
@@ -185,11 +188,12 @@ class StudySubjectFileController extends Controller
                 $newFile->file          = $request->file('file')->getClientOriginalName();
                 $newFilePath            = $request->file('file')->storeAs('FilesStudy', $newFile->file, 'public');
                 $newFile->path          = $newFilePath;
+                $newFile->filesize     = Storage::disk('public')->size($newFile->path);    	
                 $newFile->createdby     = Auth()->user()->id;
                 $fullFilePath           = storage_path('app/public/' . $newFilePath);
                 $newFile->save();
                 // Se le pasa aqui la url completa donde se guarda el fichero subido */
-                $study->batchfileaddress = $fullFilePath;
+                $study->batchfileaddress  = $request->get('study');
                 $study->save();
                 
                 return response()->json([
@@ -233,7 +237,7 @@ class StudySubjectFileController extends Controller
                 $headers = [
                     'Content-Type' => 'application/json',
                     'file_name' => 'attachment; filename="' . $tps->file . '"',
-                    'file_size' => $fileSize * 8,                
+                    'file_size' => $fileSize,                
                 ];
                 
                 return response()->download($pathToFile, $tps->file,$headers);

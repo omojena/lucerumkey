@@ -29,6 +29,9 @@ use App\Http\Controllers\API\TargetClassController;
 use App\Http\Controllers\API\TimePointController;
 use App\Http\Controllers\API\TargetController;
 use App\Http\Controllers\AutenticateController;
+use App\Http\Controllers\BiosignalController;
+use App\Http\Controllers\BrainSignalsDataTypeController;
+use App\Http\Controllers\DataCollectionFacilityController;
 use App\Http\Controllers\DoseConfigController;
 use App\Http\Controllers\EEGTypeController;
 use App\Http\Controllers\FileStudyController;
@@ -42,8 +45,13 @@ use App\Http\Controllers\StudySubjectFileController;
 use App\Http\Controllers\TargetActivityController;
 use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\ECGFilesController;
+use App\Http\Controllers\ECGFilesSubjectController;
 use App\Http\Controllers\EEGAnalysisiController;
+use App\Http\Controllers\ExportLogController;
 use App\Http\Controllers\MarkerFilesController;
+use App\Http\Controllers\PetitionFilesController;
+use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\StudyPetitionController;
 use App\Http\Controllers\TimeofDosageFileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -52,7 +60,10 @@ use App\Models\Subject;
 use App\Models\TimePoint;
 use App\Http\Middleware\JwtMiddleware;
 use App\Models\AnalysisApproval;
+use App\Models\DataCollectionFacility;
+use App\Models\ECGFilesSubject;
 use App\Models\EEGAnalysisi;
+use App\Models\StudyPetition;
 use App\Models\StudySubjectFile;
 
 /*
@@ -71,27 +82,30 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 //'jwt.verify',
 Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-maxage=60'], 'prefix' => 'v1'], function() {
-
     /**
      * Endpoints de registration
      */
     Route::post('register', [AutenticateController::class,'register'])->middleware('user');
     // Route::get('v1/user',[UserController::class,'getAuthenticatedUser'])->middleware('role:admin');
     Route::post('logout',[AutenticateController::class,'Logout']);
-
+    
     /**User */
+    Route::get('users',[UserController::class,'filterUser']);
+    Route::post('password_reset',[UserController::class,'changePassword']);
     Route::get('user',[UserController::class,'index'])->middleware(['quality']);
     Route::post('user',[UserController::class,'store'])->middleware(['user','internaluser','quality']);
     Route::get('user/{user}',[UserController::class,'show'])->middleware(['quality']);
     Route::put('user/{user}',[UserController::class,'update'])->middleware(['quality']);
-    Route::put('user_deleted/{user}',[UserController::class,'destroy'])->middleware(['quality','user','companyadmin','internaluser']);
+    Route::put('user_soft_delete/{user}',[UserController::class,'destroysof']);
+    Route::put('user_delete/{user}',[UserController::class,'destroy'])->middleware(['quality','user','companyadmin','internaluser']);
 
     /** Email */
     Route::resource('email', EmailController::class);
-    Route::put('email_deleted/{email}',[EmailController::class,'destroy']);
-
+    Route::put('email_delete/{email}',[EmailController::class,'destroy']);
+    
     /**Company */
     Route::get('company', [CompanyController::class,'index'])->middleware(['quality']);
+    Route::get('companies',[CompanyController::class,'filterCompany']);
     Route::post('company', [CompanyController::class,'store'])->middleware(['user','companyadmin','internaluser','quality']);
     Route::get('company/{company}', [CompanyController::class,'show'])->middleware(['quality']);
     Route::put('company/{company}', [CompanyController::class,'update'])->middleware(['user','internaluser','quality']);
@@ -102,7 +116,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::put('subject_delete/{subject}',[SubjectController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**TimePoint */
-    Route::resource('timepoint',TimePointController::class)->middleware(['quality']);
+    Route::resource('timepoint',TimePointController::class)->middleware(['quality','checkStudyLock']);
     Route::put('timepoint_delete/{timepoint}',[TimePointController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Employee */
@@ -115,6 +129,8 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::resource('study',StudyController::class)->middleware(['quality']);
     Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
     Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
+    Route::get('prueba',[LockedConstroller::class,'unlockedStudy']);
+    
     Route::get('unlocked_study_id/{study}',[StudyController::class,'unlockedStudyById']);
     
     Route::get('status_study/{study}',[LockedConstroller::class,'Status_locked_study_by_id']);
@@ -134,7 +150,9 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 
     /**Compound */
     Route::resource('compound',CompoundController::class)->middleware(['quality']);
+    Route::delete('hard-delete-compund/{compound}',[CompoundController::class,'HardDeleteCompound']);
     Route::put('compound_delete/{compound}',[CompoundController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
+    Route::put('compound_hard_delete/{compound}',[CompoundController::class,'HardDeleteCompound'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Compound SubClass */
     Route::resource('compoundsubclass',CompoundSubclassController::class)->middleware(['quality']);
@@ -227,15 +245,19 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::resource('target_activity',TargetActivityController::class)->middleware(['quality']);
 
     /** Analysis Type */
+    Route::resource('analysis-types', AnalysisTypeController::class)->middleware(['quality']);
+    Route::put('analysis-types_delete/{analysis_type}',[AnalysisTypeController::class,'destroy'])->middleware(['quality']);
+
+    /**Data Type */
     Route::resource('datatype', DataTypeController::class)->middleware(['quality']);
     Route::put('datatype_delete/{datatype}',[DataTypeController::class,'destroy'])->middleware(['quality']);
 
     /**Application dose configuration */
-    Route::resource('application_dose',DoseConfigController::class)->middleware(['quality']);
+    Route::resource('application_dose',DoseConfigController::class)->middleware(['quality','checkStudyLock']);
     Route::put('application_dose_delete/{application_dose}',[DoseConfigController::class,'destroy'])->middleware(['quality']);
 
     /**Study Config */
-    Route::resource('study_config',StudyConfigController::class)->middleware(['quality']);
+    Route::resource('study_config',StudyConfigController::class)->middleware(['quality','checkStudyLock']);
     Route::put('study_config_delete/{study_config}',[StudyConfigController::class,'destroy'])->middleware(['quality']);
 
     /**Investigation type*/
@@ -287,6 +309,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 /**
  * File Study 
  */
+    Route::get('get_file_studys',[StudySubjectFileController::class,'index']);
     Route::post('upload_studys',[StudySubjectFileController::class,'upLoad_file_studyId']);
     Route::post('delete_studys',[StudySubjectFileController::class,'deleteFileByStudyid']);
     Route::get('download_filestudy/{studyid}',[StudySubjectFileController::class,'download_file_study']);
@@ -304,11 +327,21 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::get('download_result_files/{id}',[ResultFilesController::class,'download_file_Result']);
 
 /**
- * ECG Files 
+ * Study ECG Files 
  */
-    Route::resource('ecg',ECGFilesController::class);
-    Route::post('upload_ecg_files',[ResultFilesController::class,'upLoad_file_ECG']);
-    Route::get('download_ecg_files/{studyid}',[ResultFilesController::class,'download_file_Result']);
+    Route::resource('study-ecg-file',ECGFilesController::class);
+    Route::put('study-ecg-file-delete/{ecg}',[ECGFilesController::class,'destroy']);
+    Route::post('upload-study-ecg-file',[ECGFilesController::class,'upLoad_file_ECG']);
+    Route::get('download-study-ecg-files/{studyid}',[ECGFilesController::class,'download_file_ECG']); 
+
+/**
+ * ECG Files [Copy de EEG]
+ */
+Route::resource('ecg',ECGFilesSubjectController::class)->middleware(['quality']);
+Route::get('ecg-by-study/{studyid}',[ECGFilesSubjectController::class,'ECGbyStudy']);
+Route::put('ecg_file_delete/{ecgid}',[ECGFilesSubjectController::class,'destroy']);
+Route::post('upload_file_ecg',[ECGFilesSubjectController::class,'upLoad_file_eegId']);
+Route::get('download_file_ecg/{ecgid}',[ECGFilesSubjectController::class,'download_file_eegId']);
 
 
 ///-----------------------/--/------/-------------///-------------------///-------------------///--------    
@@ -365,15 +398,52 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::get('marker-file/{id}',[MarkerFilesController::class,'GetMarkerFileById']);
     Route::delete('marker-file/{id}',[MarkerFilesController::class,'destroy']);
     Route::get('marker-file-download/{id}',[MarkerFilesController::class,'DownloadFileMarker']);
+
+/** Data Collection Facility */
+    Route::resource('data-collection-facilities',DataCollectionFacilityController::class);
+    Route::put('data-collection-facilities_delete/{data_collection_facility}',[DataCollectionFacilityController::class,'destroy_soft_delete']);
     
+
+/** Brain Signal Data Types */
+    Route::resource('brain-signals-data-types',BrainSignalsDataTypeController::class);
+    Route::put('brain-signals-data-types_delete/{brain_signals_data_type}',[BrainSignalsDataTypeController::class,'destroy_soft_delete']);
+    Route::get('brain-signals-data-types/StudyType/{id}',[BrainSignalsDataTypeController::class,'GetBrainByStudyType']);
+
+/** Bio Signal */
+    Route::resource('biosignals',BiosignalController::class);
+    Route::put('biosignals_delete/{biosignal}',[BiosignalController::class,'destroy_soft_delete']);
+
+/** Reports */    
+    Route::get('reports',[ReportsController::class,'filterReports']);
+    Route::get('reportbystudy/{studyid}',[ReportsController::class,'reportbystudy']);
+    Route::get('get_all_report',[ReportsController::class,'index']);
+    Route::put('reports_delete/{report}',[ReportsController::class,'Hardelete']);
+    Route::put('reports_soft_delete/{report}',[ReportsController::class,'destroy']);
+    Route::post('upload_file_reports',[ReportsController::class,'upLoad_file_report']);
+    Route::get('reports/download/{report_id}',[ReportsController::class,'download_file_report']);
+
+    /**Export tabla auditable */
+    //Route::get('export-json', [ExportLogController::class, 'exportToJson']);
+
+    Route::resource('study-petitions-files',PetitionFilesController::class);
+    Route::put('study-petitions-files-delete/{study_petitions_file}',[PetitionFilesController::class,'destroy']);
+    Route::post('upload-study-petitions-files',[PetitionFilesController::class,'upLoad_file_petition']);
+    Route::get('download-study-petitions-files/{study_petitions_file}',[PetitionFilesController::class,'DownloadFilePetition']);
+    
+    /** */
+    Route::resource('study-petitions',StudyPetitionController::class);
+    Route::put('study-petitions-delete/{study_petition}',[StudyPetitionController::class,'destroy']);
+
+
+
 });
 
 /**
  * public endpoint 
  */
 Route::group(['prefix'=>'v1'],function(){    
-    Route::post('login', [AutenticateController::class,'authenticate']);
-    
+    Route::post('login', [AutenticateController::class,'authenticate']); 
+    Route::get('export-json', [ExportLogController::class, 'exportToJson']);
     
     
 

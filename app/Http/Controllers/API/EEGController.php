@@ -202,6 +202,7 @@ class EEGController extends Controller
     {
         try {
             $eeg = EEG::findOrFail($request->eeg);
+            Storage::delete('public/' . $eeg->filepath);
             $eeg->is_deleted = true;
             $eeg->deleted_at = Carbon::now();
             $eeg->save();
@@ -316,10 +317,9 @@ class EEGController extends Controller
     public function upLoad_file_eegId(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'eegid'   => ['required','integer'],
+            'eegid'   => ['required','integer',Rule::exists('e_e_g_s', 'id')],
             'file'      => 'required|file', 
         ]);
-
         $fileName = $request->file('file')->getClientOriginalName();
         $existingFile = EEG::where('id', $request->eegid)->first();
         $eeg = EEG::findOrFail($request->eegid);
@@ -333,30 +333,33 @@ class EEGController extends Controller
         if ($existingFile) {
             // Si existe un archivo, lo eliminamos
             Storage::delete('public/' . $existingFile->filepath);
-            $marker = MarkerFiles::where('is_deleted',false)->where('eeg_id',$request->eegid)->first();
-            Storage::delete('public/' . $marker->filepath);
-            $marker->delete();
-            //$existingFile->delete();
+            $marker = MarkerFiles::where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->where('eeg_id',$request->eegid)->first();
+            if($marker){
+                Storage::delete('public/' . $marker->filepath);
+                $marker->delete();
+            }
             $eeg->file = $fileName;
             $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');    
+            $eeg->filesize = Storage::disk('public')->size($eeg->filepath);    
             $eeg->save();
+
             return response()->json([
                 "success"   => true,
-                'path'      => $eeg->filepath, 
+                'path'      => $eeg->filepath,
                 "message"   => "file upload successfully"
             ]);
         }else{
             $eeg->file = $fileName;
-            $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');    
+            $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');
+            $eeg->filesize = Storage::disk('public')->size($eeg->filepath);        
             $eeg->save();
-    
+                
             return response()->json([
                 "success"   => true,
-                'path'      => $eeg->filepath, 
+                'path'      => $eeg->filepath,
                 "message"   => "file upload successfully"
             ]);
-        }               
-        
+        }  
     }
     /**
      * Download eegId
@@ -373,7 +376,7 @@ class EEGController extends Controller
             $headers = [
                 'Content-Type' => 'application/json',
                 'file_name' => 'attachment; filename="' . $tps->file . '"',
-                'file_size' => $fileSize * 8,                
+                'file_size' => $fileSize,                
             ];   
             return response()->download($pathToFile, $tps->file,$headers);
         }

@@ -26,6 +26,7 @@ class FileStudyController extends Controller
             $existingFile->file = $request->file('file')->getClientOriginalName();
             $newFilePath = $request->file('file')->storeAs('FilesStudy', $existingFile->file, 'public');
             $existingFile->path = $newFilePath;
+            $existingFile->filesize     = Storage::disk('public')->size($existingFile->filepath);
             $fullFilePath = storage_path('app/public/' . $newFilePath);
             $existingFile->save();
             // Se le pasa aqui la url completa donde se guarda el fichero subido */
@@ -37,10 +38,11 @@ class FileStudyController extends Controller
         } else {
             // El registro no existe, crea uno nuevo */
             $newFile = new FileStudy();
-            $newFile->study_id = $request->study;
-            $newFile->file   = $request->file('file')->getClientOriginalName();
-            $newFilePath    = $request->file('file')->storeAs('FilesStudy', $newFile->file, 'public');
-            $newFile->path = $newFilePath;
+            $newFile->study_id  = $request->study;
+            $newFile->file      = $request->file('file')->getClientOriginalName();
+            $newFilePath        = $request->file('file')->storeAs('FilesStudy', $newFile->file, 'public');
+            $newFile->path      = $newFilePath;
+            $newFile->filesize  = Storage::disk('public')->size($newFile->filepath);
             $fullFilePath = storage_path('app/public/' . $newFilePath);
             $newFile->save();
             // Se le pasa aqui la url completa donde se guarda el fichero subido */

@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\AuditTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Auditable;
+use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
-class StudyType extends Model
+class StudyType extends Model implements AuditableContract
 {
-    use HasFactory;
+    use HasFactory, Auditable;
 
     protected $fillable =[
         'name', 'target_activity','typeid', 'createdby', 'ownercompany', 'lastupdatedby',
@@ -36,7 +39,18 @@ class StudyType extends Model
         return $this->hasMany(TargetActivity::class,'target_activity');
     }
 
-    
+    public function BrainSignalsDataType(){
+        return $this->hasMany(StudyType::class,'study_type_id');
+    }
 
+    public function transformAudit(array $data): array
+    {
+        $user = auth()->user();
+        $data['companyname'] = $user?->Company->companyname ?? 'N/A'; // asegúrate de tener esa relación
+        $data['username'] = $user?->username ?? 'N/A';
+        $data['company_id'] = $user?->company_id;
+
+        return $data;
+    }
     
 }

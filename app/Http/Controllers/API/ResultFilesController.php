@@ -273,6 +273,7 @@ class ResultFilesController extends Controller
                 $existingFile->file             = $request->file('file')->getClientOriginalName();
                 $newFilePath                    = $request->file('file')->storeAs('ResultFiles/study'. $analysisRequests->study_id .'/analysis'. $request->analysisid, $existingFile->file, 'public');
                 $existingFile->filepath         = $newFilePath;
+                $existingFile->filesize         = Storage::disk('public')->size($existingFile->filepath);    	
                 $existingFile->createdby        = Auth()->user()->id;
                 $existingFile->ownercompany     = Auth()->user()->id;
                 $existingFile->lastupdatedby    = Auth()->user()->id;
@@ -299,6 +300,7 @@ class ResultFilesController extends Controller
                 $newFile->file          = $request->file('file')->getClientOriginalName();
                 $newFilePath            = $request->file('file')->storeAs('ResultFiles/study'. $analysisRequests->study_id .'/analysis'. $request->analysisid, $newFile->file, 'public');
                 $newFile->filepath      = $newFilePath;
+                $newFile->filesize     = Storage::disk('public')->size($newFile->filepath);    	
                 $newFile->createdby     = Auth()->user()->id;
                 $newFile->ownercompany  = Auth()->user()->id;
                 $fullFilePath           = storage_path('app/public/' . $newFilePath);

@@ -17,11 +17,7 @@ class EmailSeeder extends Seeder
             [
                 'user_id' => 1,
                 'email' => 'jmv2198@gmail.com'
-            ],[
-                'user_id' => 3,
-                'email' => 'yhmarzo@gmail.com'
-            ]
-            
+            ]            
         ]);
     }
 }

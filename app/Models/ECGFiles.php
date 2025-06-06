@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Traits\AuditTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Auditable;
+use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
-class ECGFiles extends Model
+class ECGFiles extends Model implements AuditableContract
 {
-    use HasFactory;
+    use HasFactory , Auditable ;
+
     protected $fillable =[
-        'study_id', 'file', 'path', 'createdby', 'ownercompany', 'lastupdatedby',
+        'study_id', 'file', 'createdby', 'ownercompany', 'lastupdatedby','filepath','filesize',
         'created_at', 'updated_at', 'deleted_at'
     ];
 
@@ -29,5 +33,15 @@ class ECGFiles extends Model
 
     public function Company() {
         return $this->hasOne(Company::class,'ownercompany');
+    }
+
+    public function transformAudit(array $data): array
+    {
+        $user = auth()->user();
+        $data['companyname'] = $user?->Company->companyname ?? 'N/A'; // asegúrate de tener esa relación
+        $data['username'] = $user?->username ?? 'N/A';
+        $data['company_id'] = $user?->company_id;
+
+        return $data;
     }
 }

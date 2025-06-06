@@ -26,7 +26,7 @@ class DoseConfigController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => 'This model is empty.',
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_OK);
         } else {
             return DoseConfigResource::collection($doseConfig);
         }
@@ -43,8 +43,9 @@ class DoseConfigController extends Controller
                 'studyconfigid'     => ['nullable','integer',Rule::exists('study_configs', 'id')],
                 'generalspeciesid'  => ['nullable','integer',Rule::exists('species', 'id')],
                 'generalstrainid'   => ['nullable','integer',Rule::exists('strains', 'id')],
-                'age'               => "nullable|integer",
-                'ageunit'           => ['nullable','in:"Y","M","W","D"'],
+                'agedeterminationdate' => "nullable|date",
+                'studyinitiationdate' => "nullable|date|after:1990-01-01",
+                'isagedateactive'   => "nullable|boolean",
                 'eeguploadtype'     => ['nullable','in:"Granular","Batch","None"']   
             ]);
 
@@ -59,8 +60,11 @@ class DoseConfigController extends Controller
                 $doseConfig->study_config_id    = $request->studyconfigid;
                 $doseConfig->general_species_id = $request->generalspeciesid;
                 $doseConfig->general_strain_id  = $request->generalstrainid;
-                $doseConfig->age                = $request->age;
-                $doseConfig->ageunit            = $request->has('ageunit') ? $request->ageunit : "D";
+                $doseConfig->agedeterminationdate  = $request->agedeterminationdate;
+                $doseConfig->isagedateactive    = $request->isagedateactive;
+                $doseConfig->studyinitiationdate  = $request->has('studyinitiationdate') ? $request->studyinitiationdate : now()->toDateString();
+                //$doseConfig->age                = $request->age;
+                //$doseConfig->ageunit            = $request->has('ageunit') ? $request->ageunit : "D";
                 $doseConfig->eeguploadtype      = $request->has('eeguploadtype') ? $request->eeguploadtype : "None";
                 $doseConfig->ownercompany       = $request->has('ownercompany')  ? $request->ownercompany : Auth::user()->company_id;
                 $doseConfig->createdby          = Auth::user()->id;
@@ -69,8 +73,8 @@ class DoseConfigController extends Controller
 
                 return response()->json([
                     "success"       => true,
-                    "doseConfig"   => $doseConfig->id,
-                    "message"           => "Created successfully"
+                    "doseConfig"    => $doseConfig->id,
+                    "message"       => "Created successfully"
                 ], Response::HTTP_CREATED);
             }
         } catch (\Throwable $th) {
@@ -113,8 +117,11 @@ class DoseConfigController extends Controller
                 'studyconfigid'     => ['nullable','integer',Rule::exists('study_configs', 'id')],
                 'generalspeciesid'  => ['nullable','integer',Rule::exists('species', 'id')],
                 'generalstrainid'   => ['nullable','integer',Rule::exists('strains', 'id')],
-                'age'               => "nullable|integer",
-                'ageunit'           => ['nullable','in:"Y","M","W","D"'],
+                //'age'               => "nullable|integer",
+                'agedeterminationdate' => "nullable|date",
+                'studyinitiationdate' => "required|date|after:1990-01-01",
+                'isagedateactive'   => "nullable|boolean",
+                //'ageunit'           => ['nullable','in:"Y","M","W","D"'],
                 'eeguploadtype'     => ['nullable','in:"Granular","Batch","None"']  
             ]);
 
@@ -128,8 +135,11 @@ class DoseConfigController extends Controller
                 $doseConfig->study_config_id    = $request->studyconfigid;
                 $doseConfig->general_species_id = $request->generalspeciesid;
                 $doseConfig->general_strain_id  = $request->generalstrainid;
-                $doseConfig->age                = $request->age;
-                $doseConfig->ageunit            = $request->has('ageunit') ? $request->ageunit : "D";
+                $doseConfig->studyinitiationdate  = $request->has('studyinitiationdate') ? $request->studyinitiationdate : now()->toDateString();
+                //$doseConfig->age                = $request->age;
+                $doseConfig->agedeterminationdate  = $request->agedeterminationdate;
+                $doseConfig->isagedateactive    = $request->isagedateactive;
+                //$doseConfig->ageunit            = $request->has('ageunit') ? $request->ageunit : "D";
                 $doseConfig->eeguploadtype      = $request->has('eeguploadtype') ? $request->eeguploadtype : "None";
                 $doseConfig->ownercompany       = $request->has('ownercompany')  ? $request->ownercompany : Auth::user()->company_id;
                 $doseConfig->lastupdatedby         = Auth::user()->id;

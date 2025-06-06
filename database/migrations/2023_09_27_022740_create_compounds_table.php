@@ -37,15 +37,15 @@ return new class extends Migration
                 $table->string('description')->nullable();
                 $table->string('bioactivity')->nullable();
                 $table->boolean('abusepotential'); 
-                $table->foreignId('createdby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
                 $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();
-                $table->foreignId('lastupdatedby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
+                $table->foreignId('createdby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->onDelete('set default');
+                $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');   
                 $table->boolean('is_deleted')->default(false);
                 $table->timestamps();
                 $table->timestamp('deleted_at')->nullable();

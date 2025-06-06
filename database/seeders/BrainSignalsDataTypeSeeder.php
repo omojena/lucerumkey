@@ -16,10 +16,12 @@ class BrainSignalsDataTypeSeeder extends Seeder
         DB::table('brain_signals_data_types')->insert([
             [
                 'name'          => "EEG Independent Leads",
-                'createdby'     => 1,
+                'study_type_id' => "[1]",
+                'createdby'     => 1, 
                 'lastupdatedby' => 1,
             ],[
                 'name'          => "EEG/MEG Multiple leads",
+                'study_type_id' => "[2]",
                 'createdby'     => 1,
                 'lastupdatedby' => 1,
             ]

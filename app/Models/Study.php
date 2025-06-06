@@ -2,23 +2,34 @@
 
 namespace App\Models;
 
+use App\Traits\AuditTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Auditable;
+use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
-class Study extends Model
+class Study extends Model implements AuditableContract
 {
-    use HasFactory;
+    use HasFactory, Auditable ;
 
     protected $fillable =[
         'type_id', 'design_id', 'name', 'uid', 'version', 'state', 'datacollectionf', 'locked',
         'lockedby', 'lockedmoment','valid', 'createdby', 'ownercompany', 'lastupdatedby', 
-        'datatype_id','created_at', 'updated_at' , 'deleted_at' , 'analysis_type_id','config_id'
+        'datatype_id','created_at', 'updated_at' , 'deleted_at' , 'analysis_type_id','config_id',
+        'brian_sig_data_type_id','bio_signal_id','batchfileaddress','study_ecg_file'
+    ];
+
+    protected $casts = [
+        'analysis_type_id' => 'array', 
+        'brian_sig_data_type_id' => 'array',
+        'bio_signal_id' => 'array',
     ];
 
     protected $hidden = [
         'is_deleted',
         
     ];
+
 
      /**Relations */
     public function Subject() {
@@ -46,7 +57,7 @@ class Study extends Model
     }
 
     public function StudySubjectFile() {
-        return $this->belongsTo(StudySubjectFile::class,'study_id');
+        return $this->belongsTo(StudySubjectFile::class,'batchfileaddress');
     }
 
     public function StudyDesign() {
@@ -66,5 +77,26 @@ class Study extends Model
         return $this->belongsTo(StudyConfig::class, 'config_id');
     }
 
+    public function BrainSigDataType(){
+        return $this->belongsTo(BrainSignalsDataType::class,'brian_sig_data_type_id');
+    }
+
+    public function BioSignals(){
+        return $this->belongsTo(Biosignal::class,'bio_signal_id');
+    }
+
+    public function ECGFiles(){        
+            return $this->belongsTo(ECGFiles::class, 'study_ecg_file');        
+    }
+
+    public function transformAudit(array $data): array
+    {
+        $user = auth()->user();
+        $data['companyname'] = $user?->Company->companyname ?? 'N/A'; // asegúrate de tener esa relación
+        $data['username'] = $user?->username ?? 'N/A';
+        $data['company_id'] = $user?->company_id;
+
+        return $data;
+    }
     
 }

@@ -59,10 +59,10 @@ class SpecieController extends Controller
             }
         
             $specie = new Specie();
-            $specie->name = $request->name;
-            $specie->description = $request->description;
-            $specie->createdby = Auth::user()->id;
-            $specie->lastupdatedby = Auth::user()->id;
+            $specie->name           = $request->name;
+            $specie->description    = $request->description;
+            $specie->createdby      = Auth::user()->id;
+            $specie->lastupdatedby  = Auth::user()->id;
             $specie->save();
         
             return response()->json([
@@ -121,9 +121,9 @@ class SpecieController extends Controller
                 ], 422);
             }
         
-            $specie->name = $request->name;
-            $specie->description = $request->description;
-            $specie->lastupdatedby = Auth::user()->id;
+            $specie->name               = $request->name;
+            $specie->description        = $request->description;
+            $specie->lastupdatedby      = Auth::user()->id;
             $specie->save();
         
             return response()->json([

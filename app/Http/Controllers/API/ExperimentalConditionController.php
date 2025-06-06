@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class ExperimentalConditionController extends Controller
 {
@@ -40,9 +41,9 @@ class ExperimentalConditionController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'dosageid'      => 'required',
-                'studyid'       => 'required',
+                'studyid'       => ['required','integer',Rule::exists('studies', 'id')],
                 'timepointid'   => 'required',
-                'groupid'       => 'required',
+                'groupid'       => 'required', 
             ]);
 
             if ($validator->fails()) {

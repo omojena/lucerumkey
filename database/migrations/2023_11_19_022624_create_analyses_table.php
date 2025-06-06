@@ -18,12 +18,12 @@ return new class extends Migration
                         ->cascadeOnDelete();  
             $table->enum('state',['Completed','Draft', 'In Progress','Invalid'])->default('Draft');
             $table->string('notes')->nullable();
-            $table->foreignId('createdby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
-            $table->foreignId('lastupdatedby')->nullable()
-                        ->constrained('users')->cascadeOnUpdate()
-                        ->nullOnDelete();
+            $table->foreignId('createdby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->onDelete('set default');
+            $table->foreignId('lastupdatedby')->default(3)
+                    ->constrained('users')->cascadeOnUpdate()
+                    ->OnDelete('set default');   
             $table->foreignId('ownercompany')->nullable()
                         ->constrained('companies')->cascadeOnUpdate()
                         ->cascadeOnDelete();

@@ -26,13 +26,6 @@ class GroupSeeder extends Seeder
             "index"         => 2,
             'createdby'     => 1,
             'ownercompany'  => 1,
-        ],
-        [
-            'name'          => 'groups2',
-            "study_id"      => 2,
-            "index"         => 1,
-            'createdby'     => 1,
-            'ownercompany'  => 1,
         ]
         ]);
     }
