@@ -22,8 +22,8 @@ class StudyPetitionResource extends JsonResource
             "createdby"     => $this->createdby,
             "ownercompany"  => $this->ownercompany,
             "lastupdatedby" => $this->lastupdatedby,            
-            "createdBefore" => $this->created_at,
-            "createdAfter"  => $this->updated_at,
+            "created_at"    => $this->created_at,
+            "updated_at"    => $this->updated_at,
         ];
     }
 }

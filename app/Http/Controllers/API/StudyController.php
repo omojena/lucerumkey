@@ -301,21 +301,20 @@ class StudyController extends Controller
             ], Response::HTTP_OK);
 
         } elseif( $study->locked && $study->lockedby !== Auth::user()->id){
-            return response()->json(['error' => 'No tienes permiso para modificar este estudio.'], 403);
+            return response()->json(['error' => 'You do not have permission to modify this study.'], 403);
         } elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
-            $study->type_id             = $request->typeid;
-            $study->design_id           = $request->designid;
-            $study->datatype_id         = $request->datatype;
-            $study->analysis_type_id    = $request->analysistypeid;
-            $study->brian_sig_data_type_id    = $request->brainsigdatatype;
-            $study->bio_signal_id       = $request->biosignalid;
-            $study->config_id           = $request->configid;
-            $study->uid                 = $request->uid;            
-            $study->name                = $request->name;
-            $study->datacollectionf     = $request->datacollectionf;
+            $study->type_id             = $request->has('typeid') ? $request->typeid : $study->type_id;
+            $study->design_id           = $request->has('designid') ? $request->designid : $study->design_id;
+            $study->datatype_id         = $request->has('datatype') ? $request->datatype : $study->datatype_id;
+            $study->analysis_type_id    = $request->has('analysistypeid') ? $request->analysistypeid : $study->analysis_type_id;
+            $study->brian_sig_data_type_id    = $request->has('brainsigdatatype') ? $request->brainsigdatatype : $study->brian_sig_data_type_id;
+            $study->bio_signal_id       = $request->has('biosignalid') ? $request->biosignalid : $study->bio_signal_id;
+            $study->config_id           = $request->has('configid') ? $request->configid : $study->config_id;
+            $study->uid                 = $request->has('uid') ? $request->uid : $study->uid;
+            $study->name                = $request->has('name') ? $request->name : $study->name;
+            $study->datacollectionf     = $request->has('datacollectionf') ? $request->datacollectionf : $study->datacollectionf;
             $study->state               = $request->has('state') ? $request->state :  'Draft';
             $study->version++;
-            $study->datacollectionf     = $request->datacollectionf;
             $study->valid               = $request->has('valid') ? $request->valid : true;
             $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
             $study->lastupdatedby       = Auth::user()->id;

@@ -6,6 +6,7 @@ use App\Models\PetitionFiles;
 use App\Http\Requests\StorePetitionFilesRequest;
 use App\Http\Requests\UpdatePetitionFilesRequest;
 use App\Http\Resources\PetitionFilesResource;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,28 +20,99 @@ class PetitionFilesController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        if (Auth::user()->role == 4) {
-            $petitionFiles = PetitionFiles::where('is_deleted',false)->get();
-            if($petitionFiles->isEmpty()){
-                return response()->json([ 
+        $validator = Validator::make($request->all(), [
+            'study_petition_id'     => 'nullable|integer',
+            'createdBy'     => 'nullable|integer',
+            'ownerCompany'  => 'nullable|integer',
+            'createdAfter'  => 'nullable|date|after_or_equal:createdBefore',
+            'createdBefore' => 'nullable|date',
+            'id'            => 'nullable',
+            'valid'         => 'nullable|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->stream(function () use ($validator) {
+                echo json_encode([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ]);
+            }, 422, [
+                'Content-Type' => 'application/json',
+                'Content-Disposition' => 'attachment; filename="error.json"',
+            ]);
+        }
+
+        try {
+            $query = PetitionFiles::query();
+            $createdBefore = $request->filled('createdBefore') ? Carbon::parse($request->createdBefore)->startOfDay() : null;
+            $createdAfter = $request->filled('createdAfter') ? Carbon::parse($request->createdAfter)->endOfDay() : null;
+
+            // Aplica los filtros
+            if ($request->filled('study_petition_id')) {
+                $query->where('study_petition_id', $request->study_petition_id);
+            }            
+            if ($createdBefore) {
+                $query->where('created_at', '<=', $createdBefore);
+            }
+            if ($createdAfter) {
+                $query->where('created_at', '>=', $createdAfter);
+            }
+            if ($request->filled('filetype')) {
+                $query->where('filetype', $request->filetype);
+            }
+            if ($request->filled('valid')) {
+                $query->where('valid', $request->valid);
+            }
+            if ($request->filled('name')) {
+                $query->where('file', $request->name);
+            }
+            if ($request->filled('createdBy')) {
+                $query->where('createdby', $request->createdBy);
+            }
+            if ($request->filled('ownerCompany')) {
+                $query->where('ownercompany', $request->ownerCompany);
+            }
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $query->where('is_deleted', false);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }
+            // Verifica si hay resultados
+            $petitionFiles = $query->get();
+            // Si no hay resultados, retorna un mensaje de error
+            if ($petitionFiles->isEmpty()) {
+                return response()->json([
                     "success" => false,
                     'message' => 'This model is Empty'
-                ], Response::HTTP_OK );
-            } else {
-                return PetitionFilesResource::collection($petitionFiles);
+                ], Response::HTTP_NO_CONTENT);
             }
-        }
-        $petitionFiles = PetitionFiles::where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->get();
-        if($petitionFiles->isEmpty()){
-            return response()->json([ 
-                "success" => false,
-                'message' => 'This model is Empty'
-            ], Response::HTTP_OK );
-        } else {
+            // Retorna los resultados
             return PetitionFilesResource::collection($petitionFiles);
+
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                'success' => false,
+                'message' => 'petitionFiles not found.'
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'An error occurred while fetching petition files: ' . $e->getMessage()
+            ], 500);
         }
+
     }
 
     /**
@@ -55,7 +127,7 @@ class PetitionFilesController extends Controller
                     return response()->json([ 
                         "success" => false,
                         'message' => 'This model is Empty'
-                    ], Response::HTTP_OK );
+                    ], Response::HTTP_NO_CONTENT );
                 } else {
                     return PetitionFilesResource::collection($petitionFiles);
                 }
@@ -66,7 +138,7 @@ class PetitionFilesController extends Controller
                 return response()->json([ 
                     "success" => false,
                     'message' => 'This model is Empty'
-                ], Response::HTTP_OK );
+                ], Response::HTTP_NO_CONTENT );
             } else {
                 return PetitionFilesResource::collection($petitionFiles);
             }

@@ -6,6 +6,7 @@ use App\Models\StudyPetition;
 use App\Http\Requests\StoreStudyPetitionRequest;
 use App\Http\Requests\UpdateStudyPetitionRequest;
 use App\Http\Resources\StudyPetitionResource;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -211,6 +212,77 @@ class StudyPetitionController extends Controller
                 'success' => false,
                 'message' => 'An error occurred: ' . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    public function getPetitios(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'name'          => 'nullable|string',
+            'status'        => 'nullable',
+            'createdBy'     => 'nullable|integer',
+            'ownerCompany'  => 'nullable|integer',
+            'createdAfter'  => 'nullable|date|after_or_equal:createdBefore',
+            'createdBefore' => 'nullable|date',
+            'id'            => 'nullable',
+            'valid'         => 'nullable|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->stream(function () use ($validator) {
+                echo json_encode([
+                    'error' => 'Error de validación',
+                    'messages' => $validator->errors(),
+                ]);
+            }, 422, [
+                'Content-Type' => 'application/json',
+                'Content-Disposition' => 'attachment; filename="error.json"',
+            ]);
+        }
+
+        try {
+            // Parsea las fechas correctamente
+            $createdBefore = $request->filled('createdBefore') ? Carbon::parse($request->createdBefore)->startOfDay() : null;
+            $createdAfter = $request->filled('createdAfter') ? Carbon::parse($request->createdAfter)->endOfDay() : null;
+
+            $query = StudyPetition::query();
+
+            // Aplica los filtros
+            if ($request->filled('name')) {
+                $query->where('name', $request->name);
+            }
+            if ($request->filled('status')) {
+                $query->where('status', $request->status);
+            }
+            if ($request->filled('valid')) {
+                $query->where('valid', $request->valid);
+            }
+            if ($request->filled('id')) {
+                $query->where('id', $request->id);
+            }
+            if ($request->filled('createdBy')) {
+                $query->where('createdby', $request->createdBy);
+            }
+            if ($request->filled('ownerCompany')) {
+                $query->where('ownercompany', $request->ownerCompany);
+            }
+
+            // Aplica los filtros de fecha
+            if ($createdBefore && $createdAfter) {
+                $query->whereBetween('created_at', [$createdBefore, $createdAfter]);
+            } elseif ($createdBefore) {
+                $query->where('created_at', '>=', $createdBefore);
+            } elseif ($createdAfter) {
+                $query->where('created_at', '<=', $createdAfter);
+            }
+
+            // Obtiene los resultados
+            $audits = $query->get();
+            return StudyPetitionResource::collection($audits);
+
+        } catch (\Throwable $th) {
+            // Maneja la excepción
+            return response()->json(['error' => 'Error'], 500);
         }
     }
     

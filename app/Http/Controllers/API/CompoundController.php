@@ -230,22 +230,30 @@ class CompoundController extends Controller
         try {
             DB::beginTransaction();
             $compound = Compound::findorfail($request->compound);
-            $compound->is_deleted = true;
-            $compound->save();
-
-            DB::commit();
-            
-            return response()->json([
-                "success"   => true,
-                "compound"  => $compound->id,
-                "message"   => "Deleted successfully"
+            $dosage = Dosage::Where('is_deleted', false)->where('compound_id',$request->compound)->get();
+            if($dosage){
+                return response()->json([
+                    "success"   => false,
+                    "message"   => "Cannot delete Compound because it is referenced by other records."
             ], Response::HTTP_OK);
+            }else{
+                $compound->is_deleted = true;
+                $compound->save();
 
+                DB::commit();
+                
+                return response()->json([
+                    "success"   => true,
+                    "compound"  => $compound->id,
+                    "message"   => "Deleted successfully"
+                ], Response::HTTP_OK);
+            }
+            
         }catch(ModelNotFoundException $e){
             DB::rollBack();
             return response()->json([
                 "success" => false,
-                "msg" => "This model not found."
+                "message" => "This model not found."
             ], Response::HTTP_NOT_FOUND);
             
         }catch(QueryException $e){
@@ -253,13 +261,13 @@ class CompoundController extends Controller
             if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
                 return response()->json([
                     "success" => false,
-                    "msg" => "Cannot delete Compound because it is referenced by other records."
+                    "message" => "Cannot delete Compound because it is referenced by other records."
                 ], Response::HTTP_CONFLICT);
             }    
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred: "  . $e->getMessage()
+                "message" => "An error occurred: "  . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
@@ -283,21 +291,21 @@ class CompoundController extends Controller
             DB::rollBack();
             return response()->json([
                 "success" => false,
-                "msg" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
+                "message" => "This model not found."
+            ], Response::HTTP_NOT_FOUND); 
             
         }catch(QueryException $e){
             DB::rollBack();
             if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
                 return response()->json([
                     "success" => false,
-                    "msg" => "Cannot delete Compound because it is referenced by other records."
+                    "message" => "Cannot delete Compound because it is referenced by other records."
                 ], Response::HTTP_CONFLICT);
             }    
             // Manejar otros errores de consulta
             return response()->json([
                 "success" => false,
-                "msg" => "An error occurred: "  . $e->getMessage()
+                "message" => "An error occurred: "  . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

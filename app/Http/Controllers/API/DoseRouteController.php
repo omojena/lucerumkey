@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DosageRouteResource;
+use App\Models\Dosage;
 use App\Models\DoseRoute;
 use Carbon\Carbon;
 use Exception;
@@ -19,7 +20,7 @@ class DoseRouteController extends Controller
     
     /**
      * Display a listing of the resource.
-     */
+     */ 
     public function index()
     {
         $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
@@ -140,10 +141,52 @@ class DoseRouteController extends Controller
         }
     }
 
+    public function destroy(Request $request){
+        try{
+            $doseRoute = DoseRoute::findorfail($request->dosageroute);
+            
+            $dosageroute = Dosage::Where('is_deleted', false)->where('route_id',$request->dosageroute)->get();
+            if($dosageroute){
+                return response()->json([
+                    "success"   => false,
+                    "message"   => "Cannot delete Compound because it is referenced by other records."
+            ], Response::HTTP_OK);
+            }else{
+                $doseRoute->is_deleted = true;
+                $doseRoute->save();
+                return response()->json([
+                    "success" => true,
+                    "doseRoute" => $doseRoute->id, 
+                    "message"   => "Deleted successfully"
+                ], Response::HTTP_OK);
+            }
+        } catch (ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                "message" => "DoseRoute not found."
+            ], Response::HTTP_NOT_FOUND);
+            
+        } catch (QueryException $e){
+            // Capturamos el error de restricción de clave foránea
+            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
+                return response()->json([
+                    "success" => false,
+                    "message" => "Cannot delete DoseRoute because it is referenced by other records."
+                ], Response::HTTP_CONFLICT);
+            }
+        
+        } catch (\Exception $e){
+            // Manejar otros errores de consulta
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred while deleting the DoseRoute.". $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Request $request)
+    public function HardDeleteDosageRoute(Request $request)
     {
         try{
             $doseRoute = DoseRoute::findorfail($request->dosageroute);

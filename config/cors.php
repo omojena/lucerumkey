@@ -19,7 +19,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://swagger.local','https://34.236.239.235','https://50.16.69.193'],
+    'allowed_origins' => ['*'],
 
     'allowed_origins_patterns' => [],
 

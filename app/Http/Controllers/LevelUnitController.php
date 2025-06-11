@@ -6,6 +6,7 @@ use App\Models\LevelUnit;
 use App\Http\Requests\StoreLevelUnitRequest;
 use App\Http\Requests\UpdateLevelUnitRequest;
 use App\Http\Resources\LevelUnitResources;
+use App\Models\Dosage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -39,7 +40,7 @@ class LevelUnitController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'name'              =>  'required|string|min:1|max:255|unique:level_units,name',
+                'name'    =>  'required|string|min:1|max:255|unique:level_units,name',
             ]);
         
             if ($validator->fails()) {
@@ -131,10 +132,58 @@ class LevelUnitController extends Controller
         }      
     }
 
+    public function softdelete(Request $request){
+        try {
+            $unit = LevelUnit::findOrFail($request->levelunit);
+
+            $dosageroute = Dosage::Where('is_deleted', false)->where('levelunit_id',$request->levelunit)->get();
+                if($dosageroute){
+                    return response()->json([
+                        "success"   => false,
+                        "message"   => "Cannot delete Compound because it is referenced by other records."
+                ], Response::HTTP_OK);
+            }else{ 
+                $unit->is_deleted = true;
+                $unit->save();
+                return response()->json([
+                    "success" => true,
+                    "doseRoute" => $unit->id, 
+                    "message"   => "Deleted successfully"
+                ], Response::HTTP_OK);
+            }
+    
+            return response()->json([
+                "success" => true,
+                "LevelUnit" => $unit->id,
+                "message"   => "Deleted successfully"
+            ], Response::HTTP_OK);
+
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                "success" => false,
+                "message" => "LevelUnit not found."
+            ], Response::HTTP_NOT_FOUND);
+            
+        } catch (QueryException $e) {
+            // Capturamos el error de restricción de clave foránea
+            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
+                return response()->json([
+                    "success" => false,
+                    "message" => "Cannot delete LevelUnit because it is referenced by other records."
+                ], Response::HTTP_CONFLICT);
+            }    
+            // Manejar otros errores de consulta
+            return response()->json([
+                "success" => false,
+                "message" => "An error occurred while deleting the LevelUnit."
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+        
+    }
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Request $request)
+    public function HardDeleteLevelUnit(Request $request)
     {
         try {
             $unit = LevelUnit::findOrFail($request->levelunit);

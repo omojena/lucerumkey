@@ -16,13 +16,16 @@ class PetitionFilesResource extends JsonResource
     {
         return [
             "id"            => $this->id,
+            "study_petition_id"            => $this->study_petition_id,
             "file"          => $this->file,
             'filetype'      => $this->filetype,
             'filesize'      => $this->filesize,
             'createdby'     => $this->createdby,
             'ownercompany'  => $this->ownercompany,
             'valid'         => $this->valid,
-            'status '       => $this->status
+            'status'        => $this->status,
+            "created_at"    => $this->created_at,
+            "updated_at"    => $this->updated_at
         ];
     }
 }

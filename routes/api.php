@@ -81,7 +81,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 //'jwt.verify',
-Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-maxage=60'], 'prefix' => 'v1'], function() {
+Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-maxage=60','throttle:api'], 'prefix' => 'v1'], function() {
     /**
      * Endpoints de registration
      */
@@ -150,9 +150,8 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 
     /**Compound */
     Route::resource('compound',CompoundController::class)->middleware(['quality']);
-    Route::delete('hard-delete-compund/{compound}',[CompoundController::class,'HardDeleteCompound']);
+    Route::delete('hard-delete-compund/{compound}',[CompoundController::class,'HardDeleteCompound'])->middleware(['user','companyadmin','internaluser','quality']);
     Route::put('compound_delete/{compound}',[CompoundController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
-    Route::put('compound_hard_delete/{compound}',[CompoundController::class,'HardDeleteCompound'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**Compound SubClass */
     Route::resource('compoundsubclass',CompoundSubclassController::class)->middleware(['quality']);
@@ -161,11 +160,12 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     /**Dosage */
     Route::resource('dosage',DosageController::class)->middleware(['quality']);
     Route::put('dosage_delete/{dosage}',[DosageController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
-    Route::post('dosages_delete',[DosageController::class,'DeleteDosagebyCompound'])->middleware(['quality']);
+    Route::post('dosages_delete',[DosageController::class,'DeleteDosagebynd'])->middleware(['quality']);
 
     /**Dosage Route */
     Route::resource('dosageroute',DoseRouteController::class)->middleware(['quality']);
     Route::put('dosageroute_delete/{dosageroute}',[DoseRouteController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
+    Route::delete('hard-delete-dosageroute/{dosageroute}',[DoseRouteController::class,'HardDeleteDosageRoute'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /**EEG */
     Route::resource('eeg',EEGController::class)->middleware(['quality']);
@@ -240,6 +240,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::put('levelunit_delete/{levelunit}',[LevelUnitController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);	
     Route::get('levelunit_by_dosage/{dosage}',[DosageController::class,'LevelUnitByDosage']);
     Route::get('levelunit_by_dosage_all',[DosageController::class,'LevelUnitByDosage_all']);
+    Route::delete('hard-delete-levelunit/{levelunit}',[LevelUnitController::class,'HardDeleteLevelUnit'])->middleware(['user','companyadmin','internaluser','quality'])->middleware(['user','companyadmin','internaluser','quality']);
 
     /** Target Activity */
     Route::resource('target_activity',TargetActivityController::class)->middleware(['quality']);
@@ -425,13 +426,14 @@ Route::get('download_file_ecg/{ecgid}',[ECGFilesSubjectController::class,'downlo
     /**Export tabla auditable */
     //Route::get('export-json', [ExportLogController::class, 'exportToJson']);
 
-    Route::resource('study-petitions-files',PetitionFilesController::class);
+    Route::get('study-petitions-files',[PetitionFilesController::class,'index']);
     Route::put('study-petitions-files-delete/{study_petitions_file}',[PetitionFilesController::class,'destroy']);
     Route::post('upload-study-petitions-files',[PetitionFilesController::class,'upLoad_file_petition']);
     Route::get('download-study-petitions-files/{study_petitions_file}',[PetitionFilesController::class,'DownloadFilePetition']);
     
     /** */
     Route::resource('study-petitions',StudyPetitionController::class);
+    Route::get('study-petition',[StudyPetitionController::class,'getPetitios']);
     Route::put('study-petitions-delete/{study_petition}',[StudyPetitionController::class,'destroy']);
 
 
@@ -441,7 +443,7 @@ Route::get('download_file_ecg/{ecgid}',[ECGFilesSubjectController::class,'downlo
 /**
  * public endpoint 
  */
-Route::group(['prefix'=>'v1'],function(){    
+Route::prefix('v1')->middleware('throttle:api')->group(function(){    
     Route::post('login', [AutenticateController::class,'authenticate']); 
     Route::get('export-json', [ExportLogController::class, 'exportToJson']);
     

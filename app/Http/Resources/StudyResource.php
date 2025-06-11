@@ -33,9 +33,8 @@ class StudyResource extends JsonResource
         $studyTypeResource = new StudyTypeResource($this->StudyType);
         $briansigdatatypeResource = new BrainSignalsDataTypeResource($this->BrainSigDataType);
         $BiosignalResource = new BiosignalResource($this->BioSignals);
-         
         
-        
+                
         return [
             "id"                => $this->id,
             'typeid'            => $studyTypeResource->StudyModelView(),  
@@ -43,7 +42,8 @@ class StudyResource extends JsonResource
             "analysisTypeId"    => $targetactivity,
             "datatypeid"        => $this->datatype_id,
             "brainsigdatatype"  => $this->brian_sig_data_type_id,
-            "biosignalid"       => $BiosignalResource,
+            //"biosignalid"       => $BiosignalResource,
+            "biosignalid"       => $this->bio_signal_id,
             "configid"          => $this->config_id,            
             "name"              => $this->name,
             "uid"               => $this->uid,
