@@ -18,6 +18,7 @@ class GroupResource extends JsonResource
             "id"            => $this->id,
             "name"          => $this->name,
             "studyid"       => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "index"         => $this->index,
             "createdby"     => $this->createdby,
             "lastupdatedby" => $this->lastupdatedby,

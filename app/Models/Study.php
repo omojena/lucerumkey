@@ -86,7 +86,49 @@ class Study extends Model implements AuditableContract
     }
 
     public function ECGFiles(){        
-            return $this->belongsTo(ECGFiles::class, 'study_ecg_file');        
+            return $this->hasMany(ECGFiles::class, 'study_ecg_file');        
+    }
+
+    public function TimeofDosage(){
+        return $this->hasMany(TimeofDosageFile::class, 'study_id'); 
+    }
+
+    public function SubjectAnalisis(){
+        return $this->hasMany(SubjectAnalysis::class, 'study_id'); 
+    }
+
+    public function ResultFiles(){
+        return $this->hasMany(ResultFiles::class, 'study_id'); 
+    }
+
+    public function Reports() {
+        return $this->hasMany(Reports::class,'study_id');
+    }
+
+    public function MarkertFiles() {
+        return $this->hasMany(MarkerFiles::class,'study_id');
+    }
+
+    public function Group() {
+        return $this->hasMany(Group::class,'study_id');
+    }
+
+    public function ExperimentalCondition() {
+        return $this->hasMany(ExperimentalCondition::class,'study_id');
+    }
+    public function EEG() {
+        return $this->hasMany(EEG::class,'study_id');
+    }
+    public function EEGFilesSubject() {
+        return $this->hasMany(ECGFilesSubject::class,'study_id');
+    }
+
+    public function DoseConfig() {
+        return $this->hasMany(DoseConfig::class,'study_id');
+    }
+
+    public function AnalysisRequest(){
+        return $this->hasMany(AnalysisRequest::class,'study_id');
     }
 
     public function transformAudit(array $data): array

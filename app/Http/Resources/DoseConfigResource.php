@@ -17,6 +17,7 @@ class DoseConfigResource extends JsonResource
         return [
             "id"                => $this->id,
             "studyid"           => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "studyconfigid"     => $this->study_config_id,
             "generalspeciesid"  => $this->general_species_id,
             "generalstrainid"   => $this->general_strain_id,

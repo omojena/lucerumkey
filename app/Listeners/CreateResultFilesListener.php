@@ -28,7 +28,7 @@ class CreateResultFilesListener
             'studyversion'      => 0,
             'filepath'          => 'null',
             'createdby'         => $event->data['createdby'],
-            'lastupdatedby'     => null,
+            'lastupdatedby'     => $event->data['lastupdatedby'],
             'ownercompany'      => $event->data['ownercompany']
         ]);
     }

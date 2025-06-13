@@ -275,7 +275,19 @@ class StudyPetitionController extends Controller
             } elseif ($createdAfter) {
                 $query->where('created_at', '<=', $createdAfter);
             }
-
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $query->where('is_deleted', false);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }
             // Obtiene los resultados
             $audits = $query->get();
             return StudyPetitionResource::collection($audits);

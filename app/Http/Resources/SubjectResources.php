@@ -18,6 +18,7 @@ class SubjectResources extends JsonResource
             "id"                => $this->id,
             "uid"               => $this->uid,
             "studyid"           => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "speciesid"         => $this->species_id,
             "strainid"          => $this->strain_id,
             "geneticmodtype"    => $this->geneticmodtype,

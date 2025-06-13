@@ -26,14 +26,14 @@ class EEGController extends Controller
     public function index()
     {
         $eeg = EEG::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
+            ->where('ownercompany', Auth::user()->company_id)->with('Study')
             ->get();
 
         if ($eeg->isEmpty()) {
             return response()->json([
                 "success" => true,
                 'message' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_NO_CONTENT);
         } else {
             return EEGResource::collection($eeg);
         }
@@ -104,7 +104,7 @@ class EEGController extends Controller
         try {
             $eeg = EEG::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $request->eeg)
+            ->where('id', $request->eeg)->with('Study')
             ->first();            
             // El registro no está vacío, devolver los recursos
             return EEGResource::collection(collect([$eeg]));

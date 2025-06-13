@@ -19,6 +19,7 @@ class ECGFilesSubjectReesources extends JsonResource
             "name"                      => $this->name,
             "subjectid"                 => $this->subject_id, 
             "studyid"                   => $this->study_id,
+            "ownercompanyStudy"         => $this->Study->ownercompany,
             "experimentalconditionid"   =>  $this->experimentalcondition_id,
             "filepath"                  => $this->filepath,
             "filesize"                  => $this->filesize,

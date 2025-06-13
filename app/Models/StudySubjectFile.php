@@ -24,7 +24,7 @@ class StudySubjectFile extends Model implements AuditableContract
 
     /**Relations */
     public function Study() {
-        return $this->hasMany(Study::class,'study_id');
+        return $this->hasMany(Study::class,'study_id'); 
     }
 
     public function Users(){

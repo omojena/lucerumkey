@@ -72,7 +72,7 @@ class StudyController extends Controller
             return response()->json([
                 "success" => false,
                 'message' => 'This model is associated with a company'
-            ], Response::HTTP_OK);
+            ], Response::HTTP_NO_CONTENT);
         } else {
             // El registro no está vacío, devolver los recursos         
             return response()->json([

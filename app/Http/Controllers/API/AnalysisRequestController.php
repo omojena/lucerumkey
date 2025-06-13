@@ -37,7 +37,7 @@ class AnalysisRequestController extends Controller
     public function index()
     { 
         $analysis = AnalysisRequest::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
+            ->where('ownercompany', Auth::user()->company_id)->with('Study')
             ->get();
 
         if ($analysis->isEmpty()) 
@@ -45,7 +45,7 @@ class AnalysisRequestController extends Controller
             return response()->json([
                 "success" => false,
                 'mensaje' => 'This model is empty'
-            ], Response::HTTP_OK);
+            ], Response::HTTP_NO_CONTENT);
 
         } else {
             return AnalysisequestResource::collection($analysis);
@@ -103,7 +103,7 @@ class AnalysisRequestController extends Controller
                     'lastupdatedby'  => Auth::user()->id,  
                 ];
                 /**Create new Analysis */
-                //event(new CreateAnalysisEvent($data));
+                event(new CreateAnalysisEvent($data));
 
                 /**Create new Result Files */
                 $analysisid = Analysis::Where('is_deleted',false)->latest('id')->first();
@@ -112,8 +112,9 @@ class AnalysisRequestController extends Controller
                     'analysisid'    => $analysisid->id,
                     'createdby'     => Auth::user()->id,
                     'ownercompany'  => Auth::user()->company_id,
+                    'lastupdatedby'  => Auth::user()->id,
                 ];
-                //event(new CreateResultFilesEvent($data_result));
+                event(new CreateResultFilesEvent($data_result));
 
                 $email = [
                     'analysisid' => $analysis->id,
@@ -166,7 +167,7 @@ class AnalysisRequestController extends Controller
                 return response()->json([
                     "success" => false,
                     "message" => "This model not associated with this user"
-                ], Response::HTTP_BAD_REQUEST);
+                ], Response::HTTP_NO_CONTENT);
             }else{
                 return AnalysisequestResource::collection(collect([$analysis]));
             }            

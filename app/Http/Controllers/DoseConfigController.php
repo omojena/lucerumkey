@@ -21,12 +21,13 @@ class DoseConfigController extends Controller
      */
     public function index()
     {
-        $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->get();
+        $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)
+                                    ->with('Study')->get();
         if ($doseConfig->isEmpty()){
             return response()->json([
                 "success" => false,
                 'message' => 'This model is empty.',
-            ], Response::HTTP_OK);
+            ], Response::HTTP_NO_CONTENT);
         } else {
             return DoseConfigResource::collection($doseConfig);
         }
@@ -93,7 +94,8 @@ class DoseConfigController extends Controller
     public function show(Request $request)
     {
         try {
-            $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->application_dose)->first();
+            $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                                    ->Where('id',$request->application_dose)->with('Study')->first();
             return DoseConfigResource::collection(collect([$doseConfig]));
         } catch (\Throwable $th) {
             throw $th;

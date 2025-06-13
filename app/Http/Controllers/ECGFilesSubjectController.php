@@ -29,14 +29,14 @@ class ECGFilesSubjectController extends Controller
     public function index()
     {
         $eeg = ECGFilesSubject::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
+            ->where('ownercompany', Auth::user()->company_id)->with('Study')
             ->get();
 
         if ($eeg->isEmpty()) {
             return response()->json([
                 "success" => true,
                 'message' => 'This model is Empty'
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_NO_CONTENT);
         } else {
             return ECGFilesSubjectReesources::collection($eeg);
         }
@@ -108,7 +108,7 @@ class ECGFilesSubjectController extends Controller
         try {
             $eeg = ECGFilesSubject::where('is_deleted', false)
             ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $request->eeg_file)
+            ->where('id', $request->eeg_file)->with('Study')
             ->first();            
             // El registro no está vacío, devolver los recursos
             return ECGFilesSubjectReesources::collection(collect([$eeg]));

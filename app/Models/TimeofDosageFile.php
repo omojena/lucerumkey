@@ -24,7 +24,7 @@ class TimeofDosageFile extends Model implements AuditableContract
 
     /**Relations */
     public function Study() {
-        return $this->hasMany(Study::class,'study_id');
+        return $this->belongsTo(Study::class,'study_id');
     }
 
     public function Users(){

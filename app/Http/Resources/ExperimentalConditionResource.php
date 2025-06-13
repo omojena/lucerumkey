@@ -18,6 +18,7 @@ class ExperimentalConditionResource extends JsonResource
             "id"            =>  $this->id,
             "dosageid"      => $this->dosage_id,
             "studyid"       => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "timepointid"   => $this->timepoint_id,
             "group_id"      => $this->group_id,
             "createdby"     => $this->createdby,

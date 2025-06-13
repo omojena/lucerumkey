@@ -24,12 +24,12 @@ class ECGFilesController extends Controller
     public function index()
     {
         try{
-            $ecg = ECGFiles::Where('is_deleted',false)->get();
+            $ecg = ECGFiles::Where('is_deleted',false)->with('Study')->get();
             if ($ecg->isEmpty()) {
                 return response()->json([
                     "success" => false,
                     "message" => "This model is empty"
-                ], Response::HTTP_OK);                
+                ], Response::HTTP_NO_CONTENT);                
             }
             return ECGFilesResource::collection($ecg);
         } catch (\Throwable $th) {
@@ -83,7 +83,7 @@ class ECGFilesController extends Controller
     {
         try {
             $ecg = ECGFiles::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)
-                            ->where('id',$request->ecg)->get();
+                            ->where('id',$request->ecg)->with('Study')->get();
             return ECGFilesResource::collection($ecg);
         } catch (\Throwable $th) {
             throw $th;

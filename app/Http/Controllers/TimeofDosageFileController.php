@@ -25,7 +25,7 @@ class TimeofDosageFileController extends Controller
     public function index()
     {
         try {
-            $TimeofDosageFile = TimeofDosageFile::all();
+            $TimeofDosageFile = TimeofDosageFile::Where('is_deleted',false)->Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->get();
             if ($TimeofDosageFile->isEmpty()) {
                 return response()->json([
                     "success" => false,
@@ -87,7 +87,8 @@ class TimeofDosageFileController extends Controller
     public function show(Request $request)
     {
         try {
-            $studyConfig = TimeofDosageFile::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->time_of_dosage_file)->first();
+            $studyConfig = TimeofDosageFile::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->time_of_dosage_file)
+                                                ->with('Study')->first();
             // El registro no está vacío, devolver los recursos
             return TimeofDosageFileResource::collection(collect([$studyConfig]));
         } catch (\Throwable $th) {

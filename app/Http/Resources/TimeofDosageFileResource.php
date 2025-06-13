@@ -17,6 +17,7 @@ class TimeofDosageFileResource extends JsonResource
         return [
             "id"            => $this->id,
             "studyid"       => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "file"          => $this->file,
             "filesize"          => $this->filesize,
             "path"          => $this->path,

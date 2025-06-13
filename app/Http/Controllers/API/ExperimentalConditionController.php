@@ -22,12 +22,12 @@ class ExperimentalConditionController extends Controller
      */
     public function index()
     {
-        $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->get();
+        $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->with('Study')->get();
         if ($experimentalConditions->isEmpty()) {
             return response()->json([
                 'success' => true,
                 'messages' => 'This model is empty',
-            ], Response::HTTP_OK);
+            ], Response::HTTP_NO_CONTENT);
         }else{
             return ExperimentalConditionResource::collection($experimentalConditions);
         }
@@ -86,7 +86,7 @@ class ExperimentalConditionController extends Controller
     {
         try {
             $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
-            ->where('id', $experimental->id)->first();
+            ->where('id', $experimental->id)->with('Study')->first();
                 // El registro no está vacío, devolver los recursos
                 return ExperimentalConditionResource::collection(collect([$experimentalConditions]));        
         } catch (\Throwable $th){

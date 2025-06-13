@@ -25,6 +25,9 @@ class Reports extends Model implements AuditableContract
     public function Users(){
         return $this->belongsTo(User::class,'createdby');
     }
+    public function Study() {
+        return $this->belongsTo(Study::class,'study_id');
+    }
 
     public function transformAudit(array $data): array
     {

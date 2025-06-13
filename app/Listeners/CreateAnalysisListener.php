@@ -24,10 +24,10 @@ class CreateAnalysisListener
     {
         Analysis::create([
             'request_id'     => $event->data['request_id'],
-            'state'          => 'Empty',
+            'state'          => 'Draft',
             'createdby'      => $event->data['createdby'],
             'ownercompany'   => $event->data['ownercompany'],
-            'lastupdatedby'  => $event->data['lastupdatedby'],            
+            'lastupdatedby'  => $event->data['lastupdatedby'],             
         ]);
     }
 }

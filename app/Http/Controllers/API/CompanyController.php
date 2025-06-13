@@ -206,6 +206,7 @@ class CompanyController extends Controller
         if ($request->filled('codecreationdate')) {
             $company->where('codecreationdate',$request->codecreationdate);
         }
+        
         $resuls = $company->get();
 
         return  CompanyResource::collection($resuls);

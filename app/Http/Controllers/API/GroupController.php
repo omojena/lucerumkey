@@ -24,7 +24,8 @@ class GroupController extends Controller
      */
     public function index()
     {
-        $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+        $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                        ->with('Study')->get();
         if ($group->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
@@ -103,7 +104,8 @@ class GroupController extends Controller
     public function show(Group $group)
     {
         try{
-            $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)->first();
+            $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)
+                            ->with('Study')->first();
             return GroupResource::collection(collect([$group]));
         } catch(\Throwable $th){
             return $th;

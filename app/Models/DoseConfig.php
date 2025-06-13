@@ -26,6 +26,9 @@ class DoseConfig extends Model implements AuditableContract
     public function StudyConfig(){
         return $this->belongsTo(StudyConfig::class,'study_config_id');
     }
+    public function Study(){
+        return $this->belongsTo(Study::class,'study_id');
+    }
 
     public function transformAudit(array $data): array
     {

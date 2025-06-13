@@ -24,12 +24,13 @@ class ReportsController extends Controller
     public function index()
     {
         try {
-            $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)->get();
+            $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
+                        ->with('Study')->get();
             if ($reports->isEmpty()) {
                 return response()->json([
                     "success" => false,
                     "message" => "This model is empty"
-                ], Response::HTTP_OK);                
+                ], Response::HTTP_NO_CONTENT);                
             }else {
                 return ReportsResource::collection($reports);
             }
@@ -84,7 +85,8 @@ class ReportsController extends Controller
     public function show(Request $request)
     {
         try {
-            $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)->where('id',$request->report)->first();
+            $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
+                                ->where('id',$request->report)->with('Study')->first();
             return ReportsResource::collection($reports);
         } catch (\Throwable $th) {
             throw $th;

@@ -25,13 +25,13 @@ class DosageController extends Controller
      */
     public function index()
     {
-        $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute')->get();
+        $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute','Study')->get();
         if ($dosage->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
                 'messages' => 'This model is associated with a company'
-            ], Response::HTTP_OK);
+            ], Response::HTTP_NO_CONTENT);
         } else {
             // El registro no está vacío, devolver los recursos
             return DosageResources::collection($dosage);
@@ -108,7 +108,7 @@ class DosageController extends Controller
     {
         try {
             $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                            ->Where('id',$request->dosage)->with('DoseRoute')->first();    
+                            ->Where('id',$request->dosage)->with('DoseRoute','Study')->first();    
                             return DosageResources::collection(collect([$dosage]));
         } catch (\Throwable $th) {
             throw $th;

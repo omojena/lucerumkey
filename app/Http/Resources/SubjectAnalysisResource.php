@@ -17,6 +17,7 @@ class SubjectAnalysisResource extends JsonResource
         return [
             "id"            => $this->id, 
             "studyid"       => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "analysisid"    => $this->analysis_id,
             "studyversion"  => $this->studyversion,
             "subjectid"     => $this->subject_id,

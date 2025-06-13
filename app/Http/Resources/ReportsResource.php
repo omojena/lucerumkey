@@ -17,6 +17,7 @@ class ReportsResource extends JsonResource
         return [
             "id"            => $this->id,
             "studyid"       => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "file"          => $this->file,
             "filepath"      => $this->filepath,
             "filesize"      => $this->filesize,
@@ -31,6 +32,7 @@ class ReportsResource extends JsonResource
             "id"            => $this->id,
             "file"          => $this->file,
             "studyid"       => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "uploaded_date"       => $this->created_at,
         ];
     }

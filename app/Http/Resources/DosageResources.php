@@ -18,6 +18,7 @@ class DosageResources extends JsonResource
             "id"            => $this->id,
             "name"          => $this->name,
             "studyid"      => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "routeid"      => $this->route_id,
             "compoundid"   => $this->compound_id,
             "level"         => $this->level,

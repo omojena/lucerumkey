@@ -32,7 +32,7 @@ class SubjectAnalysis extends Model implements AuditableContract
     }
 
     public function Study() {
-        return $this->hasOne(Study::class,'study_id');
+        return $this->belongsTo(Study::class,'study_id');
     }
 
     public function Subject() {

@@ -52,7 +52,7 @@ class AnalysisController extends Controller
 
     public function index()
     {
-        $analysis = Analysis::Where('is_deleted',false)->get();
+        $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get();
         if($analysis->isEmpty()){
             return Response()->json([
                 "success" => false,

@@ -41,8 +41,39 @@ class UserSeeder extends Seeder
             'role'  => 4,
             'password'  => bcrypt(12345678),                
         ]);
+        
         $admin->assignRole($admin_role);
         $admin->givePermissionTo([
+            $user_get, 
+            $user_create,
+            $user_update,
+            $user_delete,
+            $user_list
+        ]);
+        $admin2 = User::create([
+            'name'      => 'Admin2',
+            'username'  => 'CompanyAdmin',
+            'firstname' => 'Admin2',
+            'lastname'  => 'Admin2',
+            'uid'       =>  'admin',
+            'company_id'  => 2,
+            'verified'  => true,
+            'role'      => 1,
+            'password'  => bcrypt(12345678),                
+        ]);
+        $admin2 = User::create([
+            'name'      => 'Admin2',
+            'username'  => 'CompanyAdmin2',
+            'firstname' => 'Admin2',
+            'lastname'  => 'Admin2',
+            'uid'       =>  'admin',
+            'company_id'  => 2,
+            'verified'  => true,
+            'role'      => 2,
+            'password'  => bcrypt(12345678),                
+        ]);
+        $admin2->assignRole($admin_role);
+        $admin2->givePermissionTo([
             $user_get, 
             $user_create,
             $user_update,

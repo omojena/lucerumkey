@@ -17,6 +17,7 @@ class AnalysisequestResource extends JsonResource
         return [
             "id"            => $this->id,
             "studyid"       => $this->study_id,
+            "ownercompanyStudy" => $this->Study->ownercompany,
             "studyversion"  => $this->studyversion,
             "configuration" => $this->configuration,
             "invalid"       => $this->invalid,
