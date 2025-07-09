@@ -18,15 +18,28 @@ class GeneticallyModifiedTypeController extends Controller
      */
     public function index()
     {
-        $genetically = GeneticallyModifiedType::Where('is_deleted',false)->get();
-        if($genetically->isEmpty()){
-            return response()->json([
-                "success" => false,
-                'message' => 'This model is empty'
-            ], Response::HTTP_OK);
-        }else{
+        	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $genetically = GeneticallyModifiedType::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $genetically = GeneticallyModifiedType::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+        
+            if($genetically->isEmpty()){
+                return response()->json([
+                    "success" => false,
+                    'message' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
             return GeneticallyResource::collection($genetically);
-        }
+        
     }
 
     /**
@@ -74,9 +87,28 @@ class GeneticallyModifiedTypeController extends Controller
     public function show(GeneticallyModifiedType $genetically)
     {
         try {
-            $genetically = GeneticallyModifiedType::Where('is_deleted',false)->Where('id',$genetically->id)->first();
+            	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $genetically = GeneticallyModifiedType::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->Where('id',$genetically->id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $genetically = GeneticallyModifiedType::Where('is_deleted',false)->Where('id',$genetically->id)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($genetically->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }            
             // El registro no está vacío, devolver los recursos
-            return GeneticallyResource::collection(collect([$genetically]));
+            return GeneticallyResource::collection(collect($genetically));
         } catch (\Throwable $th) {
             throw $th;
         } catch(ModelNotFoundException $e){
@@ -137,7 +169,7 @@ class GeneticallyModifiedTypeController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $genetically = GeneticallyModifiedType::findorfail($request->genetically);
+            $genetically = GeneticallyModifiedType::Where('is_deleted', false)->findorfail($request->genetically);
             $genetically->is_deleted = true;
             $genetically->deleted_at = Carbon::now();
             $genetically->save();

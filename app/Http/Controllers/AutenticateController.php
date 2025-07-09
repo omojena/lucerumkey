@@ -20,6 +20,8 @@ use Carbon\Carbon;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log as FacadesLog;
+use Illuminate\Broadcasting\BroadcastException;
 
 class AutenticateController extends Controller
 {
@@ -67,8 +69,20 @@ class AutenticateController extends Controller
                 }
                 
                 if (Auth::attempt($credentials)) {
-                    event(new UserLoggedInEvent(Auth::user()));
-                    //return response()->json(['message' => 'Login successful']);
+                    try{
+                        FacadesLog::info("Antes de emitir evento");
+                        broadcast(new UserLoggedInEvent(Auth::user()));
+                        FacadesLog::info("Después de emitir evento");
+                    }catch (BroadcastException $e) {
+                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                        'error'   => $e->getMessage(),
+                    ], 500);
+                }
+                    
+                    
                 }
     
                 // Elimina el token anterior, si existe

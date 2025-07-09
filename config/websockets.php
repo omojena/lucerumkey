@@ -18,7 +18,7 @@ return [
      * Optionally you specify capacity so you can limit the maximum
      * concurrent connections for a specific app.
      *
-     * Optionally you can disable client events so clients cannot send
+     * Optionally you can disable client event s so clients cannot send
      * messages to each other via the webSockets.
      */
     'apps' => [
@@ -48,7 +48,7 @@ return [
      * Leave this empty if you want to accept requests from all hosts.
      */
     'allowed_origins' => [
-        //
+        
     ],
 
     /*
@@ -70,7 +70,7 @@ return [
      */
     'middleware' => [
         'web',
-        Authorize::class,
+        //Authorize::class,
     ],
 
     'statistics' => [

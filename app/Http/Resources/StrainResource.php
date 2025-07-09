@@ -15,14 +15,14 @@ class StrainResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"        => $this->id,
-            "name"      => $this->name,
-            "specieid"  => $this->specie_id,
-            "createdby" => $this->createdby,
-            "lastupdatedby" =>$this->lastupdatedby,
-            "ownercompany"  => $this->ownercompany,
-            "created_at"    => $this->created_at,
-            "updated_at"    => $this->updated_at
+            "id"        => $this->id ?? null,
+            "name"      => $this->name ?? null,
+            "specieid"  => $this->specie_id ?? null,
+            "createdby" => $this->createdby ?? null,
+            "lastupdatedby" =>$this->lastupdatedby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
+            "created_at"    => $this->created_at ?? null,
+            "updated_at"    => $this->updated_at ?? null
         ];
     }
 }

@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Events\Names_Compound_StudyEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DosageResources;
 use App\Http\Resources\LevelUnitbyDosageResources;
 use App\Models\Dosage;
+use App\Models\ExperimentalCondition;
 use App\Models\Study;
+use App\Services\CompoundService;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,18 +29,29 @@ class DosageController extends Controller
      */
     public function index()
     {
-        $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute','Study')->get();
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute','Study')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $dosage = Dosage::Where('is_deleted',false)->with('DoseRoute','Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED); 
+            } 
+        
         if ($dosage->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
                 'messages' => 'This model is associated with a company'
             ], Response::HTTP_NO_CONTENT);
-        } else {
+        } 
             // El registro no está vacío, devolver los recursos
             return DosageResources::collection($dosage);
-        }
-        
     }
 
     
@@ -107,9 +122,29 @@ class DosageController extends Controller
     public function show(Request $request)
     {
         try {
-            $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                            ->Where('id',$request->dosage)->with('DoseRoute','Study')->first();    
-                            return DosageResources::collection(collect([$dosage]));
+            	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                            ->Where('id',$request->dosage)->with('DoseRoute','Study')->get();    
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $dosage = Dosage::Where('is_deleted',false)->Where('id',$request->dosage)->with('DoseRoute','Study')->get();    
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }         
+            if ($dosage->isEmpty()) {
+                // El registro está vacío, muestra un mensaje
+                return response()->json([
+                    "success" => false,
+                    'messages' => 'This model is associated with a company'
+                ], Response::HTTP_NO_CONTENT);
+            } 
+            return DosageResources::collection(collect($dosage));
+
         } catch (\Throwable $th) {
             throw $th;
         } catch (ModelNotFoundException $e){
@@ -135,7 +170,7 @@ class DosageController extends Controller
      * @return The code snippet provided is a PHP function that handles the update of a dosage record
      * based on the data received in a request.
      */
-    public function update(Request $request)
+    public function update(Request $request, CompoundService $compoundService)
     {
         try{
             $dosage = Dosage::findorfail($request->dosage);
@@ -192,6 +227,24 @@ class DosageController extends Controller
                 $study->save();
                 $dosage->save();
 
+                $experimental = ExperimentalCondition::where('is_deleted', false)->where('ownercompany', Auth::user())
+                                                ->where('dosage_id',$request->dosage)->get();
+                if ($experimental) {
+                    // obtener el compound asociado al study
+                    try {
+                        $list_name = $compoundService->getCompoundsByExperimental($request->dosageid);                
+                        broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $dosage,$list_name))->toOthers();
+                    } catch (BroadcastException $e) {
+                        // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                            'error'   => $e->getMessage(),
+                        ], 500);
+                    }
+                }
+                
+
                 /*Logs enviado en la db*/
                 $this->logs($request->studyid, 'update', "se actualizo un dosage", 'routa');
 
@@ -228,7 +281,7 @@ class DosageController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $dosage = Dosage::findorfail($request->dosage);
+            $dosage = Dosage::Where('is_deleted', false)->findorfail($request->dosage);
             $dosage->delete();
 
             return response()->json([

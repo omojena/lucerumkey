@@ -15,18 +15,18 @@ class TargetResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"                => $this->id,
-            "name"              => $this->name,
-            "targetclassid"    => $this->targetclass_id,
-            "accession"         => $this->accession,
-            "swissprotid"       => $this->swissprotid,
-            "organism"          => $this->organism,
-            "gene"              => $this->gene,
-            "createdby"         => $this->createdby,
-            "lastupdatedby"     => $this->lastupdatedby,
-            "ownercompany"      => $this->ownercompany,
-            "created_at"        => $this->created_at,
-            "updated_at"        => $this->updated
+            "id"                => $this->id ?? null,
+            "name"              => $this->name ?? null,
+            "targetclassid"    => $this->targetclass_id ?? null,
+            "accession"         => $this->accession ?? null,
+            "swissprotid"       => $this->swissprotid ?? null,
+            "organism"          => $this->organism ?? null,
+            "gene"              => $this->gene ?? null,
+            "createdby"         => $this->createdby ?? null,
+            "lastupdatedby"     => $this->lastupdatedby ?? null,
+            "ownercompany"      => $this->ownercompany ?? null,
+            "created_at"        => $this->created_at ?? null,
+            "updated_at"        => $this->updated ?? null
         ];
     }
 }

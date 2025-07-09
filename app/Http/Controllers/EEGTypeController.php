@@ -20,16 +20,29 @@ class EEGTypeController extends Controller
      */
     public function index()
     {
-        $eEGType = EEGType::where('is_deleted',false)->get();
-        if ($eEGType->isEmpty()) {
-            return response()->json([
-                "success" => false,
-                'message' => "This model is empty "
-            ], 404);
-        } else {
+        // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eEGType = EEGType::where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get(); 
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eEGType = EEGType::where('is_deleted',false)->get(); 
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                    
+            if ($eEGType->isEmpty()) {
+                return response()->json([
+                    "success" => false,
+                    'message' => "This model is empty "
+                ], 404);
+            } 
             // El registro no está vacío, devolver los recursos
             return EEGTypeResource::collection($eEGType);
-        }
+        
     }
 
     /**
@@ -77,7 +90,19 @@ class EEGTypeController extends Controller
     public function show(EEGType $eegtype)
     {
         try {
-            $eEGType = EEGType::Where('is_deleted',false)->Where('id',$eegtype->id)->first();    
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eEGType = EEGType::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->findorfail($eegtype->id);    
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eEGType = EEGType::Where('is_deleted',false)->findorfail($eegtype->id);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
             // El registro no está vacío, devolver los recursos
             return EEGTypeResource::collection(collect([$eEGType]));
             
@@ -141,7 +166,7 @@ class EEGTypeController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $eEGType = EEGType::findorfail($request->eegtype);
+            $eEGType = EEGType::Where('is_deleted', false)->findorfail($request->eegtype);
             $eEGType->is_deleted = true;
             $eEGType->deleted_at = Carbon::now();
             $eEGType->save();

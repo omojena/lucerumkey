@@ -20,6 +20,7 @@ class EffectonSleepController extends Controller
     public function index()
     {
         $effectonSleep = EffectonSleep::Where('is_deleted',false)->get();
+        
         return EfectonSleepResource::collection($effectonSleep);
     } 
         
@@ -128,7 +129,7 @@ class EffectonSleepController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $effectonSleep = EffectonSleep::findorfail($request->effectionsleep);
+            $effectonSleep = EffectonSleep::Where('is_deleted', false)->findorfail($request->effectionsleep);
             $effectonSleep->is_deleted = true;
             $effectonSleep->deleted_at = Carbon::now();
             $effectonSleep->save();

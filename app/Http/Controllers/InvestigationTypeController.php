@@ -137,7 +137,7 @@ class InvestigationTypeController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $investigationType = InvestigationType::findorfail($request->investigation_type);
+            $investigationType = InvestigationType::Where('is_deleted', false)->findorfail($request->investigation_type);
             $investigationType->is_deleted = true;
             $investigationType->save();
 

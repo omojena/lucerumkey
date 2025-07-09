@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\HolaMundoEvent;
 use App\Http\Controllers\AnalysisApprovalController;
 use App\Http\Controllers\AnalysisTypeController;
 use App\Http\Controllers\API\AnalysisController;
@@ -124,8 +125,6 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::put('employee_delete/{employee}',[EmployeeController::class,'destroy'])->middleware(['quality']);
 
     /**Study */
-    /* The above code is defining routes in a PHP Laravel application. Here is a breakdown of what each
-    route is doing: */
     Route::resource('study',StudyController::class)->middleware(['quality']);
     Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
     Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
@@ -446,7 +445,10 @@ Route::get('download_file_ecg/{ecgid}',[ECGFilesSubjectController::class,'downlo
 Route::prefix('v1')->middleware('throttle:api')->group(function(){    
     Route::post('login', [AutenticateController::class,'authenticate']); 
     Route::get('export-json', [ExportLogController::class, 'exportToJson']);
-    
+    Route::post('/send-message', function (Request $request) {
+    broadcast(new HolaMundoEvent($request->message))->toOthers();
+    return response()->json(['status' => 'Message sent']);
+});
     
 
     /**Code verified */

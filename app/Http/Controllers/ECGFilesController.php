@@ -24,7 +24,19 @@ class ECGFilesController extends Controller
     public function index()
     {
         try{
-            $ecg = ECGFiles::Where('is_deleted',false)->with('Study')->get();
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $ecg = ECGFiles::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $ecg = ECGFiles::Where('is_deleted',false)->with('Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
             if ($ecg->isEmpty()) {
                 return response()->json([
                     "success" => false,
@@ -82,9 +94,25 @@ class ECGFilesController extends Controller
     public function show(Request $request)
     {
         try {
-            $ecg = ECGFiles::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)
-                            ->where('id',$request->ecg)->with('Study')->get();
-            return ECGFilesResource::collection($ecg);
+            	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $ecg = ECGFiles::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->with('Study')
+                            ->findorfail($request->study_ecg_file);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $ecg = ECGFiles::Where('is_deleted',false)->with('Study')
+                            ->findorfail($request->study_ecg_file);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            $ecg = ECGFiles::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->with('Study')
+                            ->findorfail($request->study_ecg_file);
+            return ECGFilesResource::collection(collect([$ecg]));
+            
         } catch (\Throwable $th) {
             throw $th;
         } catch (ModelNotFoundException $e){

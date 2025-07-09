@@ -10,6 +10,7 @@ use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -21,15 +22,28 @@ class EEGAnalysisiController extends Controller
      */
     public function index()
     {
-        $eEGAnalysisi = EEGAnalysisi::get();
+        	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eEGAnalysisi = EEGAnalysisi::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eEGAnalysisi = EEGAnalysisi::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            
         if ($eEGAnalysisi->isEmpty()){
             return response()->json([
                 "success" => false,
                 'message' => 'This model is empty.',
-            ], Response::HTTP_BAD_REQUEST);
-        } else {
-            return EEGAnalysisResource::collection($eEGAnalysisi);
+            ], Response::HTTP_NO_CONTENT);
         }
+            return EEGAnalysisResource::collection($eEGAnalysisi);
+        
     }
 
     /**
@@ -84,7 +98,28 @@ class EEGAnalysisiController extends Controller
     public function show(Request $request)
     {
         try {
-            $eEGAnalysisi = EEGAnalysisi::Where('id',$request->eeg_analysi)->first();
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eEGAnalysisi = EEGAnalysisi::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->Where('id',$request->eeg_analysi)->first();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eEGAnalysisi = EEGAnalysisi::Where('is_deleted',false)->Where('id',$request->eeg_analysi)->first();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($eEGAnalysisi->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+
+            
             return EEGAnalysisResource::collection(collect([$eEGAnalysisi]));
         } catch (\Throwable $th) {
             throw $th;
@@ -149,7 +184,7 @@ class EEGAnalysisiController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $eEGAnalysisi = EEGAnalysisi::findorfail($request->eeg_analysi);
+            $eEGAnalysisi = EEGAnalysisi::Where('is_deleted', false)->findorfail($request->eeg_analysi);
             $eEGAnalysisi->delete();              
             
             return response()->json([

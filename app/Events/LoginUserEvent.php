@@ -21,7 +21,7 @@ class LoginUserEvent implements ShouldBroadcast
     public function __construct(string $data)
     {
         $this->data = $data;
-    }
+    } 
 
     /**
      * Get the channels the event should broadcast on.

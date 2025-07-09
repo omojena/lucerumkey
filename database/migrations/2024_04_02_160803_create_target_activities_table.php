@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('target_activities', function (Blueprint $table) {
             $table->id();
             $table->string('target_activity');
+            $table->boolean('is_deleted')->default('false'); 
             $table->timestamps();
             $table->timestamp('deleted_at')->nullable();
         });

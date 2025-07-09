@@ -22,16 +22,29 @@ class AnalysisApprovalController extends Controller
      */
     public function index()
     {
-        $analysisApproval = AnalysisApproval::Where('is_deleted', false)->where('ownercompany',Auth::user()->company_id)
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $analysisApproval = AnalysisApproval::Where('is_deleted', false)->where('ownercompany',Auth::user()->company_id)
                                             ->get();
-        if($analysisApproval->isEmpty()){
-            return response()->json([
-                "success" => false,
-                "message" => "This model is empty"
-            ], Response::HTTP_OK);
-        }else{
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysisApproval = AnalysisApproval::Where('is_deleted', false) ->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($analysisApproval->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
             return AnalysisApprovalResource::collection($analysisApproval);
-        }
+        
     }
 
     /**
@@ -90,9 +103,21 @@ class AnalysisApprovalController extends Controller
     public function show(Request $request)
     {
         try {
-            $analysisApproval = AnalysisApproval::Where('is_deleted', false)->where('ownercompany',Auth::user()->company_id)
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $analysisApproval = AnalysisApproval::Where('is_deleted', false)->where('ownercompany',Auth::user()->company_id)
                                             ->findorfail($request->anlysis_approval);                
-                    return AnalysisApprovalResource::collection(collect([$analysisApproval])); 
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysisApproval = AnalysisApproval::Where('is_deleted', false)->findorfail($request->anlysis_approval);                
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            return AnalysisApprovalResource::collection(collect([$analysisApproval])); 
                 
         } catch (\Throwable $th) {
             throw $th;

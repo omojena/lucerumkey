@@ -30,21 +30,31 @@ class SubjectController extends Controller
      */
     public function index()
     {
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->with('Study', 'Specie', 'Strain')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $subject = Subject::Where('is_deleted',false)->with('Study', 'Specie', 'Strain')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }
         
-        $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->with('Study', 'Specie', 'Strain')->get();
-        if ($subject->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'message' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
-        } else {
+            if ($subject->isEmpty()) {
+                // El registro está vacío, muestra un mensaje
+                return response()->json([
+                    "success" => false,
+                    'message' => 'This model is associated with a company'
+                ], Response::HTTP_BAD_REQUEST);
+            } 
             // El registro no está vacío, devolver los recursos
             return SubjectResources::collection($subject);
-        }        
     }
-
-    
+        
     /**
      * Store a newly created resource in storage.
      */
@@ -122,8 +132,20 @@ class SubjectController extends Controller
     public function show(Subject $subject)
     {
         try {
-            $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)
-                                ->Where('id',$subject->id)->with('Study', 'Specie', 'Strain')->first();
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)
+                    ->with('Study', 'Specie', 'Strain')->findorfail($subject->id);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $subject = Subject::Where('is_deleted',false)->with('Study', 'Specie', 'Strain')->findorfail($subject->id);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
             // El registro no está vacío, devolver los recursos
             return SubjectResources::collection(collect([$subject]));
 
@@ -235,7 +257,7 @@ class SubjectController extends Controller
     {
         try{
             if(Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3){
-                $subject = Subject::findorfail($request->subject);
+                $subject = Subject::Where('is_deleted', false)->findorfail($request->subject);
                 if ($subject->ownercompany == Auth::user()->company_id){                    
                         $subject->delete();
 
@@ -251,7 +273,7 @@ class SubjectController extends Controller
                 ], 403);    
 
             }elseif (Auth::user()->role == 4) {
-                $subject = Subject::findorfail($request->subject);
+                $subject = Subject::Where('is_deleted', false)->findorfail($request->subject);
                 $subject->delete();
 
                 return response()->json([

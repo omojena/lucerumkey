@@ -17,7 +17,8 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id;
 });
 
-Broadcast::channel('user', function ($user) {
+
+Broadcast::channel('study', function ($user) {
     return true;
 });
 Broadcast::channel('company', function ($company) {

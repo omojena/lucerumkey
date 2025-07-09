@@ -130,7 +130,7 @@ class TargetActivityController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $targetActivity = TargetActivity::findorfail($request->target_activity);
+            $targetActivity = TargetActivity::Where('is_deleted', false)->findorfail($request->target_activity);
             $targetActivity->is_deleted = true;
             $targetActivity->deleted_at = Carbon::now();
             $targetActivity->save();

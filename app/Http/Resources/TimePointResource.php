@@ -15,15 +15,15 @@ class TimePointResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"    => $this->id,
-            "name"  => $this->name,
-            "index" => $this->index,
-            "studyid" => $this->study_id,
-            "createdby" => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby,
-            "ownercompany"  => $this->ownercompany,
-            "created_at"    => $this->created_at,
-            "updated_at"    => $this->updated_at
+            "id"    => $this->id ?? null,
+            "name"  => $this->name ?? null,
+            "index" => $this->index ?? null,
+            "studyid" => $this->study_id ?? null,
+            "createdby" => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
+            "created_at"    => $this->created_at ?? null,
+            "updated_at"    => $this->updated_at ?? null
         ]; 
     }
 

@@ -15,8 +15,8 @@ class StudyEcgResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id,
-            "filepath"      => $this->filepath,
+            "id"            => $this->id ?? null,
+            "filepath"      => $this->filepath ?? null,
         ];
     }
 }

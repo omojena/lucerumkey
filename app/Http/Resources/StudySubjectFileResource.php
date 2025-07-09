@@ -15,10 +15,10 @@ class StudySubjectFileResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-                "id" => $this->id,
+                "id" => $this->id ?? null,
                 //"study_id": 2,
                 //"file": "laravel-websocket.rar",
-                "path" => $this->path,
+                "path" => $this->path ?? null,
                 /*"createdby": 1,
                 "lastupdatedby": 1,
                 "ownercompany": null,

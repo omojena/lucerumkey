@@ -36,36 +36,32 @@ class AnalysisRequestController extends Controller
      */
     public function index()
     { 
-        $analysis = AnalysisRequest::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)->with('Study')
-            ->get();
-
-        if ($analysis->isEmpty()) 
-        {
-            return response()->json([
-                "success" => false,
-                'mensaje' => 'This model is empty'
-            ], Response::HTTP_NO_CONTENT);
-
-        } else {
-            return AnalysisequestResource::collection($analysis);
-        }
+        // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $analysis = AnalysisRequest::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                            ->with('Study')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysis = AnalysisRequest::where('is_deleted', false)->with('Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($analysis->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+            return AnalysisequestResource::collection($analysis);      
     }
 
     /** 
      * Store a newly created resource in storage.
-     */
-    /**
-     * The function `store` validates and stores an analysis request in a database using Laravel.
-     * 
-     * @param Request request The `store` function you provided is a controller method that handles the
-     * storing of a new `AnalysisRequest` based on the data received in the request. Let's break down
-     * the function and its parameters:
-     * 
-     * @return a JSON response. If the validation fails, it returns an error message with the
-     * validation errors and a status code of 422. If the validation passes and the AnalysisRequest is
-     * successfully created, it returns a success message with the AnalysisRequest ID and a status code
-     * of 201.
      */
     public function store(Request $request)
     {
@@ -146,27 +142,29 @@ class AnalysisRequestController extends Controller
     /**
      * Display the specified resource.
      */
-    /**
-     * The function retrieves and returns an analysis request based on specified criteria.
-     * 
-     * @param AnalysisRequest analysisrequest The `show` function you provided is responsible for
-     * fetching an analysis request based on the provided `AnalysisRequest` object. Here is a breakdown
-     * of the function:
-     * 
-     * @return If the analysis request is found based on the specified conditions, a collection
-     * containing the analysis request will be returned using the AnalysisequestResource. If the
-     * analysis request is not found, a JSON response with a message indicating that the model was not
-     * found will be returned with a status code of 404.
-     */
+    
     public function show(AnalysisRequest $analysisrequest)
     {
         try {
-            $analysis = AnalysisRequest::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $analysis = AnalysisRequest::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
                                     ->where('id', $analysisrequest->id)->first();
-            if (!$analysis) {
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysis = AnalysisRequest::where('is_deleted', false)->where('id', $analysisrequest->id)->first();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($analysis->isEmpty()) 
+            {
                 return response()->json([
                     "success" => false,
-                    "message" => "This model not associated with this user"
+                    'mensaje' => 'This model is empty'
                 ], Response::HTTP_NO_CONTENT);
             }else{
                 return AnalysisequestResource::collection(collect([$analysis]));
@@ -278,7 +276,7 @@ class AnalysisRequestController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $analysis = AnalysisRequest::findOrFail($request->analysisrequest);
+            $analysis = AnalysisRequest::Where('is_deleted', false)->findOrFail($request->analysisrequest);
             $analysis->is_deleted = true;
             $analysis->deleted_at = Carbon::now();
             $analysis->save();

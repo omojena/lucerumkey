@@ -24,16 +24,29 @@ class ReportsController extends Controller
     public function index()
     {
         try {
-            $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
                         ->with('Study')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $reports = Reports::Where('is_deleted',false)->with('Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                        
             if ($reports->isEmpty()) {
                 return response()->json([
                     "success" => false,
                     "message" => "This model is empty"
                 ], Response::HTTP_NO_CONTENT);                
-            }else {
-                return ReportsResource::collection($reports);
             }
+                return ReportsResource::collection($reports);
+
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -85,8 +98,20 @@ class ReportsController extends Controller
     public function show(Request $request)
     {
         try {
-            $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
                                 ->where('id',$request->report)->with('Study')->first();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $reports = Reports::Where('is_deleted',false)->where('id',$request->report)->with('Study')->first();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
             return ReportsResource::collection($reports);
         } catch (\Throwable $th) {
             throw $th;
@@ -105,7 +130,7 @@ class ReportsController extends Controller
      * Remove the specified resource from storage.
      */
     public function destroy(Request $request){
-        $reports = Reports::findorfail($request->report);
+        $reports = Reports::Where('is_deleted', false)->findorfail($request->report);
         Storage::delete('public/' . $reports->filepath);
         $reports->is_deleted = True;
         $reports->save();

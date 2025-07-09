@@ -21,7 +21,26 @@ class StudyTypeController extends Controller
      */
     public function index()
     {
-        $studyType = StudyType::Where('is_deleted',false)->get();
+        // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $studyType = StudyType::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $studyType = StudyType::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($studyType->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }        
         if($studyType->isEmpty()) {
             return response()->json([
                 "success" => false,
@@ -90,9 +109,29 @@ class StudyTypeController extends Controller
     public function show(StudyType $studytype)
     {
         try {
-            $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)->first();
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)
+                                        ->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $studyType = StudyType::Where('is_deleted',false)->Where('id',$studytype->id)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($studyType->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }            
             // El registro no está vacío, devolver los recursos
-            return StudyTypeResource::collection(collect([$studyType]));
+            return StudyTypeResource::collection(collect($studyType));
         } catch (\Throwable $th) {
             throw $th;
         } catch (ModelNotFoundException $e){
@@ -166,7 +205,7 @@ class StudyTypeController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $studyType = StudyType::findorfail($request->studytype);
+            $studyType = StudyType::Where('is_deleted', false)->findorfail($request->studytype);
             $studyType->is_deleted = true;
             $studyType->deleted_at = Carbon::now();
             $studyType->save();

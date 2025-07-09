@@ -17,10 +17,23 @@ class MarkerFilesController extends Controller
 {
     public function GetMarkerFileById(Request $request){
         try {
-            $markerfile = MarkerFiles::Where('is_deleted',false)->where('id',$request->id)
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $markerfile = MarkerFiles::Where('is_deleted',false)->where('id',$request->id)
                                         ->where('ownercompany',Auth()->user()->company_id)
                                         ->firstOrFail();
-                    return MarkerFilesResource::collection([$markerfile]);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $markerfile = MarkerFiles::Where('is_deleted',false)->where('id',$request->id)                                        
+                                        ->firstOrFail();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                return MarkerFilesResource::collection([$markerfile]);
         } catch (ModelNotFoundException $e){
             return response()->json([
                 "success" => false,
@@ -42,12 +55,25 @@ class MarkerFilesController extends Controller
     public function GetMarkerFileEeg(Request $request)
     {
         try {
-            $markerfile = MarkerFiles::Where('is_deleted',false)->
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $markerfile = MarkerFiles::Where('is_deleted',false)->
                                         where('eeg_id',$request->eegId)->where('ownercompany',Auth()->user()->company_id)
                                         ->firstOrFail();
-
-                    $resource = new MarkerFilesResource($markerfile);
-                    return $resource->GetMarkertbyEeg();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $markerfile = MarkerFiles::Where('is_deleted',false)->
+                                        where('eeg_id',$request->eegId)
+                                        ->firstOrFail();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            $resource = new MarkerFilesResource($markerfile);
+            return $resource->GetMarkertbyEeg();
                     
         } catch (\Throwable $th) {
             throw $th;

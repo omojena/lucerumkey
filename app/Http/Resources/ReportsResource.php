@@ -15,15 +15,15 @@ class ReportsResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id,
-            "studyid"       => $this->study_id,
-            "ownercompanyStudy" => $this->Study->ownercompany,
-            "file"          => $this->file,
-            "filepath"      => $this->filepath,
-            "filesize"      => $this->filesize,
-            "createdby"     => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby,
-            "ownercompany"  => $this->ownercompany,
+            "id"            => $this->id ?? null,
+            "studyid"       => $this->study_id ?? null,
+            "ownercompanyStudy" => $this->Study->ownercompany ?? null,
+            "file"          => $this->file ?? null,
+            "filepath"      => $this->filepath ?? null,
+            "filesize"      => $this->filesize ?? null,
+            "createdby"     => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
         ];
     }
 

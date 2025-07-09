@@ -27,17 +27,30 @@ class SpecieController extends Controller
      */
     public function index()
     {
-        $specie = Specie::Where('is_deleted',false)->get();
-        if($specie->isEmpty()){
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'messages' => 'This model is empty'
-            ]);
-        }else{
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $specie = Specie::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $specie = Specie::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+        
+            if($specie->isEmpty()){
+                // El registro está vacío, muestra un mensaje
+                return response()->json([
+                    "success" => false,
+                    'messages' => 'This model is empty'
+                ]);
+            }
             // El registro no está vacío, devolver los recursos
             return SpecieResource::collection($specie);
-        }
+        
     }
     
     /**
@@ -86,9 +99,29 @@ class SpecieController extends Controller
     public function show(Specie $specie)
     {
         try{
-            $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->first();
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $specie = Specie::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$specie->id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($specie->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+    
             // El registro no está vacío, devolver los recursos
-            return SpecieResource::collection(collect([$specie]));
+            return SpecieResource::collection(collect($specie));
 
         } catch (\Throwable $th) {
             return $th;
@@ -149,7 +182,7 @@ class SpecieController extends Controller
         try {
             DB::beginTransaction();
         
-            $specie = Specie::findOrFail($request->specie);
+            $specie = Specie::Where('is_deleted', false)->findOrFail($request->specie);
             $specie->delete();            
             
             DB::commit();

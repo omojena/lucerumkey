@@ -20,17 +20,29 @@ class TargetClassController extends Controller
      */
     public function index()
     {
-        $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
-        if ($targetClass->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'message' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
-        } else {
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $targetClass = TargetClass::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($targetClass->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
             // El registro no está vacío, devolver los recursos
             return TargetClassResource::collection($targetClass);
-        }
+        
     }
 
     /**
@@ -67,7 +79,7 @@ class TargetClassController extends Controller
                 return response()->json([
                     "success" => true,
                     "targetClass" => $targetClass->id,
-                    "msg"   => "Created successfully"
+                    "message"   => "Created successfully"
                 ], Response::HTTP_CREATED);
             }
         } catch (\Throwable $th) {
@@ -86,7 +98,21 @@ class TargetClassController extends Controller
     public function show(TargetClass $targetclass)
     {
         try{
-            $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$targetclass->id)->first();
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($targetclass->id);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $targetClass = TargetClass::Where('is_deleted',false)->findorfail($targetclass->id);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            
+            
             // El registro no está vacío, devolver los recursos
             return TargetClassResource::collection(collect([$targetClass]));
             
@@ -165,7 +191,7 @@ class TargetClassController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $targetClass = TargetClass::findorfail($request->targetclass);
+            $targetClass = TargetClass::Where('is_deleted', false)->findorfail($request->targetclass);
             $targetClass->is_deleted  = true;
             $targetClass->deleted_at = Carbon::now();
             $targetClass->save();

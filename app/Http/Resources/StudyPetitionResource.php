@@ -15,15 +15,15 @@ class StudyPetitionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id,
-            "name"          => $this->name ,
-            "status"        => $this->status,
-            "valid"         => $this->valid,
-            "createdby"     => $this->createdby,
-            "ownercompany"  => $this->ownercompany,
-            "lastupdatedby" => $this->lastupdatedby,            
-            "created_at"    => $this->created_at,
-            "updated_at"    => $this->updated_at,
+            "id"            => $this->id ?? null,
+            "name"          => $this->name ?? null ,
+            "status"        => $this->status ?? null,
+            "valid"         => $this->valid ?? null,
+            "createdby"     => $this->createdby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,            
+            "created_at"    => $this->created_at ?? null,
+            "updated_at"    => $this->updated_at ?? null,
         ];
     }
 }

@@ -15,17 +15,17 @@ class ExperimentalConditionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [ 
-            "id"            =>  $this->id,
-            "dosageid"      => $this->dosage_id,
-            "studyid"       => $this->study_id,
-            "ownercompanyStudy" => $this->Study->ownercompany,
-            "timepointid"   => $this->timepoint_id,
-            "group_id"      => $this->group_id,
-            "createdby"     => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby,
-            "ownercompany"  => $this->ownercompany,
-            "created_at"     => $this->created_at,
-            "updated_at"    => $this->updated_at
+            "id"            =>  $this->id ?? null,
+            "dosageid"      => $this->dosage_id ?? null,
+            "studyid"       => $this->study_id ?? null,
+            "ownercompanyStudy" => $this->Study->ownercompany ?? null,
+            "timepointid"   => $this->timepoint_id ?? null,
+            "group_id"      => $this->group_id ?? null,
+            "createdby"     => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
+            "created_at"     => $this->created_at ?? null,
+            "updated_at"    => $this->updated_at ?? null
     ];
     }
 }

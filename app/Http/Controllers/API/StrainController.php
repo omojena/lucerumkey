@@ -22,17 +22,27 @@ class StrainController extends Controller
      */
     public function index()
     {
-        $strain = Strain::Where('is_deleted',false)->get();
-        if($strain->isEmpty()){
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'messages' => 'This model is empty'
-            ]);
-        }else{
-            return StrainResource::collection($strain);
-        }
-        
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $strain = Strain::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $strain = Strain::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }         
+            if($strain->isEmpty()){
+                // El registro está vacío, muestra un mensaje
+                return response()->json([
+                    "success" => false,
+                    'messages' => 'This model is empty'
+                ]);
+            }
+            return StrainResource::collection($strain);        
     }
 
     /**
@@ -82,8 +92,28 @@ class StrainController extends Controller
     public function show(Strain $strain)
     {
         try {
-            $strain = Strain::Where('is_deleted',false)->Where('id',$strain->id)->first();    
-            return StrainResource::collection(collect([$strain]));
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $strain = Strain::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$strain->id)->get();    
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $strain = Strain::Where('is_deleted',false)->Where('id',$strain->id)->get();    
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($strain->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+            
+            return StrainResource::collection(collect($strain));
 
         } catch (\Throwable $th) {
             throw $th;
@@ -169,7 +199,7 @@ class StrainController extends Controller
     {
         try {
             DB::beginTransaction();
-            $strain = Strain::findorfail($request->strain);
+            $strain = Strain::Where('is_deleted', false)->findorfail($request->strain);
             $strain->delete();
 
             DB::commit();

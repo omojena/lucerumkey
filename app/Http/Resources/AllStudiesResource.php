@@ -15,9 +15,9 @@ class AllStudiesResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [ 
-            "id" => $this->id,
-            "user_id" => $this->Users->id,
-            "user_name" => $this->Users->username,
+            "id" => $this->id ?? null,
+            "user_id" => $this->Users->id ?? null,
+            "user_name" => $this->Users->username ?? null,
         ];
     }
 }

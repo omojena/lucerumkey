@@ -15,11 +15,11 @@ class DataCollectionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id,
-            "name"          => $this->name,
-            "createdby"     => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby,
-            "ownercompany"  => $this->ownercompany
+            "id"            => $this->id ?? null,
+            "name"          => $this->name ?? null,
+            "createdby"     => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null
         ];
     }
 }

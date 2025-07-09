@@ -133,7 +133,7 @@ class DataTypeController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $analysisType = DataType::findorfail($request->datatype);
+            $analysisType = DataType::Where('is_deleted', false)->findorfail($request->datatype);
             $analysisType->is_deleted = true;
             $analysisType->deleted_at = Carbon::now();
 

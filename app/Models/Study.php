@@ -86,7 +86,7 @@ class Study extends Model implements AuditableContract
     }
 
     public function ECGFiles(){        
-            return $this->hasMany(ECGFiles::class, 'study_ecg_file');        
+            return $this->hasMany(ECGFiles::class, 'study_id');        
     }
 
     public function TimeofDosage(){

@@ -22,15 +22,28 @@ class StudySubjectFileController extends Controller
     public function index()
     {
         try {
-            $studysubject = StudySubjectFile::all();
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $studysubject = StudySubjectFile::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $studysubject = StudySubjectFile::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                        
             if ($studysubject->isEmpty()) {
                 return response()->json([
                     "success" => false,
                     "message" => "This model is empty"
                 ], Response::HTTP_OK);                
-            }else {
-                return $studysubject;
             }
+                return $studysubject;
+            
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -80,7 +93,20 @@ class StudySubjectFileController extends Controller
     public function show(StudySubjectFile $studySubjectFile)
     {
         try {
-            $studysubject = StudySubjectFile::Where('is_deleted',false)->first();
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $studysubject = StudySubjectFile::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->first();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $studysubject = StudySubjectFile::Where('is_deleted',false)->first();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                        
             return $studysubject;
         } catch (\Throwable $th) {
             //throw $th;

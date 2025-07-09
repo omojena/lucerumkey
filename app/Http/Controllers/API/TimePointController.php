@@ -22,18 +22,29 @@ class TimePointController extends Controller
      */
     public function index() 
     {
-        $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $timePoint = TimePoint::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+        
         if ($timePoint->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
                 'message' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
-        } else {
+            ], Response::HTTP_NO_CONTENT);
+        } 
             // El registro no está vacío, devolver los recursos
-            return TimePointResource::collection($timePoint);
-        }
-        
+            return TimePointResource::collection($timePoint);        
     }
 
     
@@ -99,7 +110,20 @@ class TimePointController extends Controller
     public function show(TimePoint $timepoint)
     {
         try {
-            $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$timepoint->id)->first();
+            	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($timepoint->id);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $timePoint = TimePoint::Where('is_deleted',false)->findorfail($timepoint->id);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            
             // El registro no está vacío, devolver los recursos
             return TimePointResource::collection(collect([$timePoint]));
 
@@ -204,7 +228,7 @@ class TimePointController extends Controller
         try {
             // Verificar roles permitidos
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                $timePoint = TimePoint::findOrFail($request->timepoint);
+                $timePoint = TimePoint::Where('is_deleted', false)->findOrFail($request->timepoint);
     
                 // Verificar si el ownercompany coincide
                 if ($timePoint->ownercompany == Auth::user()->company_id) {

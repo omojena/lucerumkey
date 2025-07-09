@@ -67,7 +67,7 @@ class UserSeeder extends Seeder
             'firstname' => 'Admin2',
             'lastname'  => 'Admin2',
             'uid'       =>  'admin',
-            'company_id'  => 2,
+            'company_id'  => 1,
             'verified'  => true,
             'role'      => 2,
             'password'  => bcrypt(12345678),                

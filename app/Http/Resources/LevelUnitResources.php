@@ -15,12 +15,12 @@ class LevelUnitResources extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id" => $this->id,
-            "name" => $this->name,
-            "createdby" => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby,
-            "created_at" => $this->created_at,
-            "updated_at" => $this->updated_at
+            "id" => $this->id ?? null,
+            "name" => $this->name ?? null,
+            "createdby" => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
+            "created_at" => $this->created_at ?? null,
+            "updated_at" => $this->updated_at ?? null
         ];
     }
 }

@@ -24,12 +24,25 @@ class TargetController extends Controller
      */
     public function index()
     {
-        $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $target = Target::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                    
         if ($target->isEmpty()) {
             return response()->json([
                 "success" => false,
                 'message' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_NO_CONTENT);
         } else {
             // El registro no está vacío, devolver los recursos
             return TargetResource::collection($target);
@@ -92,8 +105,20 @@ class TargetController extends Controller
     public function show(Target $target)
     {
         try {
-            $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                            ->Where('id',$target->id)->first();
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $target = Target::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                            ->findorfail($target->id);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $target = Target::Where('is_deleted',false)->findorfail($target->id);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }             
             // El registro no está vacío, devolver los recursos
             return TargetResource::collection(collect([$target]));
 
@@ -177,7 +202,7 @@ class TargetController extends Controller
     {
         try {
             DB::beginTransaction();
-            $target = Target::findorfail($request->target);
+            $target = Target::Where('is_deleted', false)->findorfail($request->target);
             $target->delete();
 
             DB::commit();

@@ -15,12 +15,12 @@ class EEGTypeResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"        => $this->id,
-            "name"      => $this->name,
-            "createdby" => $this->createdby,
-            "updatedby" => $this->updatedby,
-            "created_at" => $this->created_at,
-            "updated_at" => $this->updated_at
+            "id"        => $this->id ?? null,
+            "name"      => $this->name ?? null,
+            "createdby" => $this->createdby ?? null,
+            "updatedby" => $this->updatedby ?? null,
+            "created_at" => $this->created_at ?? null,
+            "updated_at" => $this->updated_at ?? null
         ];
     }
 }

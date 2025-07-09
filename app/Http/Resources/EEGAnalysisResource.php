@@ -15,15 +15,15 @@ class EEGAnalysisResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'                => $this->id,
-            'analysisid'        => $this->analysis_id,
-            'eegid'             => $this->eeg_id,
-            'analysisstate'     => $this->analysisstate,
-            'lastanalysiserror' => $this->lastanalysiserror,
-            'createdby'         => $this->createdby,
-            'lastupdatedby'     => $this->lastupdatedby,
-            'created_at'        => $this->created_at,
-            'updated_at'        => $this->updated_at
+            'id'                => $this->id ?? null,
+            'analysisid'        => $this->analysis_id ?? null,
+            'eegid'             => $this->eeg_id ?? null,
+            'analysisstate'     => $this->analysisstate ?? null,
+            'lastanalysiserror' => $this->lastanalysiserror ?? null,
+            'createdby'         => $this->createdby ?? null,
+            'lastupdatedby'     => $this->lastupdatedby ?? null,
+            'created_at'        => $this->created_at ?? null,
+            'updated_at'        => $this->updated_at ?? null
         ];
     }
 }

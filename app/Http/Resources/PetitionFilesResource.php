@@ -15,17 +15,17 @@ class PetitionFilesResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id,
-            "study_petition_id"            => $this->study_petition_id,
-            "file"          => $this->file,
-            'filetype'      => $this->filetype,
-            'filesize'      => $this->filesize,
-            'createdby'     => $this->createdby,
-            'ownercompany'  => $this->ownercompany,
-            'valid'         => $this->valid,
-            'status'        => $this->status,
-            "created_at"    => $this->created_at,
-            "updated_at"    => $this->updated_at
+            "id"            => $this->id ?? null,
+            "study_petition_id"   => $this->study_petition_id ?? null,
+            "file"          => $this->file ?? null,
+            'filetype'      => $this->filetype ?? null,
+            'filesize'      => $this->filesize ?? null,
+            'createdby'     => $this->createdby ?? null,
+            'ownercompany'  => $this->ownercompany ?? null,
+            'valid'         => $this->valid ?? null,
+            'status'        => $this->status ?? null,
+            "created_at"    => $this->created_at ?? null,
+            "updated_at"    => $this->updated_at ?? null
         ];
     }
 }

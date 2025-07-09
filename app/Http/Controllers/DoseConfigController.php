@@ -21,16 +21,28 @@ class DoseConfigController extends Controller
      */
     public function index()
     {
-        $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)
                                     ->with('Study')->get();
-        if ($doseConfig->isEmpty()){
-            return response()->json([
-                "success" => false,
-                'message' => 'This model is empty.',
-            ], Response::HTTP_NO_CONTENT);
-        } else {
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $doseConfig = DoseConfig::Where('is_deleted',false)->with('Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($doseConfig->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
             return DoseConfigResource::collection($doseConfig);
-        }
     }
 
     /**
@@ -94,8 +106,21 @@ class DoseConfigController extends Controller
     public function show(Request $request)
     {
         try {
-            $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                                    ->Where('id',$request->application_dose)->with('Study')->first();
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $doseConfig = DoseConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                                    ->with('Study')->findorfail($request->application_dose);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $doseConfig = DoseConfig::Where('is_deleted',false)->with('Study')
+                                    ->findorfail($request->application_dose);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
             return DoseConfigResource::collection(collect([$doseConfig]));
         } catch (\Throwable $th) {
             throw $th;
@@ -175,7 +200,7 @@ class DoseConfigController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $doseConfig = DoseConfig::findorfail($request->application_dose);
+            $doseConfig = DoseConfig::Where('is_deleted', false)->findorfail($request->application_dose);
             $doseConfig->is_deleted = True;
             $doseConfig->save();
             

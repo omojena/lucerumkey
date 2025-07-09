@@ -15,18 +15,18 @@ class CompanyResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id" => $this->id,
-            "companyname" => $this->companyname,
-            "uid" => $this->uid,
-            "countryoforigin" => $this->countryoforigin,
-            "address" => $this->address,
-            "registeringcode" => $this->registeringcode,
-            "codecreationdate" => $this->codecreationdate,
-            "expirydate" => $this->expirydate,
-            "createdby" => $this->createdby,    
-            "lastupdatedby" => $this->lastupdatedby,    
-            "created_at" => $this->created_at,
-            "updated_at" => $this->updated_at,
+            "id" => $this->id ?? null,
+            "companyname" => $this->companyname ?? null,
+            "uid" => $this->uid ?? null,
+            "countryoforigin" => $this->countryoforigin ?? null,
+            "address" => $this->address ?? null,
+            "registeringcode" => $this->registeringcode ?? null,
+            "codecreationdate" => $this->codecreationdate ?? null,
+            "expirydate" => $this->expirydate ?? null,
+            "createdby" => $this->createdby ?? null,    
+            "lastupdatedby" => $this->lastupdatedby ?? null,    
+            "created_at" => $this->created_at ?? null,
+            "updated_at" => $this->updated_at ?? null,
         ];
     }
 }

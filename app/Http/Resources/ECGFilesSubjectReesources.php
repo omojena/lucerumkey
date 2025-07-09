@@ -15,21 +15,21 @@ class ECGFilesSubjectReesources extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"                        => $this->id,
-            "name"                      => $this->name,
-            "subjectid"                 => $this->subject_id, 
-            "studyid"                   => $this->study_id,
-            "ownercompanyStudy"         => $this->Study->ownercompany,
-            "experimentalconditionid"   =>  $this->experimentalcondition_id,
-            "filepath"                  => $this->filepath,
-            "filesize"                  => $this->filesize,
+            "id"                        => $this->id ?? null,
+            "name"                      => $this->name ?? null,
+            "subjectid"                 => $this->subject_id ?? null, 
+            "studyid"                   => $this->study_id ?? null,
+            "ownercompanyStudy"         => $this->Study->ownercompany ? $this->Study->ownercompan : null,
+            "experimentalconditionid"   =>  $this->experimentalcondition_id ?? null,
+            "filepath"                  => $this->filepath ?? null,
+            "filesize"                  => $this->filesize ?? null,
             //"analysisstate"           => $this->analysisstate,
             //"lastanalysiserror"       => $this->lastanalysiserror,
-            "createdby"     => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby,
-            "ownercompany"  => $this->ownercompany,
-            "created_at"    => $this->created_at,
-            "updated_at"    => $this->updated_at
+            "createdby"     => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
+            "created_at"    => $this->created_at ?? null,
+            "updated_at"    => $this->updated_at ?? null
         ];
     }
 }

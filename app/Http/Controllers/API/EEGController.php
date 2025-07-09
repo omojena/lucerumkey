@@ -25,18 +25,29 @@ class EEGController extends Controller
      */
     public function index()
     {
-        $eeg = EEG::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)->with('Study')
-            ->get();
-
-        if ($eeg->isEmpty()) {
-            return response()->json([
-                "success" => true,
-                'message' => 'This model is associated with a company'
-            ], Response::HTTP_NO_CONTENT);
-        } else {
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eeg = EEG::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                            ->with('Study')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eeg = EEG::where('is_deleted', false)->with('Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            
+            if ($eeg->isEmpty()) {
+                return response()->json([
+                    "success" => true,
+                    'message' => 'This model is associated with a company'
+                ], Response::HTTP_NO_CONTENT);
+            } 
             return EEGResource::collection($eeg);
-        }
+        
     }
 
     /**
@@ -102,12 +113,30 @@ class EEGController extends Controller
     public function show(Request $request)
     {
         try {
-            $eeg = EEG::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $request->eeg)->with('Study')
-            ->first();            
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eeg = EEG::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                            ->where('id', $request->eeg)->with('Study')->get();      
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eeg = EEG::where('is_deleted', false)->where('id', $request->eeg)->with('Study')->get();      
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($eeg->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+    
             // El registro no está vacío, devolver los recursos
-            return EEGResource::collection(collect([$eeg]));
+            return EEGResource::collection(collect($eeg));
             
         } catch (\Throwable $th) {
             throw $th;
@@ -201,7 +230,7 @@ class EEGController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $eeg = EEG::findOrFail($request->eeg);
+            $eeg = EEG::Where('is_deleted', false)->findOrFail($request->eeg);
             Storage::delete('public/' . $eeg->filepath);
             $eeg->is_deleted = true;
             $eeg->deleted_at = Carbon::now();

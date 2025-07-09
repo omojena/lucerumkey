@@ -22,15 +22,27 @@ class StudyDesignController extends Controller
      */
     public function index()
     {
-        $design = StudyDesign::Where('is_deleted',false)->get();
-        if ($design->isEmpty()){
-            return response()->json([
-                'success' => false,
-                'message' => 'This model is empty'
-            ], Response::HTTP_OK);
-        } else {
+        // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $design = StudyDesign::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $design = StudyDesign::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }            
+            if ($design->isEmpty()){
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This model is empty'
+                ], Response::HTTP_OK);
+            }
             return StudyDesignResource::collection($design);
-        }
+        
         
     }
 
@@ -80,7 +92,19 @@ class StudyDesignController extends Controller
     public function show(Request $request)
     {
         try {
-            $design = StudyDesign::Where('is_deleted',false)->findorfail($request->studydesign)->first();    
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $design = StudyDesign::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($request->studydesign)->first();    
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $design = StudyDesign::Where('is_deleted',false)->findorfail($request->studydesign)->first();    
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }             
             return StudyDesignResource::collection(collect([$design]));
             
         } catch (\Throwable $th) {
@@ -150,7 +174,7 @@ class StudyDesignController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $design = StudyDesign::findorfail($request->studydesign);
+            $design = StudyDesign::Where('is_deleted', false)->findorfail($request->studydesign);
             $design->is_deleted = true;
             $design->deleted_at = Carbon::now();
             $design->save();

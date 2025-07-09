@@ -23,18 +23,31 @@ class CompoundSubclassController extends Controller
      */
     public function index()
     {
-        $compoundSubclass = CompoundSubclass::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->get();
-
-        if ($compoundSubclass->isEmpty()) {
-            return response()->json([
-                "success" => true,
-                'message' => 'This model is associated with a company'
-            ], Response::HTTP_OK);
-        } else {
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $compoundSubclass = CompoundSubclass::where('is_deleted', false)
+                                    ->where('ownercompany', Auth::user()->company_id)
+                                    ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $compoundSubclass = CompoundSubclass::where('is_deleted', false)                                
+                                    ->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($compoundSubclass->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
             return CompoundSubClassResource::collection($compoundSubclass);
-        }
+        
     }
 
     /**
@@ -92,11 +105,28 @@ class CompoundSubclassController extends Controller
     public function show(Request $request)
     {
         try {
-            $compoundSubclass = CompoundSubclass::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $request->compoundsubclass)
-            ->first();        
-            return CompoundSubClassResource::collection(collect([$compoundSubclass]));
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $compoundSubclass = CompoundSubclass::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                                                    ->where('id', $request->compoundsubclass)->get();  
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $compoundSubclass = CompoundSubclass::where('is_deleted', false)->where('id', $request->compoundsubclass)->get();  
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($compoundSubclass->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+            return CompoundSubClassResource::collection(collect($compoundSubclass));
 
         } catch (\Throwable $th) {
             throw $th;
@@ -177,7 +207,7 @@ class CompoundSubclassController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $compoundSubclass = CompoundSubclass::findOrFail($request->compoundsubclass);
+            $compoundSubclass = CompoundSubclass::Where('is_deleted', false)->findOrFail($request->compoundsubclass);
             $compoundSubclass->is_deleted = true;
             $compoundSubclass->deleted_at = Carbon::now();
             $compoundSubclass->save();

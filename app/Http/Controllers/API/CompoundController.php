@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Events\ModelCrudCompundEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompoundResources;
 use App\Models\Compound;
@@ -9,6 +10,7 @@ use App\Models\Dosage;
 use App\Models\Study;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -27,13 +29,26 @@ class CompoundController extends Controller
      */
     public function index()
     {
-        $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('EfectonSleep')->get();
-        if ($compound->isEmpty()) {
-            return response()->json([
-                "success" => true,
-                'message' => 'This model is associated with a company'
-            ], Response::HTTP_OK);
-        } else {
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('EfectonSleep')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $compound = Compound::Where('is_deleted',false)->with('EfectonSleep')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($compound->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            } else {
             // El registro no está vacío, devolver los recursos
             return CompoundResources::collection($compound);
         }
@@ -96,6 +111,18 @@ class CompoundController extends Controller
                 $compound->lastupdatedby        = Auth::user()->id;
                 $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
                 $compound->save();
+
+                /*Event websocket */ 
+                try {                               
+                    broadcast(New ModelCrudCompundEvent('CREATE',$compound))->toOthers();
+                } catch (BroadcastException $e) {
+                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                        'error'   => $e->getMessage(),
+                    ], 500);
+                }                
     
                 return response()->json([
                     "success"       => true,
@@ -121,11 +148,30 @@ class CompoundController extends Controller
     public function show(Compound $compound)
     {
         try {
-            $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                                ->Where('id',$compound->id)->with('EfectonSleep')->first();            
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                                ->Where('id',$compound->id)->with('EfectonSleep')->get(); 
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $compound = Compound::Where('is_deleted',false)->Where('id',$compound->id)->with('EfectonSleep')->get(); 
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($compound->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }          
             // El registro no está vacío, devolver los recursos
-            return CompoundResources::collection(collect([$compound]));
-
+            return CompoundResources::collection(collect($compound));
+            
         } catch (\Throwable $th) {
             throw $th;
 
@@ -192,6 +238,19 @@ class CompoundController extends Controller
                 $compound->lastupdatedby        = Auth::user()->id;
                 $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
                 $compound->save();
+
+                /*Event websocket */ 
+                try {                               
+                    broadcast(New ModelCrudCompundEvent('UPDATE',$compound))->toOthers();
+                } catch (BroadcastException $e) {
+                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                        'error'   => $e->getMessage(),
+                    ], 500);
+                }
+                
     
                 return response()->json([
                     "success"   => true,
@@ -229,14 +288,26 @@ class CompoundController extends Controller
     {
         try {
             DB::beginTransaction();
-            $compound = Compound::findorfail($request->compound);
+            $compound = Compound::Where('is_deleted', false)->findorfail($request->compound);
             $dosage = Dosage::Where('is_deleted', false)->where('compound_id',$request->compound)->get();
-            if($dosage){
+            if($dosage->isNotEmpty()){
                 return response()->json([
                     "success"   => false,
                     "message"   => "Cannot delete Compound because it is referenced by other records."
             ], Response::HTTP_OK);
             }else{
+                $compound->is_deleted = true;
+                try {                               
+                    broadcast(New ModelCrudCompundEvent('DELETE',$compound))->toOthers();
+                } catch (BroadcastException $e) {
+                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                        'error'   => $e->getMessage(),
+                    ], 500);
+                }
+                
                 $compound->is_deleted = true;
                 $compound->save();
 
@@ -277,6 +348,11 @@ class CompoundController extends Controller
         try {
             DB::beginTransaction();
             $compound = Compound::findorfail($request->compound);
+            /*Event websocket */ 
+            $dataevent = [
+                    'Compound' => [(new CompoundResources($compound))->toArray($request)]
+                ];
+            broadcast(New ModelCrudCompundEvent('DELETE',$compound,$dataevent))->toOthers();
             $compound->delete();
 
             DB::commit();

@@ -20,7 +20,20 @@ class StudyConfigController extends Controller
      */
     public function index()
     {
-        $studyConfig = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->with('ApplicationDoseConfig')->get();
+        // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $studyConfig = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->with('ApplicationDoseConfig')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $studyConfig = StudyConfig::Where('is_deleted',false)->with('ApplicationDoseConfig')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                    
         if($studyConfig->isEmpty()){
             return response()->json([ 
                 "success" => false,
@@ -84,7 +97,19 @@ class StudyConfigController extends Controller
     public function show(Request $request)
     {
         try {
-            $studyConfig = StudyConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->study_config)->first();
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $studyConfig = StudyConfig::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($request->study_config);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $studyConfig = StudyConfig::Where('is_deleted',false)->findorfail($request->study_config);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
             // El registro no está vacío, devolver los recursos
             return StudyConfigResource::collection(collect([$studyConfig]));
         } catch (\Throwable $th) {
@@ -153,7 +178,7 @@ class StudyConfigController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $studyConfig = StudyConfig::findorfail($request->study_config);
+            $studyConfig = StudyConfig::Where('is_deleted', false)->findorfail($request->study_config);
             $studyConfig->is_deleted = True;
             $studyConfig->save();
             

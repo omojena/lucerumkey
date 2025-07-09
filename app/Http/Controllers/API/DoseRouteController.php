@@ -23,16 +23,29 @@ class DoseRouteController extends Controller
      */ 
     public function index()
     {
-        $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
-        if ($doseRoute->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'messages' => 'This model is associated with a company'
-            ], Response::HTTP_BAD_REQUEST);
-        } else {
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $doseRoute = DoseRoute::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($doseRoute->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+        
             return DosageRouteResource::collection($doseRoute);
-        }
+        
     }
 
     /**
@@ -81,8 +94,28 @@ class DoseRouteController extends Controller
     public function show(Request $request)
     {
         try {
-            $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosageroute)->first();
-            return DosageRouteResource::collection(collect([$doseRoute]));
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosageroute)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $doseRoute = DoseRoute::Where('is_deleted',false)->Where('id',$request->dosageroute)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($doseRoute->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+            
+            return DosageRouteResource::collection(collect($doseRoute));
         } catch (\Throwable $th) {
             throw $th;
         } catch (ModelNotFoundException $e){
@@ -143,7 +176,7 @@ class DoseRouteController extends Controller
 
     public function destroy(Request $request){
         try{
-            $doseRoute = DoseRoute::findorfail($request->dosageroute);
+            $doseRoute = DoseRoute::Where('is_deleted', false)->findorfail($request->dosageroute);
             
             $dosageroute = Dosage::Where('is_deleted', false)->where('route_id',$request->dosageroute)->get();
             if($dosageroute){

@@ -16,15 +16,15 @@ class StudyConfigResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"                    => $this->id,
-            "studyid"               => $this->study_id,
-            "investigationtypeid"   => $this->investigationtype_id,
-            "extraconfig"           => $this->extraconfig,
-            "createdby"             => $this->createdby,
-            "ownercompany"          => $this->ownercompany,
-            "created_at"            => $this->created_at,
-            "updated_at"            => $this->updated_at,       
-            "applicationdoseconfig"  => new DoseConfigResource($this->ApplicationDoseConfig)
+            "id"                    => $this->id ?? null,
+            "studyid"               => $this->study_id ?? null,
+            "investigationtypeid"   => $this->investigationtype_id ?? null,
+            "extraconfig"           => $this->extraconfig ?? null,
+            "createdby"             => $this->createdby ?? null,
+            "ownercompany"          => $this->ownercompany ?? null,
+            "created_at"            => $this->created_at ?? null,
+            "updated_at"            => $this->updated_at ?? null,       
+            "applicationdoseconfig"  => new DoseConfigResource($this->ApplicationDoseConfig) ?? null
         ];
     }
 }

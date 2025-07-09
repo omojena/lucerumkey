@@ -28,18 +28,33 @@ class ECGFilesSubjectController extends Controller
      */
     public function index()
     {
-        $eeg = ECGFilesSubject::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)->with('Study')
-            ->get();
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eeg = ECGFilesSubject::where('is_deleted', false)
+                                        ->where('ownercompany', Auth::user()->company_id)->with('Study')
+                                        ->get();
 
-        if ($eeg->isEmpty()) {
-            return response()->json([
-                "success" => true,
-                'message' => 'This model is Empty'
-            ], Response::HTTP_NO_CONTENT);
-        } else {
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eeg = ECGFilesSubject::where('is_deleted', false)
+                                        ->with('Study')
+                                        ->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                    
+            if ($eeg->isEmpty()) {
+                return response()->json([
+                    "success" => true,
+                    'message' => 'This model is Empty'
+                ], Response::HTTP_NO_CONTENT);
+            } 
             return ECGFilesSubjectReesources::collection($eeg);
-        }
+        
     }
 
     /**
@@ -106,10 +121,23 @@ class ECGFilesSubjectController extends Controller
     public function show(Request $request)
     {
         try {
-            $eeg = ECGFilesSubject::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $request->eeg_file)->with('Study')
-            ->first();            
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eeg = ECGFilesSubject::where('is_deleted', false)
+                                        ->where('ownercompany', Auth::user()->company_id)->with('Study')
+                                        ->findorfail($request->ecg);                                        
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eeg = ECGFilesSubject::where('is_deleted', false)
+                                        ->with('Study')
+                                        ->findorfail($request->ecg);                
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
             // El registro no está vacío, devolver los recursos
             return ECGFilesSubjectReesources::collection(collect([$eeg]));
             

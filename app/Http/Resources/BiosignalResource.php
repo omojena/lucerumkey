@@ -15,17 +15,17 @@ class BiosignalResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id,
-            "name"          => $this->name,
-            "createdby"     => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby
+            "id"            => $this->id ?? null,
+            "name"          => $this->name ?? null,
+            "createdby"     => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
         ];
     }
 
     public function StudyModelView(){
         return [
-            "id"            => $this->id,
-            "name"          => $this->name,
+            "id"            => $this->id ?? null,
+            "name"          => $this->name ?? null,
         ];
     }
 }

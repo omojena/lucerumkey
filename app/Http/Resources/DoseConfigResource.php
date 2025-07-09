@@ -15,21 +15,21 @@ class DoseConfigResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"                => $this->id,
-            "studyid"           => $this->study_id,
+            "id"                => $this->id ?? null,
+            "studyid"           => $this->study_id ?? null,
             "ownercompanyStudy" => $this->Study->ownercompany,
-            "studyconfigid"     => $this->study_config_id,
-            "generalspeciesid"  => $this->general_species_id,
-            "generalstrainid"   => $this->general_strain_id,
-            "studyinitiationdate"   => $this->studyinitiationdate,
+            "studyconfigid"     => $this->study_config_id ?? null,
+            "generalspeciesid"  => $this->general_species_id ?? null,
+            "generalstrainid"   => $this->general_strain_id ?? null,
+            "studyinitiationdate"   => $this->studyinitiationdate ?? null,
             //"age"               => $this->age,
             //"ageunit"           => $this->ageunit,
-            "eeguploadtype"     => $this->eeguploadtype,
-            "agedeterminationdate"     => $this->agedeterminationdate,
-            "isagedateactive"   => $this->isagedateactive,
-            "ownercompany"      => $this->ownercompany,
-            "createdby"         => $this->createdby,
-            "lastupdatedby"     => $this->lastupdatedby
+            "eeguploadtype"     => $this->eeguploadtype ?? null,
+            "agedeterminationdate"     => $this->agedeterminationdate ?? null,
+            "isagedateactive"   => $this->isagedateactive ?? null,
+            "ownercompany"      => $this->ownercompany ?? null,
+            "createdby"         => $this->createdby ?? null,
+            "lastupdatedby"     => $this->lastupdatedby ?? null
         ];
     }
 }

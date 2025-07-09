@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Events\CreateApplicationDoseConfigEvent;
 use App\Events\CreateStudyConfigEvent;
+use App\Events\ModelCrudEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AllStudiesResource;
 use App\Http\Resources\StudyResource;
@@ -17,6 +18,7 @@ use App\Models\StudyConfig;
 use App\Models\Subject;
 use App\Notifications\EmailStudyNotification;
 use Carbon\Carbon;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,41 +34,81 @@ class StudyController extends Controller
      */
     public function index()
     {
-        $study  = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $study  = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                         ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();        
-        $study_ids = Study::where('is_deleted', false)
-                        ->where('ownercompany', Auth::user()->company_id)
-                        ->pluck('id');
-        $list_name = [];
-        $unique_elements = [];
+                $study_ids = Study::where('is_deleted', false)
+                                ->where('ownercompany', Auth::user()->company_id)
+                                ->pluck('id');
+                $list_name = [];
+                $unique_elements = [];
 
-        foreach ($study_ids as $study_id) {
-            $list_compounds_ids = Dosage::where('is_deleted', false)
-                ->where('ownercompany', Auth::user()->company_id)
-                ->where('study_id', $study_id)
-                ->pluck('compound_id');
-
-            foreach ($list_compounds_ids as $compound_id) {
-                $compound = Compound::where('is_deleted', false)
+                foreach ($study_ids as $study_id) {
+                $list_compounds_ids = Dosage::where('is_deleted', false)
                     ->where('ownercompany', Auth::user()->company_id)
-                    ->where('id', $compound_id)
-                    ->first();
+                    ->where('study_id', $study_id)
+                    ->pluck('compound_id');
 
-                $element = [
-                    'study_id' => $study_id,
-                    //'compound_id' => $compound_id,
-                    'compound_name' => $compound->name
-                ];
+                $compounds = Compound::where('is_deleted', false)
+                        ->where('ownercompany', Auth::user()->company_id)
+                        ->whereIn('id', $list_compounds_ids)
+                        ->get(['id', 'name']);
 
-                $key = $study_id . '-' . $compound->name;
+                foreach ($compounds as $compound) {
+                    $element = [
+                        'study_id'      => $study_id,
+                        'compound_name' => $compound->name
+                    ];
 
-                if (!isset($unique_elements[$key])) {
-                    $unique_elements[$key] = true;
-                    $list_name[] = $element;
+                    $key = $study_id . '-' . $compound->name;
+
+                    if (!isset($unique_elements[$key])) {
+                        $unique_elements[$key] = true;
+                        $list_name[] = $element;
+                    }
                 }
             }
+                } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $study  = Study::Where('is_deleted',false)->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();        
+                $study_ids = Study::where('is_deleted', false)
+                                ->where('ownercompany', Auth::user()->company_id)
+                                ->pluck('id');
+                $list_name = [];
+                $unique_elements = [];
+                foreach ($study_ids as $study_id) {
+                $list_compounds_ids = Dosage::where('is_deleted', false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->where('study_id', $study_id)
+                    ->pluck('compound_id');
+
+                $compounds = Compound::where('is_deleted', false)
+                        ->where('ownercompany', Auth::user()->company_id)
+                        ->whereIn('id', $list_compounds_ids)
+                        ->get(['id', 'name']);
+
+                foreach ($compounds as $compound) {
+                    $element = [
+                        'study_id'      => $study_id,
+                        'compound_name' => $compound->name
+                    ];
+
+                    $key = $study_id . '-' . $compound->name;
+
+                    if (!isset($unique_elements[$key])) {
+                        $unique_elements[$key] = true;
+                        $list_name[] = $element;
+                    }
+                }
         }
-        
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }         
         if ($study->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
@@ -77,7 +119,7 @@ class StudyController extends Controller
             // El registro no está vacío, devolver los recursos         
             return response()->json([
                 "Study" => StudyResource::collection($study),
-                "Names_Compound" => $list_name,
+                "Names_Compound" => $list_name,                
             ], Response::HTTP_OK);
         }
     }
@@ -147,8 +189,7 @@ class StudyController extends Controller
                 $study->lastupdatedby       = Auth::user()->id;
                 $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
                 $study->save();
-
-                
+                                
                 $data = [
                     'study_id'          => $study->id, 
                     'createdby'         => Auth::user()->id,
@@ -173,12 +214,26 @@ class StudyController extends Controller
                 //event to Created Application DoseConfig 
                 event(new CreateApplicationDoseConfigEvent($data2));
                 $applicationdose = DoseConfig::all()->last();
+
+                //event websocket 
+                // obtener el compound asociado al study
+                try {                               
+                    broadcast(new ModelCrudEvent('CREATE', $study))->toOthers();
+                } catch (BroadcastException $e) {
+                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                        'error'   => $e->getMessage(),
+                    ], 500);
+                }
                 
                 return response()->json([
                     "success"   => true,
                     "study"     => $study->id,
                     "studyconfig" => $studyconfig->id,
                     "applicationdose" => $applicationdose->id,
+                    
                     "message"   => "Created successfully"
                 ], Response::HTTP_CREATED);
             }        
@@ -199,14 +254,49 @@ class StudyController extends Controller
     public function show(Study $study)
     {
         try {
-            $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$study->id)->first();
-            $list = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('study_id',$study->id)->pluck('compound_id')->all(); 
-            $list_name_compound = [];
-            foreach ($list as $key){
-                $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->where('id',$key)->first();
-                $list_name_compound[] = $compound->name;
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $study = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$study->id)
+                            ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->first();
+                if (is_null($study)) {
+                    return response()->json([
+                        "success" => false,
+                        'mensaje' => 'Both study and dosage list are empty'
+                    ], Response::HTTP_NO_CONTENT);
+                }
+                $list = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('study_id',$study->id)->pluck('compound_id')->all(); 
+                $list_name_compound = [];
+                foreach ($list as $key){
+                    $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->where('id',$key)->first();
+                    $list_name_compound[] = $compound->name;
+                }
+                $names = implode(', ', $list_name_compound);
+                                
+            }elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $study = Study::Where('is_deleted',false)->Where('id',$study->id)
+                            ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->first();
+                if (is_null($study)) {
+                    return response()->json([
+                        "success" => false,
+                        'mensaje' => 'Both study and dosage list are empty'
+                    ], Response::HTTP_NO_CONTENT);
+                }
+                $list = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('study_id',$study->id)->pluck('compound_id')->all(); 
+                $list_name_compound = [];
+                foreach ($list as $key){
+                    $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->where('id',$key)->first();
+                    $list_name_compound[] = $compound->name;
+                }
+                $names = implode(', ', $list_name_compound);   
+            } 
+            if (!$study) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
             }
-            $names = implode(', ', $list_name_compound);    
             if ($study) {
                 // El registro no está vacío, devolver los recursos
                 return response()->json([
@@ -214,7 +304,6 @@ class StudyController extends Controller
                     "Names_Compound" => $names
                 ], Response::HTTP_OK); 
             }
-
         } catch (\Throwable $th) {
             throw $th;
 
@@ -325,6 +414,19 @@ class StudyController extends Controller
                 $email = Email::where('user_id', Auth::user()->id)->first();
                 $email->notify(new EmailStudyNotification()); // notification email sent to user for change 
             } 
+            
+            // obtener el compound asociado al study
+            try {                               
+                broadcast(new ModelCrudEvent('UPDATE', $study))->toOthers();
+            } catch (BroadcastException $e) {
+                // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                    'error'   => $e->getMessage(),
+                ], 500);
+            }
+            
             return response()->json([
                 "success" => true,
                 "study" => $study->id,
@@ -359,12 +461,24 @@ class StudyController extends Controller
     public function destroy(Request $request)
     {
         try {
-            DB::beginTransaction();
-            $study = Study::findorfail($request->study);
+            $study = Study::Where('is_deleted', false)->findorfail($request->study);
+            $data = [
+                'Study' => [(new StudyResource($study))->toArray($request)]
+            ];
+            
+            // obtener el compound asociado al study
+            try {                               
+                broadcast(new ModelCrudEvent('DELETE', $study))->toOthers();
+            } catch (BroadcastException $e) {
+                // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                    'error'   => $e->getMessage(),
+                ], 500);
+            }
             $study->delete();
-
-            DB::commit();
-
+            
             return response()->json([
                 "success" => true,
                 "study" => $study->id,
@@ -372,7 +486,7 @@ class StudyController extends Controller
             ], Response::HTTP_OK);
 
         } catch (\Throwable $th) {
-            DB::rollBack();
+           // DB::rollBack();
             throw $th;
         } catch (\Exception $e) {
             return response()->json([
@@ -383,10 +497,11 @@ class StudyController extends Controller
         } catch(ModelNotFoundException  $e){
             return response()->json([
                 "success" => false,
-                'message' => "This model not found "
+                'message' => "This model not found"
             ], Response::HTTP_NOT_FOUND);
 
         }        
+                
     }
     public function unlockedStudy(){
         $study = Study::all();

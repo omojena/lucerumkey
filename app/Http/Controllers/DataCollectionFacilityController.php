@@ -17,15 +17,28 @@ class DataCollectionFacilityController extends Controller
 
     public function index()
     {
-        $datacollection = DataCollectionFacility::Where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->get();
-        if ($datacollection->isEmpty()){
-            return response()->json([
-                "success" => false,
-                'message' => 'This model is empty'
-            ], Response::HTTP_BAD_REQUEST);
-        } else{
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $datacollection = DataCollectionFacility::Where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $datacollection = DataCollectionFacility::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($datacollection->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
             return DataCollectionResource::collection($datacollection);
-        }
+        
     }
 
     /**
@@ -74,9 +87,22 @@ class DataCollectionFacilityController extends Controller
     public function show(Request $request)
     {
         try {
-            $datacollection = DataCollectionFacility::Where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->
-                                                    where('id',$request->data_collection_facility)->firstOrFail();
-                return DataCollectionResource::collection(collect([$datacollection]));           
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $datacollection = DataCollectionFacility::Where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->
+                                                    findorfail($request->data_collection_facility);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $datacollection = DataCollectionFacility::Where('is_deleted',false)->
+                                                    findorfail($request->data_collection_facility);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }             
+            return DataCollectionResource::collection(collect([$datacollection]));           
                 
         } catch (ModelNotFoundException $e) {
             return response()->json([

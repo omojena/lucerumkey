@@ -16,16 +16,16 @@ class AnalysisApprovalResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id,
-            "analysisid"    => $this->analysisid,
-            "approvalstep"  => $this->approvalstep,
-            "status"        => $this->status,
-            "approvaldate"  => $this->approvaldate,
-            "notes"         => $this->notes,
-            "approvedby"    => $this->approvedby,
-            "createdby"     => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby,
-            "ownercompany"  => $this->ownercompany,
+            "id"            => $this->id ?? null,
+            "analysisid"    => $this->analysisid ?? null,
+            "approvalstep"  => $this->approvalstep ?? null,
+            "status"        => $this->status ?? null,
+            "approvaldate"  => $this->approvaldate ?? null,
+            "notes"         => $this->notes ?? null,
+            "approvedby"    => $this->approvedby ?? null,
+            "createdby"     => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
 
         ];
     }

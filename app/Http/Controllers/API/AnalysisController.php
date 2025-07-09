@@ -52,12 +52,24 @@ class AnalysisController extends Controller
 
     public function index()
     {
-        $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get();
+        // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysis = Analysis::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }
         if($analysis->isEmpty()){
             return Response()->json([
                 "success" => false,
                 "message" => "This model is empty"
-            ], Response::HTTP_OK);
+            ], Response::HTTP_NO_CONTENT);
         }else{
             return AnalysisResource::collection($analysis);
         }
@@ -113,7 +125,18 @@ class AnalysisController extends Controller
     public function show(Request $request)
     {
         try {
-            $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->findorfail($request->analysi);
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->findorfail($request->analysi);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysis = Analysis::Where('is_deleted',false)->findorfail($request->analysi);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }
             if (!$analysis) {
                 return Response()->json([
                     "success" => false,
@@ -188,7 +211,7 @@ class AnalysisController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $analysis = Analysis::findorfail($request->analysi);
+            $analysis = Analysis::Where('is_deleted', false)->findorfail($request->analysi);
             $analysis->is_deleted        = true;
             $analysis->deleted_at = Carbon::now();
             $analysis->save();

@@ -24,13 +24,25 @@ class SubjectAnalysisController extends Controller
      */
     public function index()
     { 
-        $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->get();
+        		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $subject = SubjectAnalysis::Where('is_deleted',false)->with('Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }         
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false, 
                 'message' => 'This model is associated with a company'
-            ]);
+            ], Response::HTTP_NO_CONTENT);
         } else {
             // El registro no está vacío, devolver los recursos
             return SubjectAnalysisResource::collection($subject);
@@ -96,8 +108,20 @@ class SubjectAnalysisController extends Controller
     public function show(Request $request)
     {
         try {
-            $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                                        ->Where('id',$request->subjectanalysi)->with('Study')->first();
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                                        ->with('Study')->findorfail($request->subjectanalysi);
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $subject = SubjectAnalysis::Where('is_deleted',false)->with('Study')->findorfail($request->subjectanalysi);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }             
             // El registro no está vacío, devolver los recursos
             return SubjectAnalysisResource::collection(collect([$subject]));
 
@@ -190,7 +214,7 @@ class SubjectAnalysisController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $subject = SubjectAnalysis::findorfail($request->subjectanalysi);
+            $subject = SubjectAnalysis::Where('is_deleted', false)->findorfail($request->subjectanalysi);
             $subject->is_deleted = true;
             $subject->deleted_at = Carbon::now();
 

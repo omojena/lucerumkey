@@ -15,20 +15,20 @@ class SubjectAnalysisResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id, 
-            "studyid"       => $this->study_id,
-            "ownercompanyStudy" => $this->Study->ownercompany,
-            "analysisid"    => $this->analysis_id,
-            "studyversion"  => $this->studyversion,
-            "subjectid"     => $this->subject_id,
-            "eegid"         => $this->eeg_id,
-            "invalid"       => $this->invalid,
-            "filepath"      => $this->filepath,
-            "createdby"     => $this->createdby,
-            "lastupdatedby" => $this->lastupdatedby,
-            "ownercompany"  => $this->ownercompany,
-            "created_at"    => $this->created_at,
-            "updated_at"    => $this->updated_at
+            "id"            => $this->id ?? null, 
+            "studyid"       => $this->study_id ?? null,
+            "ownercompanyStudy" => $this->Study->ownercompany ?? null,
+            "analysisid"    => $this->analysis_id ?? null,
+            "studyversion"  => $this->studyversion ?? null,
+            "subjectid"     => $this->subject_id ?? null,
+            "eegid"         => $this->eeg_id ?? null,
+            "invalid"       => $this->invalid ?? null,
+            "filepath"      => $this->filepath ?? null,
+            "createdby"     => $this->createdby ?? null,
+            "lastupdatedby" => $this->lastupdatedby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
+            "created_at"    => $this->created_at ?? null,
+            "updated_at"    => $this->updated_at ?? null
         ];
     }
 }

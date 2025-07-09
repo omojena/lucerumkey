@@ -27,18 +27,28 @@ class ResultFilesController extends Controller
      */
     public function index()
     {
-        $resultFiles = ResultFiles::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->get();
-
-        if ($resultFiles->isEmpty()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'This model is associated with a company'
-            ]);
-        } else {
+        	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $resultFiles = ResultFiles::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                                            ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $resultFiles = ResultFiles::where('is_deleted', false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }             
+            if ($resultFiles->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This model is associated with a company'
+                ]);
+            } 
             return ResultFilesResource::collection($resultFiles);
-        }
+        
     }
     /**
      * Store a newly created resource in storage.
@@ -92,10 +102,30 @@ class ResultFilesController extends Controller
     public function show(ResultFiles $resultfile)
     {
         try {
-            $resultFiles = ResultFiles::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $resultfile->id)->first();
+            		// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $resultFiles = ResultFiles::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                                            ->where('id', $resultfile->id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $resultFiles = ResultFiles::where('is_deleted', false)->where('id', $resultfile->id)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($resultFiles->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }
+            
             // El registro no está vacío, devolver los recursos
-            return ResultFilesResource::collection(collect([$resultFiles]));
+            return ResultFilesResource::collection(collect($resultFiles));
 
         } catch (\Throwable $th) {
             throw $th;
@@ -182,7 +212,7 @@ class ResultFilesController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $resultFiles = ResultFiles::findOrFail($request->resultfile);
+            $resultFiles = ResultFiles::Where('is_deleted', false)->findOrFail($request->resultfile);
             //$resultFiles->is_deleted = true;
             //$resultFiles->deleted_at = Carbon::now();
             Storage::delete('public/' . $resultFiles->filepath); 

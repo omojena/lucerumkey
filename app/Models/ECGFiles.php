@@ -24,7 +24,7 @@ class ECGFiles extends Model implements AuditableContract
 
     /**Relations */
     public function Study() {
-        return $this->belongsTo(Study::class,'study_id');
+        return $this->belongsTo(Study::class,'study_ecg_file');
     }
 
     public function Users(){

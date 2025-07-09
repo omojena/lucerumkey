@@ -23,18 +23,29 @@ class CompoundClassController extends Controller
      */
     public function index()
     {
-        $compound = CompoundClass::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->get();
+        // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $compound = CompoundClass::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $compound = CompoundClass::where('is_deleted', false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
 
-        if ($compound->isEmpty()) {
-            return response()->json([
-                    "success" => true,
-                    'message' => 'This model is associated with a company'
-                ], Response::HTTP_OK);
-        } else {
-            return CompoundClassResource::collection($compound);
-        }
+            if ($compound->isEmpty()) {
+                return response()->json([
+                        "success" => true,
+                        'message' => 'This model is associated with a company'
+                    ], Response::HTTP_OK);
+            } else {
+                return CompoundClassResource::collection($compound);
+            }
     }
 
     /**
@@ -90,11 +101,28 @@ class CompoundClassController extends Controller
     public function show(CompoundClass $compoundclass)
     {
         try {
-            $compound = CompoundClass::where('is_deleted', false)
-            ->where('ownercompany', Auth::user()->company_id)
-            ->where('id', $compoundclass->id)
-            ->first();
-            return CompoundClassResource::collection(collect([$compound]));
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $compound = CompoundClass::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
+                                            ->where('id', $compoundclass->id)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $compound = CompoundClass::where('is_deleted', false)->where('id', $compoundclass->id)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            
+            if ($compound->isEmpty()) {
+                return response()->json([
+                        "success" => true,
+                        'message' => 'This model is associated with a company'
+                    ], Response::HTTP_NO_CONTENT);
+            } else {
+                return CompoundClassResource::collection(collect($compound));
+            }
 
         } catch (\Throwable $th) {
             throw $th;
@@ -176,7 +204,7 @@ class CompoundClassController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $compound = CompoundClass::findOrFail($request->compoundClass);
+            $compound = CompoundClass::Where('is_deleted', false)->findOrFail($request->compoundClass);
             $compound->is_deleted = true;
             $compound->deleted_at = Carbon::now();
             $compound->save();

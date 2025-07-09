@@ -38,7 +38,7 @@ class Dosage extends Model implements AuditableContract
     }
 
     public function Compound(){
-        return $this->hasMany(Compound::class,'compound_id');
+        return $this->belongsTo(Compound::class,'compound_id');
     }
 
     public function Company(){

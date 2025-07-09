@@ -25,26 +25,19 @@ class CompanyController extends Controller
      */
     public function index()
     {
-        if(Auth::user()->role == 3 || Auth::user()->role == 4)
+        if(Auth::user()->role == 4)
         {
             $company = Company::Where('is_deleted',false)->get();
             //Log::info('Este es un mensaje de información');
-            if($company->isEmpty()){
-                return response()->json([
-                    "success" => false,
-                    'message' => 'This user does not have an associated company.'
-                ], Response::HTTP_OK);
-            }else{
-                return CompanyResource::collection($company);
-            }            
+        }elseif (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+            $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
         }
-        $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
-        //Log::info('Este es un mensaje de información');
+            //Log::info('Este es un mensaje de información');
         if($company->isEmpty()){
             return response()->json([
                 "success" => false,
                 'message' => 'This user does not have an associated company.'
-            ], Response::HTTP_BAD_REQUEST);
+            ], Response::HTTP_NO_CONTENT);
         }else{            
             return CompanyResource::collection($company); 
         }                   
@@ -100,26 +93,21 @@ class CompanyController extends Controller
      */
     public function show(Request $request)
     {
-        if(Auth::user()->role == 3 || Auth::user()->role == 4){
+        if(Auth::user()->role == 4)
+        {
             $company = Company::Where('is_deleted',false)->where('id',$request->company)->get();
-            if($company->isEmpty()){
-                return response()->json([
-                    "success" => false,
-                    'message' => 'This user does not have an associated company.'
-                ], Response::HTTP_OK);
-            }else{
-                return CompanyResource::collection($company);
-            }            
+            //Log::info('Este es un mensaje de información');
+        }elseif (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+            $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
         }
-            $company = Company::Where('is_deleted',false)->where('id',$request->company)->get();
-            if($company->isEmpty()){
-                return response()->json([
-                    "success" => false,
-                    'message' => 'This user does not have an associated company.'
-                ], Response::HTTP_BAD_REQUEST);
-            }else{
-                return CompanyResource::collection($company); 
-            }
+        if($company->isEmpty()){
+            return response()->json([
+                "success" => false,
+                'message' => 'This user does not have an associated company.'
+            ], Response::HTTP_OK);
+        }else{
+            return CompanyResource::collection($company);
+        }   
     }
     
     /**
@@ -173,7 +161,7 @@ class CompanyController extends Controller
     {
         try{
             DB::beginTransaction();
-            $company = Company::findorfail($request->company);
+            $company = Company::Where('is_deleted', false)->findorfail($request->company);
             $company->delete();
             
             DB::commit();

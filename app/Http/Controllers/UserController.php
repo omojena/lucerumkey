@@ -419,19 +419,18 @@ class UserController extends Controller
         if ($request->filled('verified')) {
             $users->where('verified',$request->verified);
         }
-        //$resuls = $users->where('is_deleted',false)->get();
-
-        if(Auth::user()->role == 1 || Auth::user()->role == 3){
-            $resuls = $users->where('is_deleted',false)->with('Email')->find(Auth::user()->id);
-            return  UsersResource::collection($resuls); 
+        
+        if(Auth::user()->role == 1 ){
+            $resuls = $users->where('is_deleted',false)->with('Email')->findOrFail(Auth::user()->id);           
+            return  UsersResource::collection(collect([$resuls]));    
         }elseif(Auth::user()->role == 4){
-            $resuls = $users->where('is_deleted',false)->get();
+            $resuls = $users->where('is_deleted',false)->with('Email')->get();
+            return  UsersResource::collection($resuls);
+            
+        }elseif(Auth::user()->role == 2 || Auth::user()->role == 3){
+            $resuls = $users->where('is_deleted',false)->with('Email')->where('company_id',Auth::user()->company_id)->get();
             return  UsersResource::collection($resuls);
         }
-            
-        $resuls = $users->where('is_deleted',false)->where('company_id',Auth::user()->company_id)->get();
-        return  UsersResource::collection($resuls);  
-
     }
 
     public function changePassword(Request $request){

@@ -11,7 +11,7 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class UserLoggedInEvent
+class UserLoggedInEvent implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
@@ -34,5 +34,10 @@ class UserLoggedInEvent
         return [
             new PrivateChannel('channel-name'),
         ];
+    }
+
+    public function broadcastAs()
+    {
+        return 'UserLoggedInEvent'; // nombre del evento
     }
 }

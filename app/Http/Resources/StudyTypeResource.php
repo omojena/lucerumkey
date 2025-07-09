@@ -32,21 +32,21 @@ class StudyTypeResource extends JsonResource
         }
         
         return [
-            "id"                => $this->id,
-            "name"              => $this->name,
-            "TargetActivity"    => $targetactivity, // Devolver las instancias encontradas
-            "createdby"         => $this->createdby,
-            "ownercompany"      => $this->ownercompany,
-            "lastupdatedby"     => $this->lastupdatedby,
-            "created_at"        => $this->created_at,
-            "updated_at"        => $this->updated_at
+             "id"                => $this->id ?? null,
+            "name"              => $this->name ?? null,
+            "TargetActivity"    => $targetactivity ?? null, 
+            "createdby"         => $this->createdby ?? null,
+            "ownercompany"      => $this->ownercompany ?? null,
+            "lastupdatedby"     => $this->lastupdatedby ?? null,
+            "created_at"        => $this->created_at ?? null,
+            "updated_at"        => $this->updated_at ?? null
         ];
     }
 
     public function StudyModelview(){
         return [
-            "id"                => $this->id,
-            "name"              => $this->name
+            "id"                => $this->id ?? null,
+            "name"              => $this->name ?? null
         ];
     }
 }

@@ -190,7 +190,7 @@ class StudyPetitionController extends Controller
     public function destroy(Request $request)
     {        
         try {
-            $studyPetition = StudyPetition::findorfail($request->study_petition);
+            $studyPetition = StudyPetition::Where('is_deleted', false)->findorfail($request->study_petition);
             $studyPetition->is_deleted = true;              
             $studyPetition->save();
             

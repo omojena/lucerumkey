@@ -15,13 +15,13 @@ class AnalysisResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id"            => $this->id,
-            "requestid"     => $this->request_id,
-            "notes"         => $this->notes,
-            "state"         => $this->state,         
-            "createdby"     => $this->createdby,     
-            "ownercompany"  => $this->ownercompany,  
-            "lastupdatedby" => $this->lastupdatedby,
+            "id"            => $this->id ?? null,
+            "requestid"     => $this->request_id ?? null,
+            "notes"         => $this->notes ?? null,
+            "state"         => $this->state ?? null,         
+            "createdby"     => $this->createdby ?? null,     
+            "ownercompany"  => $this->ownercompany ?? null,  
+            "lastupdatedby" => $this->lastupdatedby ?? null,
             //"created_at"    => $this->created_at,
             //"updated_at"    => $this->updated_at,
 

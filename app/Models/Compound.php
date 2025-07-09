@@ -47,6 +47,9 @@ class Compound extends Model implements AuditableContract
     public function EfectonSleep(){
         return $this->belongsTo(EffectonSleep::class,'effectonsleep_id');
     }
+     public function Dosage(){
+        return $this->hasMany(Dosage::class,'compound_id');
+     }
 
     public function transformAudit(array $data): array
     {

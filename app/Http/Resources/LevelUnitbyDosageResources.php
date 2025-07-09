@@ -15,8 +15,8 @@ class LevelUnitbyDosageResources extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "levelunit_id" => $this->LevelUnit->id,
-            "levelunit_name" => $this->LevelUnit->name,
+            "levelunit_id" => $this->LevelUnit->id ?? null,
+            "levelunit_name" => $this->LevelUnit->name ?? null,
         ];
     }
 }

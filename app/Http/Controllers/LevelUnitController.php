@@ -134,7 +134,7 @@ class LevelUnitController extends Controller
 
     public function softdelete(Request $request){
         try {
-            $unit = LevelUnit::findOrFail($request->levelunit);
+            $unit = LevelUnit::Where('is_deleted', false)->findOrFail($request->levelunit);
 
             $dosageroute = Dosage::Where('is_deleted', false)->where('levelunit_id',$request->levelunit)->get();
                 if($dosageroute){

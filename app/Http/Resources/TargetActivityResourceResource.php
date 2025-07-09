@@ -15,8 +15,8 @@ class TargetActivityResourceResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id" => $this->id,
-            "name" => $this->target_activity
+            "id" => $this->id ?? null,
+            "name" => $this->target_activity ?? null
         ];
     }
 }

@@ -55,11 +55,7 @@ class DoseRouteSeeder extends Seeder
                     'createdby' => 1,
                     'ownercompany' => 1
                 ],
-                [
-                    'name' => 'Buccal',
-                    'createdby' => 1,
-                    'ownercompany' => 1
-                ],
+                
                 [
                     'name' => 'Inhalation',
                     'createdby' => 1,

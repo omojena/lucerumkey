@@ -24,19 +24,29 @@ class GroupController extends Controller
      */
     public function index()
     {
-        $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+        	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                         ->with('Study')->get();
-        if ($group->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'message' => 'This model is associated with a company'
-            ], Response::HTTP_OK);
-        } else {
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $group = Group::Where('is_deleted',false)->with('Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($group->isEmpty()) {
+                // El registro está vacío, muestra un mensaje
+                return response()->json([
+                    "success" => false,
+                    'message' => 'This model is associated with a company'
+                ], Response::HTTP_OK);
+            } 
             // El registro no está vacío, devolver los recursos
-            return GroupResource::collection($group);
-        }
-        
+            return GroupResource::collection($group);        
     }
 
     public function index_is_deleted()
@@ -104,9 +114,30 @@ class GroupController extends Controller
     public function show(Group $group)
     {
         try{
-            $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)
-                            ->with('Study')->first();
-            return GroupResource::collection(collect([$group]));
+            	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)
+                            ->with('Study')->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $group = Group::Where('is_deleted',false)->Where('id',$group->id)
+                            ->with('Study')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            if ($group->isEmpty()) 
+            {
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'This model is empty'
+                ], Response::HTTP_NO_CONTENT);
+            }            
+            return GroupResource::collection(collect($group));
+            
         } catch(\Throwable $th){
             return $th;
         } catch(ModelNotFoundException $e){
@@ -207,7 +238,7 @@ class GroupController extends Controller
     {
         try {
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                $group = Group::findorfail($request->group);
+                $group = Group::Where('is_deleted', false)->findorfail($request->group);
                 if ($group->ownercompany == Auth::user()->company_id) {
                     $studyid            = $group->study_id;
                     $index_eliminado    = $group->index;
@@ -241,7 +272,7 @@ class GroupController extends Controller
                     'message' => 'Access denied: Owner company does not match.'
                 ], 403);    
             }elseif ( Auth::user()->role == 4){
-                $group = Group::findorfail($request->group);
+                $group = Group::Where('is_deleted', false)->findorfail($request->group);
                 $studyid            = $group->study_id;
                 $index_eliminado    = $group->index;
                 $group->save();

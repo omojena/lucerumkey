@@ -33,36 +33,36 @@ class StudyResource extends JsonResource
         $studyTypeResource = new StudyTypeResource($this->StudyType);
         $briansigdatatypeResource = new BrainSignalsDataTypeResource($this->BrainSigDataType);
         $BiosignalResource = new BiosignalResource($this->BioSignals);
+        $ECGFiles = new StudyEcgResource($this->ECGFiles);
         
                 
         return [
-            "id"                => $this->id,
-            'typeid'            => $studyTypeResource->StudyModelView(),  
-            "designid"          => $this->design_id,
-            "analysisTypeId"    => $targetactivity,
-            "datatypeid"        => $this->datatype_id,
-            "brainsigdatatype"  => $this->brian_sig_data_type_id,
-            //"biosignalid"       => $BiosignalResource,
-            "biosignalid"       => $this->bio_signal_id,
-            "configid"          => $this->config_id,            
-            "name"              => $this->name,
-            "uid"               => $this->uid,
-            "version"           => $this->version,
-            "state"             => $this->state,
-            "locked"            => $this->locked,
-            "lockedby"          => $this->lockedby,
-            "userlocked"         => $this->UsersLocked ? $this->UsersLocked->username : null,
-            "lockedmoment"      => $this->lockedmoment,
-            "datacollectionf"   => $this->datacollectionf,
-            "valid"             => $this->valid,
-            "batchfileaddress"  => new StudySubjectFileResource($this->StudySubjectFile),
-            "study_ecg_file"    => new StudyEcgResource($this->ECGFiles),
-            "StudyConfig"       => new StudyConfigResource($this->studyConfig),            
-            "createdby"     => $this->createdby,
-            "ownercompany"  => $this->ownercompany, 
-            "lastupdatedby" => $this->lastupdatedby,
-            "created_at"    => $this->created_at,
-            "updated_at"    => $this->updated_at
+            "id"                => $this->id ?? null,
+            'typeid'            => $studyTypeResource ? $studyTypeResource->StudyModelView() : null,  
+            "designid"          => $this->design_id ?? null,
+            "analysisTypeId"    => $targetactivity ?? null,
+            "datatypeid"        => $this->datatype_id ?? null,
+            "brainsigdatatype"  => $this->brian_sig_data_type_id ?? null,
+            "biosignalid"       => $this->bio_signal_id ?? null,
+            "configid"          => $this->config_id ?? null,            
+            "name"              => $this->name ?? null,
+            "uid"               => $this->uid ?? null,
+            "version"           => $this->version ?? null,
+            "state"             => $this->state ?? null,
+            "locked"            => $this->locked ?? null,
+            "lockedby"          => $this->lockedby ?? null,
+            "userlocked"        => $this->UsersLocked?->username ?? null,
+            "lockedmoment"      => $this->lockedmoment ?? null,
+            "datacollectionf"   => $this->datacollectionf ?? null,
+            "valid"             => $this->valid ?? null,
+            "batchfileaddress"  => $this->StudySubjectFile ? new StudySubjectFileResource($this->StudySubjectFile) : null,
+            "study_ecg_file"    => $this->ECGFiles ? StudyEcgResource::collection($this->ECGFiles) : [],
+            "StudyConfig"       => $this->studyConfig ? new StudyConfigResource($this->studyConfig) : null,            
+            "createdby"         => $this->createdby,
+            "ownercompany"      => $this->ownercompany, 
+            "lastupdatedby"     => $this->lastupdatedby,
+            "created_at"        => $this->created_at,
+            "updated_at"        => $this->updated_at,
         ];
     }
 }
