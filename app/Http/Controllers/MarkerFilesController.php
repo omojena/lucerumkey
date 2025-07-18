@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\MarkerFilesResource;
+use App\Models\EEG;
 use App\Models\MarkerFiles;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -167,15 +168,25 @@ class MarkerFilesController extends Controller
                     'messages' => $validator->errors(),
                 ], 422);
             }
-            $existingFile = MarkerFiles::where('eeg_id', $request->eegid)->where('file', $request->file('file')->getClientOriginalName())->first();
+            $studyid= EEG::where('is_deleted', false)
+              ->where('id', $request->eegid)
+              ->value('study_id');
+
+                if (is_null($studyid)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'No se encontró study_id para el EEG proporcionado.'
+                    ], 404);
+                }
+            $existingFile = MarkerFiles::where('eeg_id', $request->eegid)->where('file', $request->file('file')->getClientOriginalName())->first();            
             if ($existingFile) {
                 // El registro existe
                 // Borra el archivo existente
-                Storage::delete('public/' . $existingFile->path);
+                Storage::delete('public/' . $existingFile->filepath);
                 $existingFile->delete();
-                
                 // Actualiza los datos del registro existente
                 $existingFile->eeg_id        = $request->eegid;
+                $existingFile->study_id        = $studyid;
                 $existingFile->file          = $request->file('file')->getClientOriginalName();
                 $existingFile->filetype      = $request->file('file')->getClientOriginalExtension();
                 $existingFile->filesize      = $request->file('file')->getSize();
@@ -194,6 +205,7 @@ class MarkerFilesController extends Controller
                 // El registro no existe, crea uno nuevo */
                 $newFile = new MarkerFiles();
                 $newFile->eeg_id        = $request->eegid;
+                $newFile->study_id        = $studyid;
                 $newFile->file          = $request->file('file')->getClientOriginalName();
                 $newFile->filetype      = $request->file('file')->getClientOriginalExtension();
                 $newFile->filesize      = $request->file('file')->getSize();
