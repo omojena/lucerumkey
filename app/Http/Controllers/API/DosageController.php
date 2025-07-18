@@ -227,23 +227,24 @@ class DosageController extends Controller
                 $study->save();
                 $dosage->save();
 
-                $experimental = ExperimentalCondition::where('is_deleted', false)->where('ownercompany', Auth::user())
-                                                ->where('dosage_id',$request->dosage)->get();
-                if ($experimental) {
-                    // obtener el compound asociado al study
-                    try {
-                        $list_name = $compoundService->getCompoundsByExperimental($request->dosageid);                
-                        broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $dosage,$list_name))->toOthers();
-                    } catch (BroadcastException $e) {
-                        // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
-                            'error'   => $e->getMessage(),
-                        ], 500);
-                    }
+                try {
+                    $dosageid = ExperimentalCondition::where('is_deleted', false)
+                                ->where('ownercompany', Auth::user()->company_id)                                
+                                ->pluck('dosage_id');
+
+                    if ($dosageid->isNotEmpty()) {
+                        $list_name = $compoundService->getCompoundsByDosage($dosageid, $dosage->study_id);                
+                        broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $dosage, $list_name))->toOthers();
+                    }   
+                    
+                } catch (BroadcastException $e) {
+                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                        'error'   => $e->getMessage(),
+                    ], 500);
                 }
-                
 
                 /*Logs enviado en la db*/
                 $this->logs($request->studyid, 'update', "se actualizo un dosage", 'routa');
@@ -251,7 +252,8 @@ class DosageController extends Controller
                 return response()->json([
                     "success" => true,
                     "dosage" => $dosage->id,
-                    "message"   => "Update successfully"
+                    "message"   => "Update successfully",
+                    "dosageid"    => $dosageid
                 ] , Response::HTTP_OK);
             }else{
                 return response()->json([

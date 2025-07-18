@@ -394,6 +394,7 @@ Route::get('download_file_ecg/{ecgid}',[ECGFilesSubjectController::class,'downlo
     Route::post('eeg/marker_file/upload',[MarkerFilesController::class,'UploadMarkerFile']);
     Route::delete('eeg/marker-file/{eegId}',[MarkerFilesController::class,'destroyByEEG']);
     Route::get('eeg/marker-file/download/{eegId}',[MarkerFilesController::class,'DownloadFileMarkerByEEG']);
+    Route::get('marker-file-by-study/{studyId}',[MarkerFilesController::class,'GetMarkerFileByStudy']);
     
     Route::get('marker-file/{id}',[MarkerFilesController::class,'GetMarkerFileById']);
     Route::delete('marker-file/{id}',[MarkerFilesController::class,'destroy']);

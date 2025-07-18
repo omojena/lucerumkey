@@ -17,6 +17,7 @@ class MarkerFilesResource extends JsonResource
         return [
             "id"            => $this->id ?? null,
             "eegId"         => $this->eeg_id ?? null,
+            "studyId"         => $this->study_id ?? null,
             "filepath"      => $this->filepath ?? null,
             "filetype"      => $this->filetype ?? null,
             "creationdate"  => $this->created_at ?? null,
@@ -44,6 +45,20 @@ class MarkerFilesResource extends JsonResource
             "lastupdated"   => $this->updated_at,
             "lastupdatedBy" => $this->lastupdatedby
             ]
+        ];
+    }
+
+    public function GetMarkertbyStudy(){
+        return [
+            "id"            => $this->id ?? null,
+            "studyId"         => $this->study_id ?? null,
+            "filepath"      => $this->filepath ?? null,
+            "filetype"      => $this->filetype ?? null,
+            "creationdate"  => $this->created_at ?? null,
+            "createdby"     => $this->createdby ?? null,
+            "ownercompany"  => $this->ownercompany ?? null,
+            "lastupdated"   => $this->updated_at ?? null,
+            "lastupdatedBy" => $this->lastupdatedby ?? null
         ];
     }
 }

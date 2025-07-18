@@ -327,4 +327,19 @@ class MarkerFilesController extends Controller
             ], 500);
         } 
     } 
+
+    public function GetMarkerFileByStudy(Request $request){
+            try{
+                $markerfile = MarkerFiles::where('is_deleted',false)->where('ownercompany',Auth()->user()->company_id)->
+                                Where('study_id',$request->studyId)->get();
+                $result = $markerfile->map(function ($file) {
+                    $resource = new MarkerFilesResource($file);
+                    return $resource->GetMarkertbyStudy();
+                });
+
+                return response()->json($result);
+            } catch (\Throwable $th) {
+                throw $th;
+            }
+    }
 }

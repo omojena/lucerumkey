@@ -13,10 +13,12 @@ use App\Models\Compound;
 use App\Models\Dosage;
 use App\Models\DoseConfig;
 use App\Models\Email;
+use App\Models\ExperimentalCondition;
 use App\Models\Study; 
 use App\Models\StudyConfig;
 use App\Models\Subject;
 use App\Notifications\EmailStudyNotification;
+use App\Services\CompoundService;
 use Carbon\Carbon;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -32,77 +34,19 @@ class StudyController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index( CompoundService $compoundService)
     {
         		// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $study  = Study::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                        ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();        
-                $study_ids = Study::where('is_deleted', false)
-                                ->where('ownercompany', Auth::user()->company_id)
-                                ->pluck('id');
-                $list_name = [];
-                $unique_elements = [];
+                    // Si el usuario es administrador, no se aplica filtro de empresa
+                    $study  = Study::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)
+                                    ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();
+                    $list_name = $compoundService->getCompoundStudyUsers();  
 
-                foreach ($study_ids as $study_id) {
-                $list_compounds_ids = Dosage::where('is_deleted', false)
-                    ->where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id', $study_id)
-                    ->pluck('compound_id');
-
-                $compounds = Compound::where('is_deleted', false)
-                        ->where('ownercompany', Auth::user()->company_id)
-                        ->whereIn('id', $list_compounds_ids)
-                        ->get(['id', 'name']);
-
-                foreach ($compounds as $compound) {
-                    $element = [
-                        'study_id'      => $study_id,
-                        'compound_name' => $compound->name
-                    ];
-
-                    $key = $study_id . '-' . $compound->name;
-
-                    if (!isset($unique_elements[$key])) {
-                        $unique_elements[$key] = true;
-                        $list_name[] = $element;
-                    }
-                }
-            }
                 } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $study  = Study::Where('is_deleted',false)->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();        
-                $study_ids = Study::where('is_deleted', false)
-                                ->where('ownercompany', Auth::user()->company_id)
-                                ->pluck('id');
-                $list_name = [];
-                $unique_elements = [];
-                foreach ($study_ids as $study_id) {
-                $list_compounds_ids = Dosage::where('is_deleted', false)
-                    ->where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id', $study_id)
-                    ->pluck('compound_id');
+                    $study  = Study::Where('is_deleted',false)->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();        
+                    $list_name = $compoundService->getCompoundStudyAdmin();    
 
-                $compounds = Compound::where('is_deleted', false)
-                        ->where('ownercompany', Auth::user()->company_id)
-                        ->whereIn('id', $list_compounds_ids)
-                        ->get(['id', 'name']);
-
-                foreach ($compounds as $compound) {
-                    $element = [
-                        'study_id'      => $study_id,
-                        'compound_name' => $compound->name
-                    ];
-
-                    $key = $study_id . '-' . $compound->name;
-
-                    if (!isset($unique_elements[$key])) {
-                        $unique_elements[$key] = true;
-                        $list_name[] = $element;
-                    }
-                }
-        }
             } else {
                 return response()->json([
                     'success' => false,

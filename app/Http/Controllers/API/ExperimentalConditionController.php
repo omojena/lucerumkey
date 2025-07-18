@@ -75,11 +75,12 @@ class ExperimentalConditionController extends Controller
                 $experimentalCondition->timepoint_id    = $request->timepointid;
                 $experimentalCondition->group_id        = $request->groupid;
                 $experimentalCondition->lastupdatedby   = Auth::user()->id;                
+                $experimentalCondition->ownercompany    = Auth::user()->id;                
                 $experimentalCondition->save();
 
                 // obtener el compound asociado al study
                 try {
-                    $list_name = $compoundService->getCompoundsByExperimental($request->dosageid);                
+                    $list_name = $compoundService->getCompoundsByExperimental($request->studyid);                
                     broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition,$list_name))->toOthers();
                 } catch (BroadcastException $e) {
                     // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
@@ -180,13 +181,14 @@ class ExperimentalConditionController extends Controller
                 $experimentalCondition->timepoint_id    = $request->timepointid;
                 $experimentalCondition->group_id        = $request->groupid;
                 $experimentalCondition->lastupdatedby   = Auth::user()->id;
+                $experimentalCondition->ownercompany    = Auth::user()->id; 
                 $study->save();
                 $experimentalCondition->save();
 
                 
                  // obtener el compound asociado al study
                 try {
-                    $list_name = $compoundService->getCompoundsByExperimental($request->dosageid);                
+                    $list_name = $compoundService->getCompoundsByExperimental($request->studyid);                  
                     broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition,$list_name))->toOthers();
                 } catch (BroadcastException $e) {
                     // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
@@ -220,7 +222,6 @@ class ExperimentalConditionController extends Controller
         }
         
     }
-
     /**
      * Remove the specified resource from storage.
      */
@@ -228,10 +229,15 @@ class ExperimentalConditionController extends Controller
     {
         try {
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-            $experimentalCondition = ExperimentalCondition::Where('is_deleted', false)->findOrFail($request->experimental);
-             // obtener el compound asociado al study
+            $experimentalCondition = ExperimentalCondition::Where('is_deleted', false)->findOrFail($request->experimental);            
+            // Verificar si el ownercompany coincide
+            if($experimentalCondition->ownercompany == Auth::user()->company_id){
+            $experimentalCondition->is_deleted = true;
+            $experimentalCondition->deleted_at = Carbon::now();
+            $experimentalCondition->save();
+            // obtener el compound asociado al study
                 try {
-                    $list_name = $compoundService->getCompoundsByExperimental($request->dosageid);                
+                    $list_name = $compoundService->getCompoundsByExperimental($experimentalCondition->study_id);                
                     broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition,$list_name))->toOthers();
                 } catch (BroadcastException $e) {
                     // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
@@ -241,12 +247,6 @@ class ExperimentalConditionController extends Controller
                         'error'   => $e->getMessage(),
                     ], 500);
                 }
-            
-            // Verificar si el ownercompany coincide
-            if($experimentalCondition->ownercompany == Auth::user()->company_id){
-            $experimentalCondition->is_deleted = true;
-            $experimentalCondition->deleted_at = Carbon::now();
-            $experimentalCondition->save();
 
             return response()->json([
                 "success" => true,
@@ -263,6 +263,18 @@ class ExperimentalConditionController extends Controller
             $experimentalCondition->is_deleted = true;
             $experimentalCondition->deleted_at = Carbon::now();
             $experimentalCondition->save();
+            try {
+                    $list_name = $compoundService->getCompoundsByExperimental($experimentalCondition->study_id);                
+                    broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition,$list_name))->toOthers();
+                } catch (BroadcastException $e) {
+                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
+                        'error'   => $e->getMessage(),
+                    ], 500);
+                }
+            
 
             return response()->json([
                 "success" => true,

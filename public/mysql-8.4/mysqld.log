@@ -1,0 +1,80 @@
+2025-07-11T22:38:12.409282Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2025-07-11T22:38:12.587573Z 0 [Warning] [MY-010097] [Server] Insecure configuration for --secure-file-priv: Current value does not restrict location of generated files. Consider setting it to a valid, non-empty path.
+2025-07-11T22:38:12.587619Z 0 [System] [MY-010116] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld (mysqld 8.4.3) starting as process 10380
+2025-07-11T22:38:12.613493Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2025-07-11T22:38:13.118463Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2025-07-11T22:38:13.659192Z 0 [Warning] [MY-013829] [Server] Missing data directory for ICU regular expressions: C:\laragon\bin\mysql\mysql-8.4.3-winx64\lib\private\.
+2025-07-11T22:38:13.673820Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2025-07-11T22:38:13.674334Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2025-07-11T22:38:13.727221Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060
+2025-07-11T22:38:13.727309Z 0 [System] [MY-010931] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: ready for connections. Version: '8.4.3'  socket: ''  port: 3306  MySQL Community Server - GPL.
+2025-07-11T22:53:27.444951Z 8 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.4.3).
+2025-07-11T22:53:27.445707Z 0 [System] [MY-013105] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Normal shutdown.
+2025-07-11T22:53:28.406725Z 0 [System] [MY-010910] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Shutdown complete (mysqld 8.4.3)  MySQL Community Server - GPL.
+2025-07-11T22:53:28.407588Z 0 [System] [MY-015016] [Server] MySQL Server - end.
+2025-07-11T22:54:40.653566Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2025-07-11T22:54:40.806396Z 0 [Warning] [MY-010097] [Server] Insecure configuration for --secure-file-priv: Current value does not restrict location of generated files. Consider setting it to a valid, non-empty path.
+2025-07-11T22:54:40.806443Z 0 [System] [MY-010116] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld (mysqld 8.4.3) starting as process 8352
+2025-07-11T22:54:40.853932Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2025-07-11T22:54:41.355785Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2025-07-11T22:54:41.827303Z 0 [Warning] [MY-013829] [Server] Missing data directory for ICU regular expressions: C:\laragon\bin\mysql\mysql-8.4.3-winx64\lib\private\.
+2025-07-11T22:54:41.857850Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2025-07-11T22:54:41.858283Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2025-07-11T22:54:41.948463Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060
+2025-07-11T22:54:41.948512Z 0 [System] [MY-010931] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: ready for connections. Version: '8.4.3'  socket: ''  port: 3306  MySQL Community Server - GPL.
+2025-07-11T22:55:21.711697Z 8 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.4.3).
+2025-07-11T22:55:21.712414Z 0 [System] [MY-013105] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Normal shutdown.
+2025-07-11T22:55:22.009732Z 0 [System] [MY-010910] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Shutdown complete (mysqld 8.4.3)  MySQL Community Server - GPL.
+2025-07-11T22:55:22.010577Z 0 [System] [MY-015016] [Server] MySQL Server - end.
+2025-07-11T22:55:47.058407Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2025-07-11T22:55:47.212133Z 0 [Warning] [MY-010097] [Server] Insecure configuration for --secure-file-priv: Current value does not restrict location of generated files. Consider setting it to a valid, non-empty path.
+2025-07-11T22:55:47.212182Z 0 [System] [MY-010116] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld (mysqld 8.4.3) starting as process 6872
+2025-07-11T22:55:47.236636Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2025-07-11T22:55:47.694416Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2025-07-11T22:55:48.186748Z 0 [Warning] [MY-013829] [Server] Missing data directory for ICU regular expressions: C:\laragon\bin\mysql\mysql-8.4.3-winx64\lib\private\.
+2025-07-11T22:55:48.201991Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2025-07-11T22:55:48.202514Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2025-07-11T22:55:48.288275Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060
+2025-07-11T22:55:48.288361Z 0 [System] [MY-010931] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: ready for connections. Version: '8.4.3'  socket: ''  port: 3306  MySQL Community Server - GPL.
+2025-07-11T22:56:23.049426Z 8 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.4.3).
+2025-07-11T22:56:23.050166Z 0 [System] [MY-013105] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Normal shutdown.
+2025-07-11T22:56:23.413917Z 0 [System] [MY-010910] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Shutdown complete (mysqld 8.4.3)  MySQL Community Server - GPL.
+2025-07-11T22:56:23.414769Z 0 [System] [MY-015016] [Server] MySQL Server - end.
+2025-07-11T22:56:56.606058Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2025-07-11T22:56:56.758785Z 0 [Warning] [MY-010097] [Server] Insecure configuration for --secure-file-priv: Current value does not restrict location of generated files. Consider setting it to a valid, non-empty path.
+2025-07-11T22:56:56.758836Z 0 [System] [MY-010116] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld (mysqld 8.4.3) starting as process 8072
+2025-07-11T22:56:56.784225Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2025-07-11T22:56:57.215660Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2025-07-11T22:56:57.670770Z 0 [Warning] [MY-013829] [Server] Missing data directory for ICU regular expressions: C:\laragon\bin\mysql\mysql-8.4.3-winx64\lib\private\.
+2025-07-11T22:56:57.685836Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2025-07-11T22:56:57.686368Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2025-07-11T22:56:57.771682Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060
+2025-07-11T22:56:57.771840Z 0 [System] [MY-010931] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: ready for connections. Version: '8.4.3'  socket: ''  port: 3306  MySQL Community Server - GPL.
+2025-07-11T22:57:08.439338Z 8 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.4.3).
+2025-07-11T22:57:08.440081Z 0 [System] [MY-013105] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Normal shutdown.
+2025-07-11T22:57:09.636463Z 0 [System] [MY-010910] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Shutdown complete (mysqld 8.4.3)  MySQL Community Server - GPL.
+2025-07-11T22:57:09.637326Z 0 [System] [MY-015016] [Server] MySQL Server - end.
+2025-07-11T22:57:44.235228Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2025-07-11T22:57:44.354366Z 0 [Warning] [MY-010097] [Server] Insecure configuration for --secure-file-priv: Current value does not restrict location of generated files. Consider setting it to a valid, non-empty path.
+2025-07-11T22:57:44.354415Z 0 [System] [MY-010116] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld (mysqld 8.4.3) starting as process 15392
+2025-07-11T22:57:44.381828Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2025-07-11T22:57:44.849733Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2025-07-11T22:57:45.297261Z 0 [Warning] [MY-013829] [Server] Missing data directory for ICU regular expressions: C:\laragon\bin\mysql\mysql-8.4.3-winx64\lib\private\.
+2025-07-11T22:57:45.311057Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2025-07-11T22:57:45.311575Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2025-07-11T22:57:45.406124Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060
+2025-07-11T22:57:45.406216Z 0 [System] [MY-010931] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: ready for connections. Version: '8.4.3'  socket: ''  port: 3306  MySQL Community Server - GPL.
+2025-07-11T23:02:25.521650Z 8 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.4.3).
+2025-07-11T23:02:25.522406Z 0 [System] [MY-013105] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Normal shutdown.
+2025-07-11T23:02:25.873465Z 0 [System] [MY-010910] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: Shutdown complete (mysqld 8.4.3)  MySQL Community Server - GPL.
+2025-07-11T23:02:25.874315Z 0 [System] [MY-015016] [Server] MySQL Server - end.
+2025-07-11T23:02:32.978266Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2025-07-11T23:02:33.135962Z 0 [Warning] [MY-010097] [Server] Insecure configuration for --secure-file-priv: Current value does not restrict location of generated files. Consider setting it to a valid, non-empty path.
+2025-07-11T23:02:33.136016Z 0 [System] [MY-010116] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld (mysqld 8.4.3) starting as process 3140
+2025-07-11T23:02:33.160700Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2025-07-11T23:02:33.620413Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2025-07-11T23:02:34.076986Z 0 [Warning] [MY-013829] [Server] Missing data directory for ICU regular expressions: C:\laragon\bin\mysql\mysql-8.4.3-winx64\lib\private\.
+2025-07-11T23:02:34.108430Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2025-07-11T23:02:34.108979Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2025-07-11T23:02:34.194507Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060
+2025-07-11T23:02:34.194600Z 0 [System] [MY-010931] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld: ready for connections. Version: '8.4.3'  socket: ''  port: 3306  MySQL Community Server - GPL.
