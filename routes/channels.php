@@ -17,10 +17,10 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id;
 });
 
-
-Broadcast::channel('study', function ($user) {
-    return true;
+Broadcast::channel('studychannel', function ($user) {
+    return $user !== null;
 });
+
 Broadcast::channel('company', function ($company) {
     return true;
 });

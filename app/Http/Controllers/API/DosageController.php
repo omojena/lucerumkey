@@ -173,7 +173,7 @@ class DosageController extends Controller
     public function update(Request $request, CompoundService $compoundService)
     {
         try{
-            $dosage = Dosage::findorfail($request->dosage);
+            $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($request->dosage);
             $study = Study::find($request->studyid);
 
             $validator = Validator::make($request->all(), [
@@ -223,7 +223,7 @@ class DosageController extends Controller
                 $dosage->level          = $request->level;
                 $dosage->levelunit_id   = $request->levelunit;
                 $dosage->lastupdatedby  = Auth::user()->id;
-                $dosage->ownercompany   = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $dosage->ownercompany   = $request->has('ownercompany') ? $request->ownercompany : $dosage->ownercompany;
                 $study->save();
                 $dosage->save();
 

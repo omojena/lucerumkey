@@ -18,7 +18,7 @@ return [
      * Optionally you specify capacity so you can limit the maximum
      * concurrent connections for a specific app.
      *
-     * Optionally you can disable client event s so clients cannot send
+     * Optionally you can disable client events so clients cannot send
      * messages to each other via the webSockets.
      */
     'apps' => [
@@ -29,8 +29,8 @@ return [
             'secret' => env('PUSHER_APP_SECRET'),
             'path' => env('PUSHER_APP_PATH'),
             'capacity' => null,
-            'enable_client_messages' => true,
-            'enable_statistics' => true,
+            'enable_client_messages' => false,
+            'enable_statistics' => false,
         ],
     ],
 

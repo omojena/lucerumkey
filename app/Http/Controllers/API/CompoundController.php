@@ -439,37 +439,80 @@ class CompoundController extends Controller
         $data = $request->json()->all();
         $list_compound = [];
         $studyMap = [];
-        foreach ($data['compounds'] as $compound) {
-            $compounds = Compound::where('is_deleted', false)->find($compound);
+        	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                foreach ($data['compounds'] as $compound) {
+                $compounds = Compound::where('is_deleted', false)->Where('ownercompany', Auth::user()->company_id)->find($compound);
 
-            if($compounds){
-                $studyMap[$compounds->id] = [
-                    "id" => $compounds->id,
-                    "uid" => $compounds->uid,
-                    "effectonsleep_id" => $compounds->effectonsleep_id,
-                    "compoundclass_id" => $compounds->compoundclass_id,
-                    "compoundsubclass_id" => $compounds->compoundsubclass_id,
-                    "target_id"     => $compounds->target_id,
-                    "targetselectivity" => $compounds->targetselectivity,
-                    "name"          => $compounds->name,
-                    "synonyms"      => $compounds->synonyms,
-                    "tradenames"    => $compounds->tradenames,
-                    "chemicalstructure" => $compounds->chemicalstructure,
-                    "casregistrynumber" => $compounds->casregistrynumber,
-                    "indication"    => $compounds->indication,
-                    "description"   => $compounds->description,
-                    "bioactivity"   => $compounds->bioactivity,
-                    "abusepotential"=> $compounds->abusepotential,
-                    "createdby"     => $compounds->createdby,
-                    "ownercompany"  => $compounds->ownercompany,
-                    "lastupdatedby" => $compounds->lastupdatedby,
-                    "created_at"    =>  $compounds->created_at,
-                    "updated_at"    => $compounds->updated_at
-                ];
+                if($compounds){
+                    $studyMap[$compounds->id] = [
+                        "id" => $compounds->id,
+                        "uid" => $compounds->uid,
+                        "effectonsleep_id" => $compounds->effectonsleep_id,
+                        "compoundclass_id" => $compounds->compoundclass_id,
+                        "compoundsubclass_id" => $compounds->compoundsubclass_id,
+                        "target_id"     => $compounds->target_id,
+                        "targetselectivity" => $compounds->targetselectivity,
+                        "name"          => $compounds->name,
+                        "synonyms"      => $compounds->synonyms,
+                        "tradenames"    => $compounds->tradenames,
+                        "chemicalstructure" => $compounds->chemicalstructure,
+                        "casregistrynumber" => $compounds->casregistrynumber,
+                        "indication"    => $compounds->indication,
+                        "description"   => $compounds->description,
+                        "bioactivity"   => $compounds->bioactivity,
+                        "abusepotential"=> $compounds->abusepotential,
+                        "createdby"     => $compounds->createdby,
+                        "ownercompany"  => $compounds->ownercompany,
+                        "lastupdatedby" => $compounds->lastupdatedby,
+                        "created_at"    =>  $compounds->created_at,
+                        "updated_at"    => $compounds->updated_at
+                    ];
+                }
             }
-        }
+                
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                foreach ($data['compounds'] as $compound) {
+                    $compounds = Compound::where('is_deleted', false)->find($compound);
+                    
+                    if($compounds){
+                        $studyMap[$compounds->id] = [
+                            "id" => $compounds->id,
+                            "uid" => $compounds->uid,
+                            "effectonsleep_id" => $compounds->effectonsleep_id,
+                            "compoundclass_id" => $compounds->compoundclass_id,
+                            "compoundsubclass_id" => $compounds->compoundsubclass_id,
+                            "target_id"     => $compounds->target_id,
+                            "targetselectivity" => $compounds->targetselectivity,
+                            "name"          => $compounds->name,
+                            "synonyms"      => $compounds->synonyms,
+                            "tradenames"    => $compounds->tradenames,
+                            "chemicalstructure" => $compounds->chemicalstructure,
+                            "casregistrynumber" => $compounds->casregistrynumber,
+                            "indication"    => $compounds->indication,
+                            "description"   => $compounds->description,
+                            "bioactivity"   => $compounds->bioactivity,
+                            "abusepotential"=> $compounds->abusepotential,
+                            "createdby"     => $compounds->createdby,
+                            "ownercompany"  => $compounds->ownercompany,
+                            "lastupdatedby" => $compounds->lastupdatedby,
+                            "created_at"    =>  $compounds->created_at,
+                            "updated_at"    => $compounds->updated_at
+                        ];
+                    }
+                }
+            } 
+        
+        
         $list_compound = array_values($studyMap);
+        if (!$list_compound) {
+            return response()->json([
+                ], Response::HTTP_NO_CONTENT);
+        }
         return $list_compound;
+    
     }
     
 }

@@ -15,15 +15,15 @@ class CompanySeeder extends Seeder
     {
         DB::table('companies')->insert([
             [
-                'companyname' => "primera",
-                'uid' => "primera",
-                'countryoforigin' => "itaili",
+                'companyname' => "Lucerum-Test",
+                'uid' => "Lucerum-Test",
+                'countryoforigin' => "EEUU",
                 'registeringcode' => "201",
                 'createdby' => 1,
                 'lastupdatedby' => 1
             ],[
-                'companyname' => "segundo",
-                'uid' => "segundo",
+                'companyname' => "Preclinical Electrophysiology Consulting",
+                'uid' => "Preclinical Electrophysiology Consulting",
                 'countryoforigin' => "france",
                 'registeringcode' => "202",
                 'createdby' => 1,

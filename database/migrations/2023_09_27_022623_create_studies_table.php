@@ -28,6 +28,7 @@ public function up(): void
                         ->cascadeOnDelete();
                 $table->string('datatype_id')->nullable();
                 $table->string('name'); 
+                $table->integer('studyresultstate')->nullable(); 
                 $table->string('uid')->nullable();
                 $table->integer('version')->nullable();
                 $table->enum('state',["Verification required","Design completed","Data entered","Analysis requested",

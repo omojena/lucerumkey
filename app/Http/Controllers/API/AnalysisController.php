@@ -164,7 +164,12 @@ class AnalysisController extends Controller
         try {
             $analysis = Analysis::findorfail($request->analysi);
             $validator = Validator::make($request->all(), [
-                'requestid'     => ['required','integer','unique:analyses,request_id'. $analysis->id,Rule::exists('analysis_requests', 'id')],
+                'requestid' => [
+                                'required',
+                                'integer',
+                                'unique:analyses,request_id' . $analysis->id,
+                                Rule::exists('analysis_requests', 'id')
+                            ],
                 'state'         => 'required|in:"Draft","In Progress","Completed","Invalid"',
                 'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
             ]);
@@ -220,7 +225,7 @@ class AnalysisController extends Controller
                 "success" => true,
                 "Analysisid" => $analysis->id,
                 "message"   => "Deleted successfully"
-            ], Response::HTTP_NO_CONTENT);
+            ], Response::HTTP_OK);
 
         } catch (\Throwable $th) {
             throw $th;
@@ -241,8 +246,10 @@ class AnalysisController extends Controller
     /**
      * get analysis by study id 
      */
-    public function getBy_StudyId(Request $request){        
-        $analysis = Analysis::where('is_deleted', false)
+    public function getBy_StudyId(Request $request){   
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $analysis = Analysis::where('is_deleted', false)
                             ->where('ownercompany', Auth::user()->company_id)
                             ->whereIn('request_id', function($query) {
                                     $query->select('id')
@@ -251,6 +258,22 @@ class AnalysisController extends Controller
                                     ->where('ownercompany', Auth::user()->company_id)   
                                     ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
                             })->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysis = Analysis::where('is_deleted', false)
+                            ->whereIn('request_id', function($query) {
+                                    $query->select('id')
+                                    ->from('analysis_requests')  // Asegúrate de que el nombre de la tabla sea correcto
+                                    ->where('is_deleted', false)
+                                    ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
+                            })->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }  
+        
         
         if ($analysis->isEmpty()) {
             return response()->json([

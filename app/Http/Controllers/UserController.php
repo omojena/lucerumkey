@@ -46,13 +46,13 @@ class UserController extends Controller
         
         if(Auth::user()->role == 1 || Auth::user()->role == 3){
             $user = User::where('is_deleted',false)->with('Email')->find(Auth::user()->id);
-            return UserResourceController::collection($user);
         }elseif(Auth::user()->role == 4){
             $user = User::where('is_deleted',false)->get();
-            return UserResourceController::collection($user);
-        }
+        }elseif(Auth::user()->role == 2){
             $user = User::where('is_deleted',false)->where('company_id',Auth::user()->company_id)->get();
-            return UserResourceController::collection($user);
+        }
+        
+        return UserResourceController::collection($user);
             
     }
 

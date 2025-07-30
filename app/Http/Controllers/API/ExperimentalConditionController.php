@@ -75,7 +75,7 @@ class ExperimentalConditionController extends Controller
                 $experimentalCondition->timepoint_id    = $request->timepointid;
                 $experimentalCondition->group_id        = $request->groupid;
                 $experimentalCondition->lastupdatedby   = Auth::user()->id;                
-                $experimentalCondition->ownercompany    = Auth::user()->id;                
+                $experimentalCondition->ownercompany    = Auth::user()->company_id;                
                 $experimentalCondition->save();
 
                 // obtener el compound asociado al study
@@ -181,7 +181,7 @@ class ExperimentalConditionController extends Controller
                 $experimentalCondition->timepoint_id    = $request->timepointid;
                 $experimentalCondition->group_id        = $request->groupid;
                 $experimentalCondition->lastupdatedby   = Auth::user()->id;
-                $experimentalCondition->ownercompany    = Auth::user()->id; 
+                $experimentalCondition->ownercompany    = Auth::user()->company_id;                 
                 $study->save();
                 $experimentalCondition->save();
 

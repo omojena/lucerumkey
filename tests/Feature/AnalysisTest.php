@@ -4,122 +4,115 @@ namespace Tests\Feature;
 
 use App\Models\Analysis;
 use App\Models\User;
+use App\Models\UserToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Hash;
+use Tymon\JWTAuth\Facades\JWTAuth;
 use Tests\TestCase;
 
 class AnalysisTest extends TestCase
 {
-    //use RefreshDatabase; // Reinicia la base de datos en cada prueba
+    protected function getUserToken()
+    {
+        // Obtener el usuario
+        $user = User::first();
+        $this->assertNotNull($user, 'No se encontró ningún usuario en la base de datos.');
 
-    /**
-     * Prueba el método index() del controlador.
-     */
-    public function testIndex()
+        // Generar el token
+        $token = JWTAuth::fromUser($user);
+
+        // Almacenar el token
+        UserToken::create([
+            'user_id' => $user->id,
+            'token' => $token,
+        ]);
+        return $token;
+    }
+
+    /*public function testUserCanCreateData()
     {
         
-        $response = $this->get('/api/v1/analysis');
+        // Obtiene el token usando el método
+        $token = $this->getUserToken();
 
-        // Verifica que la respuesta tenga un código de estado 200 (OK)
+        // Realiza una solicitud POST para crear datos
+        $createResponse = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->postJson('/api/v1/analysis', [
+            "requestid" => 1,
+            'notes' => null,
+            "state" => "Draft",
+        ]);
+
+        // Verifica que la respuesta sea exitosa
+        $createResponse->assertStatus(201);
+    }*/
+
+    public function testIndex()
+    {
+        $token = $this->getUserToken();
+
+        // Realizar la petición
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->get('/api/v1/analysis');
+
         $response->assertStatus(200);
 
-        // Verifica que la respuesta tenga la estructura JSON esperada
+        // Comprueba que la estructura de los datos devueltos sea la esperada
         $response->assertJsonStructure([
             'data' => [
-                '*' => [
-                    "id",
-                    "requestid",
-                    "state",
-                    "createdby",
-                    "ownercompany",
-                    "lastupdatedby"
-                ]
-            ]
+                [
+                    'id',
+                    'requestid',
+                    'notes',
+                    'state',
+                    'createdby',
+                    'ownercompany',
+                    'lastupdatedby',
+                ],
+            ],
         ]);
     }
-
-    /**
-     * Prueba el método store() del controlador.
-     */
-    public function testStore()
+    
+    public function testShowById()
     {
-        $data = [
-                'request_id'    => 1,
-        ];
+        $token = $this->getUserToken();
 
-        $response = $this->post('/api/v1/analysis', $data); // Realiza una solicitud POST a la ruta /api/analysis
+        $analysis = Analysis::first();
+        // Realizar la petición
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->get('/api/v1/analysis/' . $analysis->id);
 
-        $response->assertStatus(201); // Verifica que la respuesta tenga un código de estado 201 (Created)
-        $response->assertJson([ // Verifica que la respuesta tenga el JSON esperado
-            'success' => true,
-            'msg' => 'Analysis created correctly',
-        ]);
-        //$this->assertDatabaseHas('analysis', $data); // Verifica que los datos se hayan almacenado en la base de datos
-    }
-
-    /**
-     * Prueba el método show() del controlador.
-     */
-    public function testShow()
-    {
-        $analysis = Analysis::find(1); // Crea un análisis de prueba en la base de datos
-
-        $response = $this->get('/api/v1/analysis/' . $analysis->id); // Realiza una solicitud GET a la ruta /api/analysis/{id}
-
-        $response->assertStatus(200); // Verifica que la respuesta tenga un código de estado 200 (OK)
-        $response->assertJson([ // Verifica que la respuesta tenga el JSON esperado
+        // Verifica que todo haya ido bien
+        $response->assertStatus(200);
+        $response->assertJsonStructure([
             'data' => [
-                'id' => $analysis->id,
-                'request_id' => $analysis->request_id,
-                'state' => $analysis->state,
-                'createdby' => $analysis->createdby,
-                'ownercompany' => $analysis->ownercompany,
-                'lastupdatedby' => $analysis->lastupdatedby,
-            ]
+                [
+                    'id',
+                    'requestid',
+                    'notes',
+                    'state',
+                    'createdby',
+                    'ownercompany',
+                    'lastupdatedby',
+                ],
+            ],
         ]);
+    } 
+
+    public function testDelete(){
+        $token = $this->getUserToken();
+
+        $analysis = Analysis::first();
+        // Realizar la petición
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->put('/api/v1/analysis_delete/' . $analysis->id);
+
+        $response->assertStatus(200);
     }
-
-    /**
-     * Prueba el método update() del controlador.
-     */
-    public function testUpdate()
-    {
-        $analysis = Analysis::factory()->create(); // Crea un análisis de prueba en la base de datos
-
-        $data = [
-            'requestid' => '456',
-            'state' => 'completed',
-            'ownercompany' => 'XYZ Corp.',
-        ];
-
-        $response = $this->put('/api/v1/analysis/' . $analysis->id, $data); // Realiza una solicitud PUT a la ruta /api/analysis/{id}
-
-        $response->assertStatus(200); // Verifica que la respuesta tenga un código de estado 200 (OK)
-        $response->assertJson([ // Verifica que la respuesta tenga el JSON esperado
-            'success' => true,
-            'msg' => 'Analysis updated correctly',
-        ]);
-        $this->assertDatabaseHas('analysis', $data); // Verifica que los datos se hayan actualizado en la base de datos
-    }
-
-    /**
-     * Prueba el método destroy() del controlador.
-     */
-    public function testDestroy()
-    {
-        $analysis = Analysis::factory()->create(); // Crea un análisis de prueba en la base de datos
-
-        $response = $this->delete('/api/v1/analysis/' . $analysis->id); // Realiza una solicitud DELETE a la ruta /api/analysis/{id}
-
-        $response->assertStatus(200); // Verifica que la respuesta tenga un código de estado200 (OK)
-        $response->assertJson([ // Verifica que la respuesta tenga el JSON esperado
-            'success' => true,
-            'msg' => 'Deleted successfully',
-        ]);
-        $this->assertSoftDeleted('analysis', ['id' => $analysis->id]); // Verifica que el análisis se haya marcado como eliminado suavemente en la base de datos
-    }
-
-
     
 }

@@ -104,16 +104,16 @@ class UserSeeder extends Seeder
             'role'      => 4,
             'password'  => bcrypt(12345678),                
         ]);
-        /*
+        
         $monica = User::create([
             'name'          => 'Monica',
-            'username'      => 'Monica',
-            'firstname'     => 'Matea',
-            'lastname'      => 'Matea',
+            'username'      => 'MonicaLuc',
+            'firstname'     => 'Metea',
+            'lastname'      => 'Metea',
             'uid'           =>  'SysAdmin',
             'company_id'    => 1,
             'verified'      => true,
-            'role'          => 4,
+            'role'          => 2,
             'password'  => bcrypt(12345678),                
         ]);
 
@@ -126,25 +126,25 @@ class UserSeeder extends Seeder
             $user_list
         ]);
 
-        $Mark = User::create([
-            'name'          => 'Mark',
-            'username'      => 'Mark',
-            'firstname'     => 'Jahnke',
-            'lastname'      => 'Jahnke',
+        $monica2 = User::create([
+            'name'          => 'Monica',
+            'username'      => 'MonicaPCEC',
+            'firstname'     => 'Metea',
+            'lastname'      => 'Metea',
             'uid'           =>  'SysAdmin',
-            'company_id'    => 1,
+            'company_id'    => 2,
             'verified'      => true,
-            'role'          => 4,
-            'password'      => bcrypt(12345678),                
+            'role'          => 2,
+            'password'  => bcrypt(12345678),                
         ]);
 
-        $Mark->assignRole($admin_role);
-        $Mark->givePermissionTo([
+        $monica2->assignRole($admin_role);
+        $monica2->givePermissionTo([
             $user_get, 
             $user_create,
             $user_update,
             $user_delete,
             $user_list
-        ]);*/
+        ]);
     }
 }

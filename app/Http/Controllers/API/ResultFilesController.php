@@ -155,7 +155,7 @@ class ResultFilesController extends Controller
 
             $validator = Validator::make($request->all(), [
                 'studyid'       => ['required','integer',Rule::exists('studies', 'id')],
-                'analysisid'    => ['required','integer','unique:result_files,analysis_id'. $resultFiles->id,Rule::exists('analyses', 'id')],
+                'analysisid'    => ['required','integer', Rule::unique('result_files', 'analysis_id')->ignore($resultFiles->id), Rule::exists('analyses', 'id'),],
                 'studyversion'  => ['nullable','integer'],
                 'filepath'      => 'nullable',
             ]);
@@ -313,8 +313,8 @@ class ResultFilesController extends Controller
                 $analysis->state = "Completed";
                 $analysis->save();
                 /**Changing the status of study */
-                $study = Study::find($analysisRequests->study_id);
-                $study->state = "Analysis completed";
+                $study = Study::find($analysisRequests->study_id); 
+                $study->state = "Analysis requested";
                 $study->save();
 
                 return response()->json([
@@ -341,7 +341,7 @@ class ResultFilesController extends Controller
                 $analysis->save();
                 /**Changing the status of study */
                 $study = Study::find($analysisRequests->study_id);
-                $study->state = "Analysis completed";
+                $study->state = "Analysis requested";
                 $study->save();
                                 
                 return response()->json([

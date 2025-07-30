@@ -220,7 +220,7 @@ class SubjectController extends Controller
                 $subject->clinicalstatus        = $request->clinicalstatus;
                 $subject->active                = $request->has('active') ? $request->active : true;
                 $subject->lastupdatedby         = Auth::user()->id;
-                $subject->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+                $subject->ownercompany          = $request->has('ownercompany') ? $request->ownercompany : $subject->ownercompany;
                 $subject->save();
                 $study->save();
 
@@ -346,30 +346,52 @@ class SubjectController extends Controller
         if (!$study) {
             return response()->json(['mensaje' => 'Not Found']);
         }
-                
-        $subjects = Subject::where('is_deleted', false)
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+               $subjects = Subject::where('is_deleted', false)
                     ->where('ownercompany', Auth::user()->company_id)
                     ->where('study_id', $study->id)
                     ->get();
-        $dosages = Dosage::where('is_deleted', false)
-                    ->where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id', $study->id)
-                    ->get();
-        $groups = Group::where('is_deleted', false)
-                    ->where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id', $study->id)
-                    ->get();
-        $experimentals = ExperimentalCondition::where('is_deleted', false)
-                        ->where('study_id', $study->id)
-                        ->get();
-        $timepoints = TimePoint::where('is_deleted', false)
-                    ->where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id', $study->id)
-                    ->get();
+                $dosages = Dosage::where('is_deleted', false)
+                            ->where('ownercompany', Auth::user()->company_id)
+                            ->where('study_id', $study->id)
+                            ->get();
+                $groups = Group::where('is_deleted', false)
+                            ->where('ownercompany', Auth::user()->company_id)
+                            ->where('study_id', $study->id)
+                            ->get();
+                $experimentals = ExperimentalCondition::where('is_deleted', false)
+                                ->where('study_id', $study->id)
+                                ->get();
+                $timepoints = TimePoint::where('is_deleted', false)
+                            ->where('ownercompany', Auth::user()->company_id)
+                            ->where('study_id', $study->id)
+                            ->get();
 
-        /*if ($subjects->isEmpty()) {
-            return response()->json(['mensaje' => 'This user does not have an associated company.']);
-        }*/
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+               $subjects = Subject::where('is_deleted', false)
+                                    ->where('study_id', $study->id)
+                                    ->get();
+                $dosages = Dosage::where('is_deleted', false)
+                            ->where('study_id', $study->id)
+                            ->get();
+
+                $groups = Group::where('is_deleted', false)
+                            ->where('study_id', $study->id)
+                            ->get();
+                $experimentals = ExperimentalCondition::where('is_deleted', false)
+                                ->where('study_id', $study->id)
+                                ->get();
+                $timepoints = TimePoint::where('is_deleted', false)
+                            ->where('study_id', $study->id)
+                            ->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
 
         return response()->json([
             "subject"                   => $subjects,

@@ -46,6 +46,7 @@ class StudyResource extends JsonResource
             "biosignalid"       => $this->bio_signal_id ?? null,
             "configid"          => $this->config_id ?? null,            
             "name"              => $this->name ?? null,
+            "studyresultstate"              => $this->studyresultstate ?? null,
             "uid"               => $this->uid ?? null,
             "version"           => $this->version ?? null,
             "state"             => $this->state ?? null,

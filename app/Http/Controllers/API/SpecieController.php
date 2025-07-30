@@ -27,20 +27,7 @@ class SpecieController extends Controller
      */
     public function index()
     {
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $specie = Specie::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $specie = Specie::Where('is_deleted',false)->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-        
+        	$specie = Specie::Where('is_deleted',false)->get();        
             if($specie->isEmpty()){
                 // El registro está vacío, muestra un mensaje
                 return response()->json([
@@ -99,19 +86,7 @@ class SpecieController extends Controller
     public function show(Specie $specie)
     {
         try{
-            		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $specie = Specie::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$specie->id)->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+            $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->get();
             if ($specie->isEmpty()) 
             {
                 return response()->json([

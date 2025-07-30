@@ -52,6 +52,7 @@ class MarkerFilesResource extends JsonResource
         return [
             "id"            => $this->id ?? null,
             "studyId"         => $this->study_id ?? null,
+            "eegId"         => $this->eeg_id ?? null,
             "filepath"      => $this->filepath ?? null,
             "filetype"      => $this->filetype ?? null,
             "creationdate"  => $this->created_at ?? null,

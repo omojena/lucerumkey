@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\MarkerFilesController;
 use App\Http\Resources\EEGResource;
 use App\Models\EEG;
 use App\Models\MarkerFiles;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -231,11 +233,17 @@ class EEGController extends Controller
     {
         try {
             $eeg = EEG::Where('is_deleted', false)->findOrFail($request->eeg);
-            Storage::delete('public/' . $eeg->filepath);
-            $eeg->is_deleted = true;
-            $eeg->deleted_at = Carbon::now();
-            $eeg->save();
-    
+                    Storage::delete('public/' . $eeg->filepath);
+                    $eeg->is_deleted = true;
+                    $eeg->deleted_at = Carbon::now();
+                    $eeg->save();
+
+            $markerfiles = MarkerFiles::Where('is_deleted', false)->where('ownercompany',Auth()->user()->company_id)->Where('eeg_id',$request->eeg)->first();
+            if ($markerfiles !== null) {
+                $markerfiles->delete();
+            } 
+            
+
             return response()->json([
                 "success" => true,
                 "eeg" => $eeg->id,
@@ -259,13 +267,24 @@ class EEGController extends Controller
     }
     public function getBy_StudyId(Request $request)
     {
-        $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id',$request->studyid)
-                    ->get();
-        $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                                            ->where('study_id',$request->studyid)
-                                            ->first();
-
+         if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                            ->where('study_id',$request->studyid)
+                            ->get();
+                $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+                                                    ->where('study_id',$request->studyid)
+                                                    ->first();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                    $eeg = EEG::Where('is_deleted',false)->where('study_id',$request->studyid)->get();
+                    $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)->where('study_id',$request->studyid)->first();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED); 
+            } 
         if ($eeg->isEmpty()) {
             return response()->json([
                 'success' => true,
@@ -288,10 +307,20 @@ class EEGController extends Controller
     }
 
     public function getAll_StudyId(){
-
-        $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')
                     ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eeg = EEG::Where('is_deleted',false)->whereNotNull('study_id')->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED); 
+            }        
 
         if ($eeg->isEmpty()) {
             // El registro está vacío, muestra un mensaje

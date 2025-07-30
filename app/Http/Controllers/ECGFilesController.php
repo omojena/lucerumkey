@@ -37,12 +37,6 @@ class ECGFilesController extends Controller
                     'message' => 'Unauthorized role.'
                 ], Response::HTTP_UNAUTHORIZED);
             } 
-            if ($ecg->isEmpty()) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "This model is empty"
-                ], Response::HTTP_NO_CONTENT);                
-            }
             return ECGFilesResource::collection($ecg);
         } catch (\Throwable $th) {
             throw $th;
@@ -249,7 +243,7 @@ class ECGFilesController extends Controller
                 $newFile->save();
 
                 $study->study_ecg_file        = $request->get('studyid');
-                $study->save(); 
+                $study->save();  
                                 
                 return response()->json([
                     'success'   => true,

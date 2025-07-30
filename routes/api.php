@@ -66,6 +66,7 @@ use App\Models\ECGFilesSubject;
 use App\Models\EEGAnalysisi;
 use App\Models\StudyPetition;
 use App\Models\StudySubjectFile;
+use Illuminate\Support\Facades\Broadcast;
 
 /*
 |--------------------------------------------------------------------------
@@ -76,11 +77,12 @@ use App\Models\StudySubjectFile;
 | routes are loaded by the RouteServiceProvider and all of them will
 | be assigned to the "api" middleware group. Make something great!
 |
-*/
+*/ 
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
 //'jwt.verify',
 Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-maxage=60','throttle:api'], 'prefix' => 'v1'], function() {
     /**
@@ -89,6 +91,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::post('register', [AutenticateController::class,'register'])->middleware('user');
     // Route::get('v1/user',[UserController::class,'getAuthenticatedUser'])->middleware('role:admin');
     Route::post('logout',[AutenticateController::class,'Logout']);
+    
     
     /**User */
     Route::get('users',[UserController::class,'filterUser']);
@@ -126,7 +129,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 
     /**Study */
     Route::resource('study',StudyController::class)->middleware(['quality']);
-    Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
+    Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['internaluser','quality']);
     Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
     Route::get('prueba',[LockedConstroller::class,'unlockedStudy']);
     
@@ -435,9 +438,6 @@ Route::get('download_file_ecg/{ecgid}',[ECGFilesSubjectController::class,'downlo
     Route::resource('study-petitions',StudyPetitionController::class);
     Route::get('study-petition',[StudyPetitionController::class,'getPetitios']);
     Route::put('study-petitions-delete/{study_petition}',[StudyPetitionController::class,'destroy']);
-
-
-
 });
 
 /**
@@ -458,7 +458,12 @@ Route::prefix('v1')->middleware('throttle:api')->group(function(){
     
 });
 
-Route::get('/websocket', [AutenticateController::class,'llamarEvento']);
+Route::post('/broadcasting/auth', function (Illuminate\Http\Request $request) {
+            return Broadcast::auth($request);
+})->middleware(['jwt.verify']);
+
+Broadcast::routes(['middleware' => ['api', 'jwt.verify']]);
+
 
 
 

@@ -21,7 +21,7 @@ class MarkerFilesController extends Controller
             // Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
-               $markerfile = MarkerFiles::Where('is_deleted',false)->where('id',$request->id)
+                $markerfile = MarkerFiles::Where('is_deleted',false)->where('id',$request->id)
                                         ->where('ownercompany',Auth()->user()->company_id)
                                         ->firstOrFail();
             } elseif (Auth::user()->role == 4) {
@@ -126,7 +126,7 @@ class MarkerFilesController extends Controller
     public function destroyByEEG(Request $request){
         try{
             $markerfile = MarkerFiles::where('is_deleted',false)->where('ownercompany',Auth()->user()->company_id)
-                                    ->where('eeg_id',$request->eegid)
+                                    ->where('eeg_id',$request->eegId)
                                     ->firstOrFail();
             Storage::delete('public/' . $markerfile->filepath);
             $markerfile->delete();
@@ -134,7 +134,7 @@ class MarkerFilesController extends Controller
             return response()->json([
                 "success" => true,
                 "message" => "MarkerFile deleted successfully"
-            ], Response::HTTP_NO_CONTENT);
+            ], Response::HTTP_OK);
 
         } catch (ModelNotFoundException $e){
             return response()->json([
@@ -169,8 +169,8 @@ class MarkerFilesController extends Controller
                 ], 422);
             }
             $studyid= EEG::where('is_deleted', false)
-              ->where('id', $request->eegid)
-              ->value('study_id');
+                            ->where('id', $request->eegid)
+                            ->value('study_id');
 
                 if (is_null($studyid)) {
                     return response()->json([

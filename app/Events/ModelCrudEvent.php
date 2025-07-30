@@ -31,9 +31,7 @@ class ModelCrudEvent implements ShouldBroadcast
 
     public function broadcastOn()
     {
-        return [
-            new Channel('studychannel'),
-        ];
+        return new PrivateChannel('studychannel');
     }
     public function broadcastWith(): array
     {

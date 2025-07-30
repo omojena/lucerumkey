@@ -84,6 +84,7 @@ class StudyController extends Controller
                 'datatype'          => ['nullable','string'],
                 'valid'             => ['nullable','boolean'],
                 'datacollectionf'   => ['nullable','string'],
+                'studyresultstate'   => ['nullable','integer'],
                 'version'           => ['nullable','integer'],
                 'configid'          => ['nullable','integer',Rule::exists('study_configs', 'id')],
                 'state'             => 'nullable|in:Draft,Verification required,Design completed,Data entered,Analysis requested,
@@ -122,6 +123,7 @@ class StudyController extends Controller
                 $study->bio_signal_id       = $request->biosignalid;
                 $study->uid                 = $request->uid; 
                 $study->name                = $request->name;                
+                $study->studyresultstate    = $request->studyresultstate;                
                 $study->state               = $request->has('state') ? $request->state : 'Draft';
                 $study->version             = $request->version ?? 0;
                 // $study->locked           = $request->locked;
@@ -165,7 +167,7 @@ class StudyController extends Controller
                     broadcast(new ModelCrudEvent('CREATE', $study))->toOthers();
                 } catch (BroadcastException $e) {
                     // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                    return response()->json([
+                    return response()->json([ 
                         'success' => false,
                         'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
                         'error'   => $e->getMessage(),
@@ -282,6 +284,7 @@ class StudyController extends Controller
             'valid'             => ['nullable','boolean'],
             'version'           => ['nullable','integer'],
             'datacollectionf'   => ['nullable','string'],
+            'studyresultstate'  => ['nullable','integer'],
             'configid'          => ['nullable','integer',Rule::exists('study_configs', 'id')],
             'state'             => 'nullable|in:"Verification required","Design completed","Data entered","Analysis requested",
                                                 "Verified","Analysis in progress","Analysis completed","Draft"',
@@ -326,14 +329,15 @@ class StudyController extends Controller
                 'messages' => $validator->errors(),
             ], 422); // Código de estado 422: Entity not passed validation
         }
-
-        if ($study->ownercompany != Auth::user()->company_id) {             
-            return response()->json([
-                "success" => false,
-                "message" => "This user does not have an associated company."
-            ], Response::HTTP_OK);
-
-        } elseif( $study->locked && $study->lockedby !== Auth::user()->id){
+        /*if (Auth::user()->company_id != 4) {
+                if ($study->ownercompany != Auth::user()->company_id) {             
+                return response()->json([
+                    "success" => false,
+                    "message" => "This user does not have an associated company."
+                ], Response::HTTP_OK);
+            }
+        } */
+        if( $study->locked && $study->lockedby !== Auth::user()->id){
             return response()->json(['error' => 'You do not have permission to modify this study.'], 403);
         } elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
             $study->type_id             = $request->has('typeid') ? $request->typeid : $study->type_id;
@@ -347,9 +351,10 @@ class StudyController extends Controller
             $study->name                = $request->has('name') ? $request->name : $study->name;
             $study->datacollectionf     = $request->has('datacollectionf') ? $request->datacollectionf : $study->datacollectionf;
             $study->state               = $request->has('state') ? $request->state :  'Draft';
+            $study->studyresultstate    = $request->has('studyresultstate') ? $request->studyresultstate : null;
             $study->version++;
             $study->valid               = $request->has('valid') ? $request->valid : true;
-            $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
+            $study->ownercompany        = $request->has('ownercompany') ? $request->ownercompany : $study->ownercompany;
             $study->lastupdatedby       = Auth::user()->id;
             $study->save();
             
@@ -452,12 +457,10 @@ class StudyController extends Controller
         $time = Carbon::now();
         foreach ($study as $studies) {
             $min  = $time->diffInMinutes($studies->lockedmoment);
-            //if ($studies->locked == true && $min > 10) {
             if ($studies->locked == true) {
                 $studies->locked = false;
             }
-            $studies->save();
-            
+            $studies->save();            
         }
         return response()->json([
             "studio" => $study,
@@ -478,13 +481,21 @@ class StudyController extends Controller
                     "message" => "The study is blocked and the necessary time to unlock it has not yet passed."
                 ], Response::HTTP_OK );
             }elseif ($study->locked && $min > 10){
-                $study->locked = false;
-                $study->lockedmoment = null;
-                $study->save();
-                return response()->json([
+                if ($study->lockedby == Auth::user()->id) {
+                    $study->locked = false;
+                    $study->lockedmoment = null;
+                    $study->save();
+
+                    return response()->json([
                     "success" => true,
                     "message" => "The study is unlocked successfully"
                 ], Response::HTTP_OK );
+                }else {
+                    return response()->json([
+                        "success" => false,
+                        "message" => "This study is locked by another user."
+                    ], Response::HTTP_OK );
+                }
             } elseif( $study->locked == false){
                 return response()->json([
                     "success" => true,
@@ -504,10 +515,15 @@ class StudyController extends Controller
      */
     public function lockedStudy(Request $request){
         $study = Study::find($request->study);
-        $study->locked          = true;
-        $study->lockedby        = Auth::user()->id;
-        $study->lockedmoment    = Carbon::now();
-        $study->save();
+        $time = Carbon::now();
+        $min = $time->diffInMinutes($study->lockedMoment);
+
+        if ($study->locked == false || $study->lockedby == Auth::user()->id) {
+            $study->locked          = true;
+            $study->lockedby        = Auth::user()->id;
+            $study->lockedmoment    = Carbon::now();
+            $study->save();
+        }
 
         return response()->json([
             "success" => true,

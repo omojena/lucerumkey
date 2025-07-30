@@ -316,16 +316,31 @@ class AnalysisRequestController extends Controller
      * JSON response with a message 'not found records'.
      */
     public function getBy_StudyId(Request $request){
-        $analysis = AnalysisRequest::Where('is_deleted',false)
+
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $analysis = AnalysisRequest::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
                     ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysis = AnalysisRequest::Where('is_deleted',false)
+                    ->where('study_id',$request->studyid)
+                    ->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }        
+
         if ($analysis->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
                 "success" => false,
                 'mensaje' => 'Not found records',
-            ], Response::HTTP_NOT_FOUND);
+            ], Response::HTTP_NO_CONTENT);
         } else {
             // El registro no está vacío, devolver los recursos
             return AnalysisequestResource::collection($analysis);
@@ -343,10 +358,24 @@ class AnalysisRequestController extends Controller
      * specified conditions.
      */
     public function getAll_StudyId(){
-        $analysis = AnalysisRequest::Where('is_deleted',false)
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $analysis = AnalysisRequest::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')
                     ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $analysis = AnalysisRequest::Where('is_deleted',false)
+                    ->whereNotNull('study_id')
+                    ->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }  
+        
         if ($analysis->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([

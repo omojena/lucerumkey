@@ -37,17 +37,43 @@ class OtherFunctionController extends Controller
 {
     /**Get all meny tables */
     public function AllTables(){
-        $Studytype      = StudyType::Where('is_deleted',false)->get();
-        $Studydesign    = StudyDesign::Where('is_deleted',false)->get();
-        $DataType       = DataType::Where('is_deleted',false)->get();
-        $Investigationtype = InvestigationType::Where('is_deleted',false)->get();
-        $DoseRoute      = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->get();
-        $studyConfig    = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->get();
-        $LevelUnit      = LevelUnit::Where('is_deleted',false)->get();
-        $DataCollection = DataCollectionFacility::Where('is_deleted',false)->get();
-        $AnalysisType   = AnalysisType::Where('is_deleted',false)->get();
-        $Biosignal      = Biosignal::Where('is_deleted',false)->get();
-        $BrainSignal    = BrainSignalsDataType::Where('is_deleted',false)->get();
+
+
+        	// Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $Studytype      = StudyType::Where('is_deleted',false)->get();
+                $Studydesign    = StudyDesign::Where('is_deleted',false)->get();
+                $DataType       = DataType::Where('is_deleted',false)->get();
+                $Investigationtype = InvestigationType::Where('is_deleted',false)->get();
+                $DoseRoute      = DoseRoute::Where('is_deleted',false)->get();
+                $studyConfig    = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->get();
+                $LevelUnit      = LevelUnit::Where('is_deleted',false)->get();
+                $DataCollection = DataCollectionFacility::Where('is_deleted',false)->get();
+                $AnalysisType   = AnalysisType::Where('is_deleted',false)->get();
+                $Biosignal      = Biosignal::Where('is_deleted',false)->get();
+                $BrainSignal    = BrainSignalsDataType::Where('is_deleted',false)->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $Studytype      = StudyType::Where('is_deleted',false)->get();
+                $Studydesign    = StudyDesign::Where('is_deleted',false)->get();
+                $DataType       = DataType::Where('is_deleted',false)->get();
+                $Investigationtype = InvestigationType::Where('is_deleted',false)->get();
+                $DoseRoute      = DoseRoute::Where('is_deleted',false)->get();
+                $studyConfig    = StudyConfig::Where('is_deleted',false)->get();
+                $LevelUnit      = LevelUnit::Where('is_deleted',false)->get();
+                $DataCollection = DataCollectionFacility::Where('is_deleted',false)->get();
+                $AnalysisType   = AnalysisType::Where('is_deleted',false)->get();
+                $Biosignal      = Biosignal::Where('is_deleted',false)->get();
+                $BrainSignal    = BrainSignalsDataType::Where('is_deleted',false)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED); 
+            } 
+
+        
 
         
         $headers = [

@@ -38,8 +38,4 @@ class SpecieDelete implements ShouldBroadcast
         return 'Specie delete ';
     }
 
-    public function broadcastWith()
-    {
-        return ['message', 'Specie delete '];
-    }
 }
