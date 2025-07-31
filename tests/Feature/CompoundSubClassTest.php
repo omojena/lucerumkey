@@ -113,7 +113,7 @@ class CompoundSubClassTest extends TestCase
         // Realizar la petición
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $token,
-        ])->put('/api/v1/compoundsubclass/' . $model->id);
+        ])->put('/api/v1/compoundsubclass_delete/' . $model->id);
 
         $response->assertStatus(200);
     }

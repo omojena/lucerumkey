@@ -213,7 +213,7 @@ class CompoundSubclassController extends Controller
             $compoundSubclass->save();
 
             //Actualizar registros en cascada relacionados
-            $this->deleteCompoundSubClassCascade($compoundSubclass);
+            //$this->deleteCompoundSubClassCascade($compoundSubclass);
 
             return response()->json([
                 "success" => true,
