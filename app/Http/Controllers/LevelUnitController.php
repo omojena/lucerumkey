@@ -14,15 +14,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use App\Traits\PaginationTrait;
 
 class LevelUnitController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        $unit = LevelUnit::Where('is_deleted',false)->get();
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        $unit = LevelUnit::Where('is_deleted',false)->paginate($paginationParams['per_page']);
         if ($unit->isEmpty()) {
             return response()->json([
                 "success" => false,
@@ -136,7 +139,7 @@ class LevelUnitController extends Controller
         try {
             $unit = LevelUnit::Where('is_deleted', false)->findOrFail($request->levelunit);
 
-            $dosageroute = Dosage::Where('is_deleted', false)->where('levelunit_id',$request->levelunit)->get();
+            $dosageroute = Dosage::Where('is_deleted', false)->where('levelunit_id',$request->levelunit)->paginate($paginationParams['per_page']);
                 if($dosageroute){
                     return response()->json([
                         "success"   => false,

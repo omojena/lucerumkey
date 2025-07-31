@@ -15,22 +15,25 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class SubjectAnalysisController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    { 
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+         
         		// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
-               $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->get();
+               $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $subject = SubjectAnalysis::Where('is_deleted',false)->with('Study')->get();
+                $subject = SubjectAnalysis::Where('is_deleted',false)->with('Study')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -243,7 +246,7 @@ class SubjectAnalysisController extends Controller
     public function getBy_StudyId(Request $request){
         $subject = SubjectAnalysis::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
                 return response()->json([
@@ -260,7 +263,7 @@ class SubjectAnalysisController extends Controller
         $subject = SubjectAnalysis::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([

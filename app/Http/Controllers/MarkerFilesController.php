@@ -13,9 +13,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class MarkerFilesController extends Controller
 {
+    use PaginationTrait;
     public function GetMarkerFileById(Request $request){
         try {
             // Verifica el rol del usuario
@@ -343,7 +345,7 @@ class MarkerFilesController extends Controller
     public function GetMarkerFileByStudy(Request $request){
             try{
                 $markerfile = MarkerFiles::where('is_deleted',false)->where('ownercompany',Auth()->user()->company_id)->
-                                Where('study_id',$request->studyId)->get();
+                                Where('study_id',$request->studyId)->paginate($paginationParams['per_page']);
                 $result = $markerfile->map(function ($file) {
                     $resource = new MarkerFilesResource($file);
                     return $resource->GetMarkertbyStudy();

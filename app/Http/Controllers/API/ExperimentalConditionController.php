@@ -19,21 +19,24 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class ExperimentalConditionController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         	// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)->with('Study')->get();
+                $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)->with('Study')->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->with('Study')->get();
+                $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->with('Study')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -121,11 +124,11 @@ class ExperimentalConditionController extends Controller
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
-            ->where('id', $experimental->id)->with('Study')->get();
+            ->where('id', $experimental->id)->with('Study')->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
                 $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                                                                ->where('id', $experimental->id)->with('Study')->get();
+                                                                ->where('id', $experimental->id)->with('Study')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -302,7 +305,7 @@ class ExperimentalConditionController extends Controller
     public function getBy_StudyId(Request $request){
         $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
                     ->where('study_id',$request->studyid)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
         if ($experimentalCondition->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json(['message' => 'not found records']);
@@ -314,7 +317,7 @@ class ExperimentalConditionController extends Controller
 
     public function getAll_StudyId(){
         $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
-                    ->whereNotNull('study_id')->get();
+                    ->whereNotNull('study_id')->paginate($paginationParams['per_page']);
         if ($experimentalCondition->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json(['message' => 'not found records']);
@@ -337,7 +340,7 @@ class ExperimentalConditionController extends Controller
             }
         
             $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
-                        ->where('study_id', $request->studyid)->get();
+                        ->where('study_id', $request->studyid)->paginate($paginationParams['per_page']);
 
             if ($experimentalConditions->isEmpty()) {
                 return response()->json([
@@ -358,7 +361,7 @@ class ExperimentalConditionController extends Controller
         $data = $request->json()->all();
         $list = [];
         foreach ($data['experimental'] as $experimental){
-            $experimentals = ExperimentalCondition::Where('is_deleted',false)->Where('id',$experimental)->get();
+            $experimentals = ExperimentalCondition::Where('is_deleted',false)->Where('id',$experimental)->paginate($paginationParams['per_page']);
             foreach($experimentals as $exper){
                 $exper->is_deleted = true;
                 $exper->save();

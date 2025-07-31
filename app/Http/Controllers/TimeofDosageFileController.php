@@ -15,23 +15,26 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class TimeofDosageFileController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         try {
             // Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $TimeofDosageFile = TimeofDosageFile::Where('is_deleted',false)->Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->get();
+                $TimeofDosageFile = TimeofDosageFile::Where('is_deleted',false)->Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $TimeofDosageFile = TimeofDosageFile::Where('is_deleted',false)->Where('is_deleted',false)->with('Study')->get();
+                $TimeofDosageFile = TimeofDosageFile::Where('is_deleted',false)->Where('is_deleted',false)->with('Study')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,

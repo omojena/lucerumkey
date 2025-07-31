@@ -6,9 +6,11 @@ use App\Models\FileTest;
 use App\Models\EEG;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use App\Traits\PaginationTrait;
 
 class FileTestController extends Controller
 {
+    use PaginationTrait;
     /**
      * UpLoad files eegID
      */

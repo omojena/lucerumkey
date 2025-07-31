@@ -18,23 +18,26 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class EEGController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         		// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $eeg = EEG::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                            ->with('Study')->get();
+                            ->with('Study')->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $eeg = EEG::where('is_deleted', false)->with('Study')->get();
+                $eeg = EEG::where('is_deleted', false)->with('Study')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -119,10 +122,10 @@ class EEGController extends Controller
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $eeg = EEG::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                            ->where('id', $request->eeg)->with('Study')->get();      
+                            ->where('id', $request->eeg)->with('Study')->paginate($paginationParams['per_page']);      
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $eeg = EEG::where('is_deleted', false)->where('id', $request->eeg)->with('Study')->get();      
+                $eeg = EEG::where('is_deleted', false)->where('id', $request->eeg)->with('Study')->paginate($paginationParams['per_page']);      
             } else {
                 return response()->json([
                     'success' => false,
@@ -271,13 +274,13 @@ class EEGController extends Controller
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                             ->where('study_id',$request->studyid)
-                            ->get();
+                            ->paginate($paginationParams['per_page']);
                 $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                                                     ->where('study_id',$request->studyid)
                                                     ->first();
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                    $eeg = EEG::Where('is_deleted',false)->where('study_id',$request->studyid)->get();
+                    $eeg = EEG::Where('is_deleted',false)->where('study_id',$request->studyid)->paginate($paginationParams['per_page']);
                     $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)->where('study_id',$request->studyid)->first();
             } else {
                 return response()->json([
@@ -311,10 +314,10 @@ class EEGController extends Controller
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $eeg = EEG::Where('is_deleted',false)->whereNotNull('study_id')->get();
+                $eeg = EEG::Where('is_deleted',false)->whereNotNull('study_id')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -339,7 +342,7 @@ class EEGController extends Controller
         $list = [];
 
         foreach ($data['eeg'] as $key){
-            $eegs = EEG::Where('is_deleted',false)->Where('id',$key)->get();
+            $eegs = EEG::Where('is_deleted',false)->Where('id',$key)->paginate($paginationParams['per_page']);
             foreach($eegs as $keys){
                 $keys->is_deleted = true;    
                 $keys->save();
@@ -359,7 +362,7 @@ class EEGController extends Controller
         $id = $request->subject;
         $eeg = EEG::where('is_deleted', false)->where('subject_id',$id)
                     ->where('ownercompany', Auth::user()->company_id)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
             
         if ($eeg->isEmpty()) {            
             return response()->json([

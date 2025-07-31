@@ -19,15 +19,18 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use App\Traits\PaginationTrait;
 
 class SpecieController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        	$specie = Specie::Where('is_deleted',false)->get();        
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        	$specie = Specie::Where('is_deleted',false)->paginate($paginationParams['per_page']);        
             if($specie->isEmpty()){
                 // El registro está vacío, muestra un mensaje
                 return response()->json([
@@ -86,7 +89,7 @@ class SpecieController extends Controller
     public function show(Specie $specie)
     {
         try{
-            $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->get();
+            $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->paginate($paginationParams['per_page']);
             if ($specie->isEmpty()) 
             {
                 return response()->json([

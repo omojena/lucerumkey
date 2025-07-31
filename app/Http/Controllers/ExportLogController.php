@@ -7,9 +7,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Models\Audit;
+use App\Traits\PaginationTrait;
 
 class ExportLogController extends Controller
 {
+    use PaginationTrait;
     public function exportToJson(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -52,7 +54,7 @@ class ExportLogController extends Controller
                 $query->where('created_at', '<=', $end);
             }
 
-            $audits = $query->get();
+            $audits = $query->paginate($paginationParams['per_page']);
             
             $json = $audits->toJson();
 

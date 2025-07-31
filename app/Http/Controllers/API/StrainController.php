@@ -14,15 +14,18 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class StrainController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        	$strain = Strain::Where('is_deleted',false)->get();
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        	$strain = Strain::Where('is_deleted',false)->paginate($paginationParams['per_page']);
             
             if($strain->isEmpty()){
                 // El registro está vacío, muestra un mensaje
@@ -81,7 +84,7 @@ class StrainController extends Controller
     public function show(Strain $strain)
     {
         try {
-            $strain = Strain::Where('is_deleted',false)->Where('id',$strain->id)->get();    
+            $strain = Strain::Where('is_deleted',false)->Where('id',$strain->id)->paginate($paginationParams['per_page']);    
             if ($strain->isEmpty()) 
             {
                 return response()->json([

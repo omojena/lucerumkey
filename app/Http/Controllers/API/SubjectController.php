@@ -15,6 +15,7 @@ use App\Models\Group;
 use App\Models\Study;
 use App\Models\TimePoint;
 use App\Models\User;
+use App\Traits\PaginationTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -25,35 +26,45 @@ use Illuminate\Validation\Rule;
 
 class SubjectController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $subject = Subject::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->with('Study', 'Specie', 'Strain')->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $subject = Subject::Where('is_deleted',false)->with('Study', 'Specie', 'Strain')->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }
+        $paginationParams = $this->validatePaginationParams($request);
         
-            if ($subject->isEmpty()) {
-                // El registro está vacío, muestra un mensaje
-                return response()->json([
-                    "success" => false,
-                    'message' => 'This model is associated with a company'
-                ], Response::HTTP_BAD_REQUEST);
-            } 
-            // El registro no está vacío, devolver los recursos
-            return SubjectResources::collection($subject);
-    }
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        // Verifica el rol del usuario
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+            // Si el usuario es un usuario normal, se aplica filtro de empresa
+            $subject = Subject::Where('is_deleted',false)
+                ->where('ownercompany', Auth::user()->company_id)
+                ->with('Study', 'Specie', 'Strain')
+                ->paginate($paginationParams['per_page']);
+        } elseif (Auth::user()->role == 4) {
+            // Si el usuario es administrador, no se aplica filtro de empresa
+            $subject = Subject::Where('is_deleted',false)
+                ->with('Study', 'Specie', 'Strain')
+                ->paginate($paginationParams['per_page']);
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized role.'
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+    
+        if ($subject->isEmpty()) {
+            // El registro está vacío, muestra un mensaje
+            return response()->json([
+                "success" => false,
+                'message' => 'This model is associated with a company'
+            ], Response::HTTP_BAD_REQUEST);
+        } 
+        // El registro no está vacío, devolver los recursos
+        return SubjectResources::collection($subject);
+}
         
     /**
      * Store a newly created resource in storage.
@@ -303,10 +314,12 @@ class SubjectController extends Controller
      * Otras funciones extras
      */
     public function getBy_StudyId(Request $request){
+        $paginationParams = $this->validatePaginationParams($request);
+        
         $subject = Subject::Where('is_deleted',false)
                     ->where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
 
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
@@ -320,11 +333,13 @@ class SubjectController extends Controller
         }   
     }
 
-    public function getAll_StudyId(){
+    public function getAll_StudyId(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         $subject = Subject::Where('is_deleted',false)
                     ->where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
 
         if ($subject->isEmpty()) {
             // El registro está vacío, muestra un mensaje
@@ -351,41 +366,41 @@ class SubjectController extends Controller
                $subjects = Subject::where('is_deleted', false)
                     ->where('ownercompany', Auth::user()->company_id)
                     ->where('study_id', $study->id)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
                 $dosages = Dosage::where('is_deleted', false)
                             ->where('ownercompany', Auth::user()->company_id)
                             ->where('study_id', $study->id)
-                            ->get();
+                            ->paginate($paginationParams['per_page']);
                 $groups = Group::where('is_deleted', false)
                             ->where('ownercompany', Auth::user()->company_id)
                             ->where('study_id', $study->id)
-                            ->get();
+                            ->paginate($paginationParams['per_page']);
                 $experimentals = ExperimentalCondition::where('is_deleted', false)
                                 ->where('study_id', $study->id)
-                                ->get();
+                                ->paginate($paginationParams['per_page']);
                 $timepoints = TimePoint::where('is_deleted', false)
                             ->where('ownercompany', Auth::user()->company_id)
                             ->where('study_id', $study->id)
-                            ->get();
+                            ->paginate($paginationParams['per_page']);
 
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
                $subjects = Subject::where('is_deleted', false)
                                     ->where('study_id', $study->id)
-                                    ->get();
+                                    ->paginate($paginationParams['per_page']);
                 $dosages = Dosage::where('is_deleted', false)
                             ->where('study_id', $study->id)
-                            ->get();
+                            ->paginate($paginationParams['per_page']);
 
                 $groups = Group::where('is_deleted', false)
                             ->where('study_id', $study->id)
-                            ->get();
+                            ->paginate($paginationParams['per_page']);
                 $experimentals = ExperimentalCondition::where('is_deleted', false)
                                 ->where('study_id', $study->id)
-                                ->get();
+                                ->paginate($paginationParams['per_page']);
                 $timepoints = TimePoint::where('is_deleted', false)
                             ->where('study_id', $study->id)
-                            ->get();
+                            ->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -423,7 +438,7 @@ class SubjectController extends Controller
         $subjects = Subject::where('is_deleted', false)
                     ->where('ownercompany', Auth::user()->company_id)
                     ->where('study_id', $request->studyid)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
 
         if ($subjects->isEmpty()) {
             return response()->json([
@@ -435,10 +450,12 @@ class SubjectController extends Controller
     }
 
     public function Deleted_by_list(Request $request){
+        $paginationParams = $this->validatePaginationParams($request);
+        
         $data = $request->json()->all();
         $list = [];
         foreach ($data['subject'] as $key){
-            $subjects = Subject::Where('is_deleted',false)->Where('id',$key)->get();
+            $subjects = Subject::Where('is_deleted',false)->Where('id',$key)->paginate($paginationParams['per_page']);
             foreach($subjects as $keys){
                 $keys->is_deleted = true;    
                 $keys->save();

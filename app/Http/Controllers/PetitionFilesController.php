@@ -14,14 +14,18 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class PetitionFilesController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         $validator = Validator::make($request->all(), [
             'study_petition_id'     => 'nullable|integer',
             'createdBy'     => 'nullable|integer',
@@ -88,7 +92,7 @@ class PetitionFilesController extends Controller
                 ], Response::HTTP_UNAUTHORIZED);
             }
             // Verifica si hay resultados
-            $petitionFiles = $query->get();
+            $petitionFiles = $query->paginate($paginationParams['per_page']);
             // Si no hay resultados, retorna un mensaje de error
             if ($petitionFiles->isEmpty()) {
                 return response()->json([
@@ -122,7 +126,7 @@ class PetitionFilesController extends Controller
     {
         try{
             if (Auth::user()->role == 4) {
-                $petitionFiles = PetitionFiles::where('is_deleted',false)->where('id',$request->study_petitions_file)->get();
+                $petitionFiles = PetitionFiles::where('is_deleted',false)->where('id',$request->study_petitions_file)->paginate($paginationParams['per_page']);
                 if($petitionFiles->isEmpty()){
                     return response()->json([ 
                         "success" => false,
@@ -133,7 +137,7 @@ class PetitionFilesController extends Controller
                 }
         }
             $petitionFiles = PetitionFiles::where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->
-                                            where('id',$request->study_petitions_file)->get();
+                                            where('id',$request->study_petitions_file)->paginate($paginationParams['per_page']);
             if($petitionFiles->isEmpty()){
                 return response()->json([ 
                     "success" => false,

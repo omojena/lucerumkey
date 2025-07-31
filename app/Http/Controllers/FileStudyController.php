@@ -6,9 +6,11 @@ use App\Models\FileStudy;
 use App\Models\Study;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use App\Traits\PaginationTrait;
 
 class FileStudyController extends Controller
 {
+    use PaginationTrait;
     /**
      * Upload a file to study
      */

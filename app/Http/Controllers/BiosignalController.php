@@ -10,15 +10,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use App\Traits\PaginationTrait;
 
 class BiosignalController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        $biosignal = Biosignal::Where('is_deleted',false)->get();
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        $biosignal = Biosignal::Where('is_deleted',false)->paginate($paginationParams['per_page']);
         if ($biosignal->isEmpty()){
             return response()->json([
                 "success" => false,

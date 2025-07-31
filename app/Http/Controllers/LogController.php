@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Log;
 use Illuminate\Http\Request;
+use App\Traits\PaginationTrait;
 
 class LogController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         //
     }
 

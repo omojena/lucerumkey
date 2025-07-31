@@ -14,23 +14,26 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class CompoundClassController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         // Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $compound = CompoundClass::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                ->get();
+                ->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $compound = CompoundClass::where('is_deleted', false)->get();
+                $compound = CompoundClass::where('is_deleted', false)->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -104,10 +107,10 @@ class CompoundClassController extends Controller
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $compound = CompoundClass::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                                            ->where('id', $compoundclass->id)->get();
+                                            ->where('id', $compoundclass->id)->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $compound = CompoundClass::where('is_deleted', false)->where('id', $compoundclass->id)->get();
+                $compound = CompoundClass::where('is_deleted', false)->where('id', $compoundclass->id)->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,

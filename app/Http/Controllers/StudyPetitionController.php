@@ -13,16 +13,19 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class StudyPetitionController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         if(Auth::user()->role == 4){
-            $studyPetition = StudyPetition::where('is_deleted',false)->get();
+            $studyPetition = StudyPetition::where('is_deleted',false)->paginate($paginationParams['per_page']);
             if($studyPetition->isEmpty()){
                 return response()->json([ 
                     "success" => false,
@@ -32,7 +35,7 @@ class StudyPetitionController extends Controller
                 return StudyPetitionResource::collection($studyPetition);
             }
         } else {
-            $studyPetition = StudyPetition::where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->get();
+            $studyPetition = StudyPetition::where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->paginate($paginationParams['per_page']);
             if($studyPetition->isEmpty()){
                 return response()->json([ 
                     "success" => false,
@@ -105,7 +108,7 @@ class StudyPetitionController extends Controller
     {
         try {
             if(Auth::user()->role == 4){
-                $studyPetition = StudyPetition::where('is_deleted',false)->where('id',$request->study_petition)->get();
+                $studyPetition = StudyPetition::where('is_deleted',false)->where('id',$request->study_petition)->paginate($paginationParams['per_page']);
                 if($studyPetition->isEmpty()){
                     return response()->json([ 
                         "success" => false,
@@ -116,7 +119,7 @@ class StudyPetitionController extends Controller
                 }
             } else {
                 $studyPetition = StudyPetition::where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->
-                                        where('id',$request->study_petition)->get();
+                                        where('id',$request->study_petition)->paginate($paginationParams['per_page']);
                 if($studyPetition->isEmpty()){
                     return response()->json([ 
                         "success" => false,
@@ -289,7 +292,7 @@ class StudyPetitionController extends Controller
                 ], Response::HTTP_UNAUTHORIZED);
             }
             // Obtiene los resultados
-            $audits = $query->get();
+            $audits = $query->paginate($paginationParams['per_page']);
             return StudyPetitionResource::collection($audits);
 
         } catch (\Throwable $th) {

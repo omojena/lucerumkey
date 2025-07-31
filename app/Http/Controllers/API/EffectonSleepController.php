@@ -11,15 +11,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use App\Traits\PaginationTrait;
 
 class EffectonSleepController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        $effectonSleep = EffectonSleep::Where('is_deleted',false)->get();
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        $effectonSleep = EffectonSleep::Where('is_deleted',false)->paginate($paginationParams['per_page']);
         
         return EfectonSleepResource::collection($effectonSleep);
     } 

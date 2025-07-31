@@ -11,12 +11,15 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class BrainSignalsDataTypeController extends Controller
 {
-    public function index()
-    {
-        $briansignals = BrainSignalsDataType::Where('is_deleted',false)->get();
+    use PaginationTrait;
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        $briansignals = BrainSignalsDataType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
         if ($briansignals->isEmpty()){
             return response()->json([
                 "success" => false,

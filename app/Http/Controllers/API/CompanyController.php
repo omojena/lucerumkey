@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\Log;
+use App\Traits\PaginationTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -19,18 +20,24 @@ use Illuminate\Support\Facades\Validator;
 
 class CompanyController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         if(Auth::user()->role == 4)
         {
-            $company = Company::Where('is_deleted',false)->get();
+            $company = Company::Where('is_deleted',false)
+                ->paginate($paginationParams['per_page']);
             //Log::info('Este es un mensaje de información');
         }elseif (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-            $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
+            $company = Company::Where('is_deleted',false)
+                ->where('id',Auth::user()->company_id)
+                ->paginate($paginationParams['per_page']);
         }
             //Log::info('Este es un mensaje de información');
         if($company->isEmpty()){

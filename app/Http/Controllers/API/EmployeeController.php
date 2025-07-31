@@ -7,15 +7,18 @@ use App\Models\Employee;
 use App\Http\Requests\StoreEmployeeRequest;
 use App\Http\Requests\UpdateEmployeeRequest;
 use Illuminate\Http\Request;
+use App\Traits\PaginationTrait;
 
 class EmployeeController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        $employee = Employee::Where('is_deleted',false)->With('Users')->get();
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        $employee = Employee::Where('is_deleted',false)->With('Users')->paginate($paginationParams['per_page']);
         return $employee;
     }
 

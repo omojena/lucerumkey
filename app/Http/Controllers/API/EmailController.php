@@ -15,12 +15,16 @@ use Nette\Utils\Random;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
+use App\Traits\PaginationTrait;
 
 class EmailController extends Controller
 {
+    use PaginationTrait;
     
-    public function index(){
-        $email = Email::where('is_deleted',false)->get();
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        $email = Email::where('is_deleted',false)->paginate($paginationParams['per_page']);
         return EmailResource::collection($email);
     }
 

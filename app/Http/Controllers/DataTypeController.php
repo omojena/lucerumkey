@@ -11,16 +11,19 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 use Illuminate\Support\Facades\Validator;
+use App\Traits\PaginationTrait;
 
 class DataTypeController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */ 
-    public function index()
-    {
-        $analysisType = DataType::Where('is_deleted',false)->get();
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        $analysisType = DataType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
         if ($analysisType->isEmpty()){
             return response()->json([
                 "success" => false,

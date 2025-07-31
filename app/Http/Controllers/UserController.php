@@ -20,9 +20,11 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
+use App\Traits\PaginationTrait;
 
 class UserController extends Controller
 {
+    use PaginationTrait;
     
     /**obtener usuarios */
     public function getAuthenticatedUser()
@@ -41,15 +43,16 @@ class UserController extends Controller
         return response()->json(compact('user'));
     }
 
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         
         if(Auth::user()->role == 1 || Auth::user()->role == 3){
             $user = User::where('is_deleted',false)->with('Email')->find(Auth::user()->id);
         }elseif(Auth::user()->role == 4){
-            $user = User::where('is_deleted',false)->get();
+            $user = User::where('is_deleted',false)->paginate($paginationParams['per_page']);
         }elseif(Auth::user()->role == 2){
-            $user = User::where('is_deleted',false)->where('company_id',Auth::user()->company_id)->get();
+            $user = User::where('is_deleted',false)->where('company_id',Auth::user()->company_id)->paginate($paginationParams['per_page']);
         }
         
         return UserResourceController::collection($user);
@@ -424,11 +427,11 @@ class UserController extends Controller
             $resuls = $users->where('is_deleted',false)->with('Email')->findOrFail(Auth::user()->id);           
             return  UsersResource::collection(collect([$resuls]));    
         }elseif(Auth::user()->role == 4){
-            $resuls = $users->where('is_deleted',false)->with('Email')->get();
+            $resuls = $users->where('is_deleted',false)->with('Email')->paginate($paginationParams['per_page']);
             return  UsersResource::collection($resuls);
             
         }elseif(Auth::user()->role == 2 || Auth::user()->role == 3){
-            $resuls = $users->where('is_deleted',false)->with('Email')->where('company_id',Auth::user()->company_id)->get();
+            $resuls = $users->where('is_deleted',false)->with('Email')->where('company_id',Auth::user()->company_id)->paginate($paginationParams['per_page']);
             return  UsersResource::collection($resuls);
         }
     }

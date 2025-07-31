@@ -20,22 +20,25 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class DosageController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         		// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute','Study')->get();
+                $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute','Study')->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $dosage = Dosage::Where('is_deleted',false)->with('DoseRoute','Study')->get();
+                $dosage = Dosage::Where('is_deleted',false)->with('DoseRoute','Study')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -126,10 +129,10 @@ class DosageController extends Controller
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                            ->Where('id',$request->dosage)->with('DoseRoute','Study')->get();    
+                            ->Where('id',$request->dosage)->with('DoseRoute','Study')->paginate($paginationParams['per_page']);    
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $dosage = Dosage::Where('is_deleted',false)->Where('id',$request->dosage)->with('DoseRoute','Study')->get();    
+                $dosage = Dosage::Where('is_deleted',false)->Where('id',$request->dosage)->with('DoseRoute','Study')->paginate($paginationParams['per_page']);    
             } else {
                 return response()->json([
                     'success' => false,
@@ -313,7 +316,7 @@ class DosageController extends Controller
         $dosage = Dosage::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
         if ($dosage->isEmpty()) {
             // El registro está vacío, muestra un mensaje            
             return response()->json(['message' => 'not found records']);
@@ -327,7 +330,7 @@ class DosageController extends Controller
         $dosage = Dosage::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
         if ($dosage->isEmpty()) {
             // El registro está vacío, muestra un mensaje            
             return response()->json(['message' => 'not found records']);
@@ -351,7 +354,7 @@ class DosageController extends Controller
         }
         $dosages = Dosage::where('is_deleted', false)
                     ->where('study_id', $request->studyid)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
 
         if ($dosages->isEmpty()) {
             return response()->json(['message' => 'Not Found']);
@@ -363,7 +366,7 @@ class DosageController extends Controller
      * Delete dosage by study and compound ID
      */
     public function DeleteDosage(Request $request){
-        $dosages = Dosage::where('compound_id',$request->compound)->where('study_id',$request->study)->get();
+        $dosages = Dosage::where('compound_id',$request->compound)->where('study_id',$request->study)->paginate($paginationParams['per_page']);
         foreach($dosages as $dosage) {
             $dosage->is_deleted = true;
             $dosage->save();
@@ -375,14 +378,14 @@ class DosageController extends Controller
     }
 
     public function LevelUnitByDosage(Request $request){
-        $dosage = Dosage::Where('is_deleted', false)->where('id',$request->dosage)->with('LevelUnit')->get();
+        $dosage = Dosage::Where('is_deleted', false)->where('id',$request->dosage)->with('LevelUnit')->paginate($paginationParams['per_page']);
         return LevelUnitbyDosageResources::collection($dosage);
     }
 
     public function LevelUnitByDosage_all(Request $request){
         $dosage = Dosage::where('is_deleted', false)
                 ->with('LevelUnit')
-                ->get();
+                ->paginate($paginationParams['per_page']);
         return LevelUnitbyDosageResources::collection($dosage);                 
     }
 
@@ -395,7 +398,7 @@ class DosageController extends Controller
             $id_study = $request->study;
             $id_compound = $request->compound;
 
-            $dosages = Dosage::where('study_id', $id_study)->where('compound_id', $id_compound)->get();
+            $dosages = Dosage::where('study_id', $id_study)->where('compound_id', $id_compound)->paginate($paginationParams['per_page']);
 
             // Verificar si hay dosis para eliminar
             if ($dosages->isEmpty()) {

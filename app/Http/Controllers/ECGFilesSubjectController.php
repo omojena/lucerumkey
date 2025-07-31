@@ -19,27 +19,30 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class ECGFilesSubjectController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         		// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $eeg = ECGFilesSubject::where('is_deleted', false)
                                         ->where('ownercompany', Auth::user()->company_id)->with('Study')
-                                        ->get();
+                                        ->paginate($paginationParams['per_page']);
 
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
                 $eeg = ECGFilesSubject::where('is_deleted', false)
                                         ->with('Study')
-                                        ->get();
+                                        ->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -261,7 +264,7 @@ class ECGFilesSubjectController extends Controller
     {
         $eeg = ECGFilesSubject::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
         $timeofdosagefile = TimeofDosageFile::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                                             ->where('study_id',$request->studyid)
                                             ->first();
@@ -398,11 +401,11 @@ class ECGFilesSubjectController extends Controller
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $ecg = ECGFilesSubject::where('is_deleted', false)
                                         ->where('ownercompany', Auth::user()->company_id)->where('study_id',$studyid)
-                                        ->get();
+                                        ->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
                     $ecg = ECGFilesSubject::where('is_deleted', false)->where('study_id',$studyid)
-                                        ->get();
+                                        ->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,

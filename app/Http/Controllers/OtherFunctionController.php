@@ -32,9 +32,11 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class OtherFunctionController extends Controller
 {
+    use PaginationTrait;
     /**Get all meny tables */
     public function AllTables(){
 
@@ -42,30 +44,30 @@ class OtherFunctionController extends Controller
         	// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $Studytype      = StudyType::Where('is_deleted',false)->get();
-                $Studydesign    = StudyDesign::Where('is_deleted',false)->get();
-                $DataType       = DataType::Where('is_deleted',false)->get();
-                $Investigationtype = InvestigationType::Where('is_deleted',false)->get();
-                $DoseRoute      = DoseRoute::Where('is_deleted',false)->get();
-                $studyConfig    = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->get();
-                $LevelUnit      = LevelUnit::Where('is_deleted',false)->get();
-                $DataCollection = DataCollectionFacility::Where('is_deleted',false)->get();
-                $AnalysisType   = AnalysisType::Where('is_deleted',false)->get();
-                $Biosignal      = Biosignal::Where('is_deleted',false)->get();
-                $BrainSignal    = BrainSignalsDataType::Where('is_deleted',false)->get();
+                $Studytype      = StudyType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $Studydesign    = StudyDesign::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $DataType       = DataType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $Investigationtype = InvestigationType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $DoseRoute      = DoseRoute::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $studyConfig    = StudyConfig::Where('is_deleted',false)->Where('ownercompany',Auth::user()->company_id)->paginate($paginationParams['per_page']);
+                $LevelUnit      = LevelUnit::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $DataCollection = DataCollectionFacility::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $AnalysisType   = AnalysisType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $Biosignal      = Biosignal::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $BrainSignal    = BrainSignalsDataType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $Studytype      = StudyType::Where('is_deleted',false)->get();
-                $Studydesign    = StudyDesign::Where('is_deleted',false)->get();
-                $DataType       = DataType::Where('is_deleted',false)->get();
-                $Investigationtype = InvestigationType::Where('is_deleted',false)->get();
-                $DoseRoute      = DoseRoute::Where('is_deleted',false)->get();
-                $studyConfig    = StudyConfig::Where('is_deleted',false)->get();
-                $LevelUnit      = LevelUnit::Where('is_deleted',false)->get();
-                $DataCollection = DataCollectionFacility::Where('is_deleted',false)->get();
-                $AnalysisType   = AnalysisType::Where('is_deleted',false)->get();
-                $Biosignal      = Biosignal::Where('is_deleted',false)->get();
-                $BrainSignal    = BrainSignalsDataType::Where('is_deleted',false)->get();
+                $Studytype      = StudyType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $Studydesign    = StudyDesign::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $DataType       = DataType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $Investigationtype = InvestigationType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $DoseRoute      = DoseRoute::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $studyConfig    = StudyConfig::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $LevelUnit      = LevelUnit::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $DataCollection = DataCollectionFacility::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $AnalysisType   = AnalysisType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $Biosignal      = Biosignal::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+                $BrainSignal    = BrainSignalsDataType::Where('is_deleted',false)->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -154,17 +156,17 @@ class OtherFunctionController extends Controller
                                 $query->select('id')
                                 ->from('analysis_requests')
                                 ->where('study_id', $request->studyid);
-                            })->get();
+                            })->paginate($paginationParams['per_page']);
         $subjectanalysis = SubjectAnalysis::Where('is_deleted',false)->where('study_id',$request->studyid)
                                             ->where('ownercompany', Auth::user()->company_id)
-                                            ->get();
+                                            ->paginate($paginationParams['per_page']);
 
         $eegAnalysis = EEGAnalysisi::Where('ownercompany', Auth::user()->company_id)
                                     ->whereIn('eeg_id', function($query) use ($request){
                                         $query->select('id')
                                         ->from('e_e_g_s')
                                         ->where('study_id',$request->studyid);
-                                    })->get();
+                                    })->paginate($paginationParams['per_page']);
         return response()->json([
             "Analysis"        => $analysis,
             //"SubjectAnalysis" => $subjectanalysis,

@@ -18,23 +18,26 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 
 class ResultFilesController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         	// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $resultFiles = ResultFiles::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                                            ->get();
+                                            ->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $resultFiles = ResultFiles::where('is_deleted', false)->get();
+                $resultFiles = ResultFiles::where('is_deleted', false)->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -106,10 +109,10 @@ class ResultFilesController extends Controller
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $resultFiles = ResultFiles::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                                            ->where('id', $resultfile->id)->get();
+                                            ->where('id', $resultfile->id)->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $resultFiles = ResultFiles::where('is_deleted', false)->where('id', $resultfile->id)->get();
+                $resultFiles = ResultFiles::where('is_deleted', false)->where('id', $resultfile->id)->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -240,7 +243,7 @@ class ResultFilesController extends Controller
     }
     public function getBy_StudyId(Request $request){
         $resultFiles = ResultFiles::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id',$request->studyid)->get();
+                    ->where('study_id',$request->studyid)->paginate($paginationParams['per_page']);
         if ($resultFiles->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
@@ -254,7 +257,7 @@ class ResultFilesController extends Controller
     }
     public function getAll_StudyId(){
         $resultFiles = ResultFiles::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                    ->whereNotNull('study_id')->get();
+                    ->whereNotNull('study_id')->paginate($paginationParams['per_page']);
         if ($resultFiles->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
@@ -395,7 +398,7 @@ class ResultFilesController extends Controller
      */
     public function getResultFilesbyAnalysis(Request $request){
         try {
-            $resultfile = ResultFiles::where('is_deleted',false)->Where('analysis_id',$request->analysis)->get();
+            $resultfile = ResultFiles::where('is_deleted',false)->Where('analysis_id',$request->analysis)->paginate($paginationParams['per_page']);
             if ($resultfile->isEmpty()) {
                 return response()->json([
                     'success' => false,

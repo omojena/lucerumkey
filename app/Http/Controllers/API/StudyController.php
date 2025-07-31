@@ -19,6 +19,7 @@ use App\Models\StudyConfig;
 use App\Models\Subject;
 use App\Notifications\EmailStudyNotification;
 use App\Services\CompoundService;
+use App\Traits\PaginationTrait;
 use Carbon\Carbon;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -31,42 +32,51 @@ use Illuminate\Validation\Rule;
 
 class StudyController extends Controller
 {
+    use PaginationTrait;
     /**
      * Display a listing of the resource.
      */
-    public function index( CompoundService $compoundService)
+    public function index(Request $request, CompoundService $compoundService)
     {
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                    // Si el usuario es administrador, no se aplica filtro de empresa
-                    $study  = Study::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)
-                                    ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();
-                    $list_name = $compoundService->getCompoundStudyUsers();  
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        $paginationParams = $this->validatePaginationParams($request);
+        
+        // Verifica el rol del usuario
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $study  = Study::Where('is_deleted',false)
+                    ->where('ownercompany', Auth::user()->company_id)
+                    ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')
+                    ->paginate($paginationParams['per_page']);
+                $list_name = $compoundService->getCompoundStudyUsers();  
 
-                } elseif (Auth::user()->role == 4) {
-                    $study  = Study::Where('is_deleted',false)->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')->get();        
-                    $list_name = $compoundService->getCompoundStudyAdmin();    
+            } elseif (Auth::user()->role == 4) {
+                $study  = Study::Where('is_deleted',false)
+                    ->with('StudyConfig','Users','UsersLocked','StudySubjectFile','ECGFiles')
+                    ->paginate($paginationParams['per_page']);        
+                $list_name = $compoundService->getCompoundStudyAdmin();    
 
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }         
-        if ($study->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'message' => 'This model is associated with a company'
-            ], Response::HTTP_NO_CONTENT);
         } else {
-            // El registro no está vacío, devolver los recursos         
             return response()->json([
-                "Study" => StudyResource::collection($study),
-                "Names_Compound" => $list_name,                
-            ], Response::HTTP_OK);
-        }
+                'success' => false,
+                'message' => 'Unauthorized role.'
+            ], Response::HTTP_UNAUTHORIZED);
+        }         
+    if ($study->isEmpty()) {
+        // El registro está vacío, muestra un mensaje
+        return response()->json([
+            "success" => false,
+            'message' => 'This model is associated with a company'
+        ], Response::HTTP_NO_CONTENT);
+    } else {
+        // El registro no está vacío, devolver los recursos         
+        return response()->json([
+            "Study" => StudyResource::collection($study),
+            "Names_Compound" => $list_name,                
+        ], Response::HTTP_OK);
     }
+}
 
     /**
      * Store a newly created resource in storage.
@@ -538,7 +548,7 @@ class StudyController extends Controller
      * Get All Studies and locked user by
      */
     public function AllStudies(){
-        $study = Study::where('is_deleted',false)->where('locked',true)->with('Users')->get();
+        $study = Study::where('is_deleted',false)->where('locked',true)->with('Users')->paginate($paginationParams['per_page']);
         return AllStudiesResource::collection($study);
     }
 
@@ -551,7 +561,7 @@ class StudyController extends Controller
      * Get allStudies by OwnerCompany association
      */
     public function StudyByOwnercompany(Request $request){
-        $study = Study::where('is_deleted',false)->where('ownercompany',$request->company)->get();
+        $study = Study::where('is_deleted',false)->where('ownercompany',$request->company)->paginate($paginationParams['per_page']);
         return StudyResource::collection($study);
     }
 }

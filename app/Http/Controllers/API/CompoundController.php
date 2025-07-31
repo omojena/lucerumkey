@@ -8,6 +8,7 @@ use App\Http\Resources\CompoundResources;
 use App\Models\Compound;
 use App\Models\Dosage;
 use App\Models\Study;
+use App\Traits\PaginationTrait;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Broadcasting\BroadcastException;
@@ -23,38 +24,46 @@ use Illuminate\Validation\Rule;
 
 class CompoundController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('EfectonSleep')->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $compound = Compound::Where('is_deleted',false)->with('EfectonSleep')->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            if ($compound->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
-            } else {
-            // El registro no está vacío, devolver los recursos
-            return CompoundResources::collection($compound);
-        }
+        $paginationParams = $this->validatePaginationParams($request);
         
-        
+        // Verifica el rol del usuario
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+            // Si el usuario es un usuario normal, se aplica filtro de empresa
+            $compound = Compound::Where('is_deleted',false)
+                ->Where('ownercompany', Auth::user()->company_id)
+                ->with('EfectonSleep')
+                ->paginate($paginationParams['per_page']);
+        } elseif (Auth::user()->role == 4) {
+            // Si el usuario es administrador, no se aplica filtro de empresa
+            $compound = Compound::Where('is_deleted',false)
+                ->with('EfectonSleep')
+                ->paginate($paginationParams['per_page']);
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized role.'
+            ], Response::HTTP_UNAUTHORIZED);
+        } 
+        if ($compound->isEmpty()) 
+        {
+            return response()->json([
+                "success" => false,
+                'mensaje' => 'This model is empty'
+            ], Response::HTTP_NO_CONTENT);
+        } else {
+        // El registro no está vacío, devolver los recursos
+        return CompoundResources::collection($compound);
     }
+    
+    
+}
 
     /**
      * Store a newly created resource in storage.

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Traits\PaginationTrait;
 /**
  * Class AnalysisController
  * @package App\Http\Controllers
@@ -33,6 +34,7 @@ use Illuminate\Validation\Rule;
 
 class AnalysisController extends Controller
 {
+    use PaginationTrait;
     /**
      * @OA\Get(
      *     path="/api/v1/analysis",
@@ -50,15 +52,16 @@ class AnalysisController extends Controller
      * )
      */
 
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         // Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get();
+                $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->get();
+                $analysis = Analysis::Where('is_deleted',false)->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -257,7 +260,7 @@ class AnalysisController extends Controller
                                     ->where('is_deleted', false)
                                     ->where('ownercompany', Auth::user()->company_id)   
                                     ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
-                            })->get();
+                            })->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
                 $analysis = Analysis::where('is_deleted', false)
@@ -266,7 +269,7 @@ class AnalysisController extends Controller
                                     ->from('analysis_requests')  // Asegúrate de que el nombre de la tabla sea correcto
                                     ->where('is_deleted', false)
                                     ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
-                            })->get();
+                            })->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -290,7 +293,7 @@ class AnalysisController extends Controller
      */
     public function getByAnalysisRequest(Request $request){
         try {
-                $analysis = Analysis::Where('is_deleted',false)->where('request_id',$request->requestid)->get();
+                $analysis = Analysis::Where('is_deleted',false)->where('request_id',$request->requestid)->paginate($paginationParams['per_page']);
                 if ($analysis->isEmpty()) {
                     return response()->json([
                         'success' => false,

@@ -22,9 +22,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log as FacadesLog;
 use Illuminate\Broadcasting\BroadcastException;
+use App\Traits\PaginationTrait;
 
 class AutenticateController extends Controller
 {
+    use PaginationTrait;
 
     /**Autenticacion de usuario */
     /**
@@ -97,7 +99,7 @@ class AutenticateController extends Controller
                 $username = $user->username;
                 $user = $user;
                 $id = $user->id;
-                $result = User::where('id',$id)->with('Company')->get();
+                $result = User::where('id',$id)->with('Company')->paginate($paginationParams['per_page']);
                 $company = UserResource::collection($result);
                 return response()->json(compact('id', 'username', 'user','company','token')); 
     

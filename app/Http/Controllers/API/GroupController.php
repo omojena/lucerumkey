@@ -15,23 +15,26 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use PhpParser\Node\Stmt\While_;
+use App\Traits\PaginationTrait;
 
 class GroupController extends Controller
 {
+    use PaginationTrait;
     
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
+    public function index(Request $request) {
+        $paginationParams = $this->validatePaginationParams($request);
+        
         	// Verifica el rol del usuario
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                        ->with('Study')->get();
+                        ->with('Study')->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
-                $group = Group::Where('is_deleted',false)->with('Study')->get();
+                $group = Group::Where('is_deleted',false)->with('Study')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -49,9 +52,10 @@ class GroupController extends Controller
             return GroupResource::collection($group);        
     }
 
-    public function index_is_deleted()
+    public function index_is_deleted(Request $request)
     {
-        $group = Group::Where('is_deleted',true)->get();
+        $paginationParams = $this->validatePaginationParams($request);
+        $group = Group::Where('is_deleted',true)->paginate($paginationParams['per_page']);
         if($group->isEmpty()){
             return response()->json(["message" => "This model is empty"]);
         }
@@ -118,11 +122,11 @@ class GroupController extends Controller
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $group = Group::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$group->id)
-                            ->with('Study')->get();
+                            ->with('Study')->paginate($paginationParams['per_page']);
             } elseif (Auth::user()->role == 4) {
                 // Si el usuario es administrador, no se aplica filtro de empresa
                 $group = Group::Where('is_deleted',false)->Where('id',$group->id)
-                            ->with('Study')->get();
+                            ->with('Study')->paginate($paginationParams['per_page']);
             } else {
                 return response()->json([
                     'success' => false,
@@ -249,14 +253,14 @@ class GroupController extends Controller
                     $this->reubicar_index_deleted($studyid,$index_eliminado);
 
                     /**Delete all experimentals by group */
-                    /* $experimentals = ExperimentalCondition::where('group_id',$request->group)->get();
+                    /* $experimentals = ExperimentalCondition::where('group_id',$request->group)->paginate($paginationParams['per_page']);
                         foreach($experimentals as $experimental){
                             $experimental->is_deleted = true;
                             $experimental->save();
                         }*/
 
                         /**Delete all subjects by group */
-                        /*$subjects = Subject::where('group_id',$request->group)->get();
+                        /*$subjects = Subject::where('group_id',$request->group)->paginate($paginationParams['per_page']);
                         foreach($subjects as $subject){
                             $subject->is_deleted = true;
                             $subject->save();
@@ -336,7 +340,7 @@ class GroupController extends Controller
             $group = Group::Where('is_deleted',false)
                         ->Where('ownercompany', Auth::user()->company_id)
                         ->where('study_id',$request->studyid)
-                        ->get();
+                        ->paginate($paginationParams['per_page']);
             if ($group->isEmpty()) {
                 return response()->json([
                     'success' => false,
@@ -360,7 +364,7 @@ class GroupController extends Controller
         $group = Group::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')
-                    ->get();
+                    ->paginate($paginationParams['per_page']);
         if ($group->isEmpty()) {
             // El registro está vacío, muestra un mensaje
             return response()->json([
@@ -388,7 +392,7 @@ class GroupController extends Controller
             }
             $groups = Group::where('is_deleted', false)
                         ->where('study_id', $request->studyid)
-                        ->get();
+                        ->paginate($paginationParams['per_page']);
 
             if ($groups->isEmpty()) {
                 return response()->json([
