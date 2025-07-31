@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 
 use App\Events\LoginUserEvent;
 use App\Events\SpecieDelete;
+use App\Events\GenInfCrudEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SpecieResource;
 use App\Models\Specie;
@@ -67,6 +68,13 @@ class SpecieController extends Controller
             $specie->createdby      = Auth::user()->id;
             $specie->lastupdatedby  = Auth::user()->id;
             $specie->save();
+        
+            // Broadcast WebSocket event
+            try {
+                broadcast(new GenInfCrudEvent('CREATE', $specie));
+            } catch (\Exception $e) {
+                Log::error('WebSocket broadcasting error: ' . $e->getMessage());
+            }
         
             return response()->json([
                 "success" => true,
@@ -137,6 +145,13 @@ class SpecieController extends Controller
             $specie->lastupdatedby      = Auth::user()->id;
             $specie->save();
         
+            // Broadcast WebSocket event
+            try {
+                broadcast(new GenInfCrudEvent('UPDATE', $specie));
+            } catch (\Exception $e) {
+                Log::error('WebSocket broadcasting error: ' . $e->getMessage());
+            }
+        
             return response()->json([
                 "success" => true,
                 "specie" => $specie->id,
@@ -161,6 +176,14 @@ class SpecieController extends Controller
             DB::beginTransaction();
         
             $specie = Specie::Where('is_deleted', false)->findOrFail($request->specie);
+            
+            // Broadcast WebSocket event before deletion
+            try {
+                broadcast(new GenInfCrudEvent('DELETE', $specie));
+            } catch (\Exception $e) {
+                Log::error('WebSocket broadcasting error: ' . $e->getMessage());
+            }
+            
             $specie->delete();            
             
             DB::commit();

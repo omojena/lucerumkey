@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
+use App\Events\GenInfCrudEvent;
+use Illuminate\Support\Facades\Log;
 
 class StrainController extends Controller
 {
@@ -60,6 +62,13 @@ class StrainController extends Controller
                 $strain->createdby      = Auth::user()->id;
                 $strain->lastupdatedby  = Auth::user()->id;
                 $strain->save();
+        
+                // Broadcast WebSocket event
+                try {
+                    broadcast(new GenInfCrudEvent('CREATE', $strain));
+                } catch (\Exception $e) {
+                    Log::error('WebSocket broadcasting error: ' . $e->getMessage());
+                }
         
                 return response()->json([
                     "success" => true,
@@ -148,6 +157,13 @@ class StrainController extends Controller
                 $strain->lastupdatedby  = Auth::user()->id;
                 $strain->save();
 
+                // Broadcast WebSocket event
+                try {
+                    broadcast(new GenInfCrudEvent('UPDATE', $strain));
+                } catch (\Exception $e) {
+                    Log::error('WebSocket broadcasting error: ' . $e->getMessage());
+                }
+
                 return response()->json([
                     "success" => true,
                     "strain" => $strain->id,
@@ -180,6 +196,14 @@ class StrainController extends Controller
         try {
             DB::beginTransaction();
             $strain = Strain::Where('is_deleted', false)->findorfail($request->strain);
+            
+            // Broadcast WebSocket event before deletion
+            try {
+                broadcast(new GenInfCrudEvent('DELETE', $strain));
+            } catch (\Exception $e) {
+                Log::error('WebSocket broadcasting error: ' . $e->getMessage());
+            }
+            
             $strain->delete();
 
             DB::commit();

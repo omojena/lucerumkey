@@ -33,3 +33,7 @@ Broadcast::channel('compound_sub_class', function ($compound_sub_class) {
 Broadcast::channel('compound', function ($compound) {
     return true;
 });
+
+Broadcast::channel('genInf_channel', function () {
+    return true;
+});
