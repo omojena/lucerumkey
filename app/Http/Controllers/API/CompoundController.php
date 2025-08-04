@@ -6,29 +6,30 @@ namespace App\Http\Controllers\API;
  * @OA\PathItem(path="/api/v1/compounds")
  */
 
-use App\Events\ModelCrudCompundEvent;
-use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCompoundRequest;
+use App\Http\Requests\UpdateCompoundRequest;
 use App\Http\Resources\CompoundResources;
 use App\Models\Compound;
-use App\Models\Dosage;
-use App\Models\Study;
+use App\Services\CompoundService;
 use App\Traits\PaginationTrait;
-use Carbon\Carbon;
 use Exception;
-use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Log;
 
-class CompoundController extends Controller
+class CompoundController extends BaseApiController
 {
     use PaginationTrait;
+
+    protected CompoundService $compoundService;
+
+    public function __construct(CompoundService $compoundService)
+    {
+        $this->compoundService = $compoundService;
+    }
     
     /**
      * @OA\Get(
@@ -79,39 +80,32 @@ class CompoundController extends Controller
      */
     public function index(Request $request)
     {
-        $paginationParams = $this->validatePaginationParams($request);
-        
-        // Verifica el rol del usuario
-        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-            // Si el usuario es un usuario normal, se aplica filtro de empresa
-            $compound = Compound::Where('is_deleted',false)
-                ->Where('ownercompany', Auth::user()->company_id)
-                ->with('EfectonSleep')
-                ->paginate($paginationParams['per_page']);
-        } elseif (Auth::user()->role == 4) {
-            // Si el usuario es administrador, no se aplica filtro de empresa
-            $compound = Compound::Where('is_deleted',false)
-                ->with('EfectonSleep')
-                ->paginate($paginationParams['per_page']);
-        } else {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized role.'
-            ], Response::HTTP_UNAUTHORIZED);
-        } 
-        if ($compound->isEmpty()) 
-        {
-            return response()->json([
-                "success" => false,
-                'mensaje' => 'This model is empty'
-            ], Response::HTTP_NO_CONTENT);
-        } else {
-        // El registro no está vacío, devolver los recursos
-        return CompoundResources::collection($compound);
+        try {
+            $paginationParams = $this->validatePaginationParams($request);
+            $compounds = $this->compoundService->getAllCompounds($paginationParams['per_page']);
+            
+            if ($compounds->isEmpty()) {
+                return $this->noContentResponse('No compounds available');
+            }
+            
+            $response = [
+                'success' => true,
+                'data' => CompoundResources::collection($compounds),
+                'message' => 'Compounds retrieved successfully',
+                'current_page' => $compounds->currentPage(),
+                'per_page' => $compounds->perPage(),
+                'total' => $compounds->total(),
+                'last_page' => $compounds->lastPage(),
+                'from' => $compounds->firstItem(),
+                'to' => $compounds->lastItem(),
+            ];
+            
+            return response()->json($response, 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching compounds: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error retrieving compounds');
+        }
     }
-    
-    
-}
 
     /**
      * @OA\Post(
@@ -239,87 +233,22 @@ class CompoundController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreCompoundRequest $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
-                'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
-                'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
-                'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
-                'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
-                'targetselectivity'     => 'nullable|min:1|string',
-                'synonyms'              => 'nullable|min:1|string',
-                'tradenames'            => 'nullable|min:1|string',
-                'chemicalstructure'     => 'nullable|min:1|string',
-                'casregistrynumber'     => 'nullable|min:1|string', 
-                'indication'            =>'nullable|min:1|string',
-                'bioactivity'           =>'nullable|min:1|string',
-                'description'           =>'nullable|min:1|string',
-                'abusepotential'        =>'required|boolean',
-                'name'                  => ['required','string','min:1','max:255',
-                                            /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                            no se puede repetir ese nombre*/
-                                            Rule::unique('compounds')->where(function ($query) use ($request) {
-                                                return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                            }),
-                                        ],    
-            ]);
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }else{
-                $compound = new Compound();
-                $compound->name                 = $request->name;
-                $compound->uid                  = Hash::make($request->name);
-                $compound->effectonsleep_id     = $request->effectonsleepid;
-                $compound->compoundclass_id     = $request->compoundclassid;
-                $compound->compoundsubclass_id  = $request->compoundsubclassid;
-                $compound->target_id            = $request->targetid;
-                $compound->targetselectivity    = $request->targetselectivity;
-                $compound->synonyms             = $request->synonyms;
-                $compound->tradenames           = $request->tradenames;
-                $compound->chemicalstructure    = $request->chemicalstructure;
-                $compound->casregistrynumber    = $request->casregistrynumber;
-                $compound->indication           = $request->indication;
-                $compound->description          = $request->description;
-                $compound->bioactivity          = $request->bioactivity;
-                $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
-                $compound->createdby            = Auth::user()->id;
-                $compound->lastupdatedby        = Auth::user()->id;
-                $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $compound->save();
-
-                /*Event websocket */ 
-                try {                               
-                    broadcast(New ModelCrudCompundEvent('CREATE',$compound))->toOthers();
-                } catch (BroadcastException $e) {
-                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
-                        'error'   => $e->getMessage(),
-                    ], 500);
-                }                
-    
-                return response()->json([
-                    "success"       => true,
-                    "Compoundid"    => $compound->id,
-                    "message"           => "Created successfully"
-                ], Response::HTTP_CREATED);
-            }            
-        } catch (\Throwable $th) {
-            throw $th;
-
+            $compound = $this->compoundService->createCompound(
+                $request->validated(),
+                Auth::user()
+            );
+            
+            return $this->createdResponse(
+                ['id' => $compound->id],
+                'Compound created successfully'
+            );
         } catch (Exception $e) {
-            return response()->json([
-                "success"       => false,
-                "message" => "An error occurred: " . $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            Log::error('Error creating compound: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error creating compound');
         }
-        
     }
 
     /**
@@ -362,39 +291,17 @@ class CompoundController extends Controller
     public function show(Compound $compound)
     {
         try {
-            		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                                ->Where('id',$compound->id)->with('EfectonSleep')->get(); 
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $compound = Compound::Where('is_deleted',false)->Where('id',$compound->id)->with('EfectonSleep')->get(); 
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            if ($compound->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
-            }          
-            // El registro no está vacío, devolver los recursos
-            return CompoundResources::collection(collect($compound));
+            $compound = $this->compoundService->getCompoundById($compound->id);
             
-        } catch (\Throwable $th) {
-            throw $th;
-
-        } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-}
+            if (!$compound) {
+                return $this->notFoundResponse('Compound not found');
+            }
+            
+            return new CompoundResources($compound);
+        } catch (Exception $e) {
+            Log::error('Error fetching compound: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error retrieving compound');
+        }
     }
 
     /**
@@ -535,98 +442,22 @@ class CompoundController extends Controller
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateCompoundRequest $request, Compound $compound)
     {
         try {
-            $compound = Compound::findorfail($request->compound);
-            $validator = Validator::make($request->all(), [
-                'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
-                'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
-                'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
-                'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
-                'targetselectivity'     => 'nullable|min:1|string',
-                'synonyms'              => 'nullable|min:1|string',
-                'tradenames'            => 'nullable|min:1|string',
-                'chemicalstructure'     => 'nullable|min:1|string',
-                'casregistrynumber'     => 'nullable|min:1|string', 
-                'indication'            =>'nullable|min:1|string',
-                'bioactivity'           =>'nullable|min:1|string',
-                'description'           =>'nullable|min:1|string',
-                'abusepotential'        =>'required|boolean',
-                'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
-                'name'                  => ['required','string','min:3','max:255',
-                                            /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                            no se puede repetir ese nombre*/
-                                            Rule::unique('compounds')->where(function ($query) use ($request) {
-                                                return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                            })->ignore($compound->id),
-                                        ],    
-            ]);
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }elseif($compound->ownercompany == Auth::user()->company_id){
-                $compound->name                 = $request->name;
-                $compound->uid                  = Hash::make($request->name);
-                $compound->effectonsleep_id     = $request->effectonsleepid;
-                $compound->compoundclass_id     = $request->compoundclassid;
-                $compound->compoundsubclass_id  = $request->compoundsubclassid;
-                $compound->target_id            = $request->targetid;
-                $compound->targetselectivity    = $request->targetselectivity;
-                $compound->synonyms             = $request->synonyms;
-                $compound->tradenames           = $request->tradenames;
-                $compound->chemicalstructure    = $request->chemicalstructure;
-                $compound->casregistrynumber    = $request->casregistrynumber;
-                $compound->indication           = $request->indication;
-                $compound->description          = $request->description;
-                $compound->bioactivity          = $request->bioactivity;
-                $compound->abusepotential       = $request->has('abusepotential') ? $request->abusepotential : false;
-                $compound->createdby            = Auth::user()->id;
-                $compound->lastupdatedby        = Auth::user()->id;
-                $compound->ownercompany         = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $compound->save();
-
-                /*Event websocket */ 
-                try {                               
-                    broadcast(New ModelCrudCompundEvent('UPDATE',$compound))->toOthers();
-                } catch (BroadcastException $e) {
-                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
-                        'error'   => $e->getMessage(),
-                    ], 500);
-                }
-                
-    
-                return response()->json([
-                    "success"   => true,
-                    "compound"  => $compound->id,
-                    "message"       => "Update successfully"
-                ], Response::HTTP_OK);
-            }else{
-                return response()->json([
-                    "success" => false,
-                    "message" => "This user does not have an associated company."
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-        } catch (\Throwable $th) {
-            throw $th;
-
-        } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
-
-        } catch (\Exception $e){
-            return response()->json([
-                "success"       => false,
-                "message" => "An error occurred: " . $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            $updatedCompound = $this->compoundService->updateCompound(
+                $compound,
+                $request->validated(),
+                Auth::user()
+            );
+            
+            return $this->successResponse(
+                ['id' => $updatedCompound->id],
+                'Compound updated successfully'
+            );
+        } catch (Exception $e) {
+            Log::error('Error updating compound: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error updating compound');
         }
     }
 
@@ -665,62 +496,28 @@ class CompoundController extends Controller
      *     )
      * )
      */
-    public function destroy(Request $request)
+    public function destroy(Compound $compound)
     {
         try {
-            DB::beginTransaction();
-            $compound = Compound::Where('is_deleted', false)->findorfail($request->compound);
-            $dosage = Dosage::Where('is_deleted', false)->where('compound_id',$request->compound)->get();
-            if($dosage->isNotEmpty()){
-                return response()->json([
-                    "success"   => false,
-                    "message"   => "Cannot delete Compound because it is referenced by other records."
-            ], Response::HTTP_OK);
-            }else{
-                $compound->is_deleted = true;
-                try {                               
-                    broadcast(New ModelCrudCompundEvent('DELETE',$compound))->toOthers();
-                } catch (BroadcastException $e) {
-                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
-                        'error'   => $e->getMessage(),
-                    ], 500);
-                }
-                
-                $compound->is_deleted = true;
-                $compound->save();
-
-                DB::commit();
-                
-                return response()->json([
-                    "success"   => true,
-                    "compound"  => $compound->id,
-                    "message"   => "Deleted successfully"
-                ], Response::HTTP_OK);
+            $this->compoundService->deleteCompound($compound, Auth::user());
+            
+            return $this->successResponse(
+                ['id' => $compound->id],
+                'Compound deleted successfully'
+            );
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('Compound not found');
+        } catch (QueryException $e) {
+            if ($e->getCode() === '23503') {
+                return $this->errorResponse(
+                    'Cannot delete compound because it is referenced by other records',
+                    Response::HTTP_CONFLICT
+                );
             }
-            
-        }catch(ModelNotFoundException $e){
-            DB::rollBack();
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
-            
-        }catch(QueryException $e){
-            DB::rollBack();
-            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
-                return response()->json([
-                    "success" => false,
-                    "message" => "Cannot delete Compound because it is referenced by other records."
-                ], Response::HTTP_CONFLICT);
-            }    
-            // Manejar otros errores de consulta
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('Database error occurred');
+        } catch (Exception $e) {
+            Log::error('Error deleting compound: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error deleting compound');
         }
     }
 

@@ -16,6 +16,7 @@ class Kernel extends HttpKernel
         'quality'               => \App\Http\Middleware\QualityControlMiddleware::class,
         'update.last.active'    => \App\Http\Middleware\UpdateLastActiveToken::class,
         'checkStudyLock'        => \App\Http\Middleware\CheckStudyLockMiddleware::class,
+        'api.rate.limit'        => \App\Http\Middleware\ApiRateLimitMiddleware::class,
     ];
     /**
      * The application's global HTTP middleware stack.

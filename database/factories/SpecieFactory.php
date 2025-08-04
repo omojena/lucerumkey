@@ -17,7 +17,12 @@ class SpecieFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name' => $this->faker->unique()->word . ' ' . $this->faker->word,
+            'description' => $this->faker->sentence,
+            'ownercompany' => 1,
+            'is_deleted' => false,
+            'createdby' => 1,
+            'lastupdatedby' => 1,
         ];
     }
 }

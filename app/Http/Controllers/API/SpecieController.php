@@ -6,28 +6,30 @@ namespace App\Http\Controllers\API;
  * @OA\PathItem(path="/api/v1/species")
  */
 
-use App\Events\LoginUserEvent;
-use App\Events\SpecieDelete;
-use App\Events\GenInfCrudEvent;
-use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreSpecieRequest;
+use App\Http\Requests\UpdateSpecieRequest;
 use App\Http\Resources\SpecieResource;
 use App\Models\Specie;
-use App\Models\Subject;
-use Carbon\Carbon;
+use App\Services\SpecieService;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
 use App\Traits\PaginationTrait;
 
-class SpecieController extends Controller
+class SpecieController extends BaseApiController
 {
     use PaginationTrait;
+
+    protected SpecieService $specieService;
+
+    public function __construct(SpecieService $specieService)
+    {
+        $this->specieService = $specieService;
+    }
     
     /**
      * @OA\Get(
@@ -77,19 +79,31 @@ class SpecieController extends Controller
      * )
      */
     public function index(Request $request) {
-        $paginationParams = $this->validatePaginationParams($request);
-        
-        	$specie = Specie::Where('is_deleted',false)->paginate($paginationParams['per_page']);        
-            if($specie->isEmpty()){
-                // El registro está vacío, muestra un mensaje
-                return response()->json([
-                    "success" => false,
-                    'messages' => 'This model is empty'
-                ]);
+        try {
+            $paginationParams = $this->validatePaginationParams($request);
+            $species = $this->specieService->getAllSpecies($paginationParams['per_page']);
+            
+            if ($species->isEmpty()) {
+                return $this->noContentResponse('No species available');
             }
-            // El registro no está vacío, devolver los recursos
-            return SpecieResource::collection($specie);
-        
+            
+            $response = [
+                'success' => true,
+                'data' => SpecieResource::collection($species),
+                'message' => 'Species retrieved successfully',
+                'current_page' => $species->currentPage(),
+                'per_page' => $species->perPage(),
+                'total' => $species->total(),
+                'last_page' => $species->lastPage(),
+                'from' => $species->firstItem(),
+                'to' => $species->lastItem(),
+            ];
+            
+            return response()->json($response, 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching species: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error retrieving species');
+        }
     }
     
     /**
@@ -142,47 +156,21 @@ class SpecieController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreSpecieRequest $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'name'          => 'required|string|max:255|min:3',
-                'description'   => 'required|string|max:255|min:3',
-            ]);
-        
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422);
-            }
-        
-            $specie = new Specie();
-            $specie->name           = $request->name;
-            $specie->description    = $request->description;
-            $specie->createdby      = Auth::user()->id;
-            $specie->lastupdatedby  = Auth::user()->id;
-            $specie->save();
-        
-            // Broadcast WebSocket event
-            try {
-                broadcast(new GenInfCrudEvent('CREATE', $specie));
-            } catch (\Exception $e) {
-                Log::error('WebSocket broadcasting error: ' . $e->getMessage());
-            }
-        
-            return response()->json([
-                "success" => true,
-                "specie" => $specie->id,
-                "message" => "Created successfully"
-            ], Response::HTTP_CREATED);
+            $specie = $this->specieService->createSpecie(
+                $request->validated(),
+                Auth::user()
+            );
             
+            return $this->createdResponse(
+                ['id' => $specie->id],
+                'Species created successfully'
+            );
         } catch (Exception $e) {
-            // Manejar cualquier excepción que pueda ocurrir
-            Log::error('Error al crear la especie: ' . $e->getMessage());
-            return response()->json([
-                'error' => 'An error occurred while created the species',
-            ], 500);
+            Log::error('Error creating species: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error creating species');
         }
     }
 
@@ -225,27 +213,17 @@ class SpecieController extends Controller
      */
     public function show(Specie $specie)
     {
-        try{
-            $specie = Specie::Where('is_deleted',false)->Where('id',$specie->id)->paginate($paginationParams['per_page']);
-            if ($specie->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
+        try {
+            $specie = $this->specieService->getSpecieById($specie->id);
+            
+            if (!$specie) {
+                return $this->notFoundResponse('Species not found');
             }
-    
-            // El registro no está vacío, devolver los recursos
-            return SpecieResource::collection(collect($specie));
-
-        } catch (\Throwable $th) {
-            return $th;
-
-        } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
+            
+            return new SpecieResource($specie);
+        } catch (Exception $e) {
+            Log::error('Error fetching species: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error retrieving species');
         }
     }
 
@@ -306,40 +284,19 @@ class SpecieController extends Controller
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateSpecieRequest $request, Specie $specie)
     {
         try {
-            $specie = Specie::findOrFail($request->specie);
-        
-            $validator = Validator::make($request->all(), [
-                'name'          => 'required|string|max:255|min:3',
-                'description'   => 'required|string|max:255|min:3',
-            ]);
-        
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422);
-            }
-        
-            $specie->name               = $request->name;
-            $specie->description        = $request->description;
-            $specie->lastupdatedby      = Auth::user()->id;
-            $specie->save();
-        
-            // Broadcast WebSocket event
-            try {
-                broadcast(new GenInfCrudEvent('UPDATE', $specie));
-            } catch (\Exception $e) {
-                Log::error('WebSocket broadcasting error: ' . $e->getMessage());
-            }
-        
-            return response()->json([
-                "success" => true,
-                "specie" => $specie->id,
-                "message" => "Update successfully"
-            ], Response::HTTP_OK);
+            $updatedSpecie = $this->specieService->updateSpecie(
+                $specie,
+                $request->validated(),
+                Auth::user()
+            );
+            
+            return $this->successResponse(
+                ['id' => $updatedSpecie->id],
+                'Species updated successfully'
+            );
 
         } catch (Exception $e) {
             // Manejar cualquier excepción que pueda ocurrir
@@ -390,49 +347,28 @@ class SpecieController extends Controller
      *     )
      * )
      */
-    public function destroy(Request $request)
+    public function destroy(Specie $specie)
     {
         try {
-            DB::beginTransaction();
-        
-            $specie = Specie::Where('is_deleted', false)->findOrFail($request->specie);
+            $this->specieService->deleteSpecie($specie, Auth::user());
             
-            // Broadcast WebSocket event before deletion
-            try {
-                broadcast(new GenInfCrudEvent('DELETE', $specie));
-            } catch (\Exception $e) {
-                Log::error('WebSocket broadcasting error: ' . $e->getMessage());
-            }
-            
-            $specie->delete();            
-            
-            DB::commit();
-            return response()->json([
-                "success" => true,
-                "specie" => $specie->id,
-                "message"   => "Deleted successfully"
-            ], Response ::HTTP_OK);
-
-        } catch(ModelNotFoundException $e){
-            DB::rollBack();
-            return response()->json([
-                "success" => false,
-                "message" => "Specie not found."
-            ], Response::HTTP_NOT_FOUND);
-
+            return $this->successResponse(
+                ['id' => $specie->id],
+                'Species deleted successfully'
+            );
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('Species not found');
         } catch (QueryException $e) {
-            DB::rollBack();
-            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
-                return response()->json([
-                    "success" => false,
-                    "message" => "Cannot delete Specie because it is referenced by other records."
-                ], Response::HTTP_CONFLICT);
-            }    
-            // Manejar otros errores de consulta
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: ". $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            if ($e->getCode() === '23503') {
+                return $this->errorResponse(
+                    'Cannot delete species because it is referenced by other records',
+                    Response::HTTP_CONFLICT
+                );
+            }
+            return $this->serverErrorResponse('Database error occurred');
+        } catch (Exception $e) {
+            Log::error('Error deleting species: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error deleting species');
         }
     }
 }

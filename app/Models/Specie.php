@@ -13,7 +13,7 @@ class Specie extends Model implements AuditableContract
     use HasFactory, Auditable ;
 
     protected $fillable =[
-            'name', 'description' , 'createdby', 'ownercompany', 'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
+            'name', 'description' , 'createdby', 'ownercompany', 'lastupdatedby', 'is_deleted', 'created_at', 'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [

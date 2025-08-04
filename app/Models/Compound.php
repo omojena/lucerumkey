@@ -15,8 +15,8 @@ class Compound extends Model implements AuditableContract
 
     protected $fillable = [
         'uid','effectonsleep_id', 'compoundclass_id', 'compoundsubclass_id', 'target_id','targetselectivity', 'name', 
-        'synonyms', 'tradenames', 'chemicalstructure', 'casregistrynumber',  'indication', 'description', 'bioactivity',
-        'abusepotential', 'createdby', 'ownerCompany', 'lastUpdatedBy', 'created_at', 'updated_at', 'deleted_at'
+        'synonyms', 'tradenames', 'chemicalstructure', 'casregistrynumber', 'indication', 'description', 'bioactivity', 
+        'abusepotential', 'createdby', 'ownercompany', 'lastupdatedby', 'is_deleted', 'created_at', 'updated_at', 'deleted_at'
     ];
     
     protected $hidden = [

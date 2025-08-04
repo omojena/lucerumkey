@@ -18,22 +18,25 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 Broadcast::channel('studychannel', function ($user) {
-    return $user !== null;
+    return $user && $user->hasRole(['admin', 'quality', 'researcher']);
 });
 
-Broadcast::channel('company', function ($company) {
-    return true;
-});
-Broadcast::channel('compound_class', function ($compound_class) {
-    return true;
-});
-Broadcast::channel('compound_sub_class', function ($compound_sub_class) {
-    return true;
-});
-Broadcast::channel('compound', function ($compound) {
-    return true;
+Broadcast::channel('company', function ($user) {
+    return $user && $user->hasRole(['admin', 'quality']);
 });
 
-Broadcast::channel('genInf_channel', function () {
-    return true;
+Broadcast::channel('compound_class', function ($user) {
+    return $user && $user->hasRole(['admin', 'quality']);
+});
+
+Broadcast::channel('compound_sub_class', function ($user) {
+    return $user && $user->hasRole(['admin', 'quality']);
+});
+
+Broadcast::channel('compound', function ($user) {
+    return $user && $user->hasRole(['admin', 'quality', 'researcher']);
+});
+
+Broadcast::channel('genInf_channel', function ($user) {
+    return $user && $user->hasRole(['admin', 'quality']);
 });

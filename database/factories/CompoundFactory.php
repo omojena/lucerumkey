@@ -17,7 +17,16 @@ class CompoundFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name' => $this->faker->unique()->words(2, true) . ' ' . $this->faker->word,
+            'description' => $this->faker->sentence,
+            'compoundclass_id' => 1,
+            'compoundsubclass_id' => 1,
+            'casregistrynumber' => $this->faker->unique()->numerify('###-##-#'),
+            'abusepotential' => false,
+            'ownercompany' => 1,
+            'is_deleted' => false,
+            'createdby' => 1,
+            'lastupdatedby' => 1,
         ];
     }
 }
