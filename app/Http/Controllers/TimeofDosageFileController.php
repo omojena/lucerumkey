@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/time-of-dosage-files")
+ */
 use App\Models\TimeofDosageFile;
 use App\Http\Requests\StoreTimeofDosageFileRequest;
 use App\Http\Requests\UpdateTimeofDosageFileRequest;
@@ -22,7 +25,51 @@ class TimeofDosageFileController extends Controller
     use PaginationTrait;
     
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/time-of-dosage-files",
+     *     summary="Get all time of dosage files",
+     *     description="Returns a paginated list of time of dosage files with role-based access control",
+     *     tags={"TimeOfDosageFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time of dosage files retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/TimeofDosageFile")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No time of dosage files available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -55,7 +102,51 @@ class TimeofDosageFileController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/time-of-dosage-files",
+     *     summary="Create a new time of dosage file",
+     *     description="Creates a new time of dosage file record",
+     *     tags={"TimeOfDosageFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "file", "path"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="file",
+     *                 type="string",
+     *                 format="binary",
+     *                 description="File to upload"
+     *             ),
+     *             @OA\Property(
+     *                 property="path",
+     *                 type="string",
+     *                 description="File path",
+     *                 example="/uploads/dosage-files/"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Time of dosage file created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="TimeOfDosageFile", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Time of Dosage file created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -98,7 +189,38 @@ class TimeofDosageFileController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/time-of-dosage-files/{time_of_dosage_file}",
+     *     summary="Get a specific time of dosage file",
+     *     description="Returns the details of a specific time of dosage file by ID with role-based access control",
+     *     tags={"TimeOfDosageFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="time_of_dosage_file",
+     *         in="path",
+     *         description="Time of dosage file ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time of dosage file retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/TimeofDosageFile"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Time of dosage file not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -129,7 +251,63 @@ class TimeofDosageFileController extends Controller
         }
     }
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/time-of-dosage-files/{time_of_dosage_file}",
+     *     summary="Update a time of dosage file",
+     *     description="Updates an existing time of dosage file record",
+     *     tags={"TimeOfDosageFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="time_of_dosage_file",
+     *         in="path",
+     *         description="ID of the time of dosage file to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"study", "path"},
+     *             @OA\Property(
+     *                 property="study",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="file",
+     *                 type="string",
+     *                 format="binary",
+     *                 description="File to upload (optional)"
+     *             ),
+     *             @OA\Property(
+     *                 property="path",
+     *                 type="string",
+     *                 description="File path",
+     *                 example="/uploads/dosage-files/"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time of dosage file updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="TimeOfDosageFile", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Time of Dosage file updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Time of dosage file not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -170,7 +348,34 @@ class TimeofDosageFileController extends Controller
         }
     }
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/time-of-dosage-files/{time_of_dosage_file}",
+     *     summary="Delete a time of dosage file",
+     *     description="Permanently deletes a time of dosage file and removes it from storage",
+     *     tags={"TimeOfDosageFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="time_of_dosage_file",
+     *         in="path",
+     *         description="ID of the time of dosage file to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time of dosage file deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="TimeofDosageFileid", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Time of Dosage file deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Time of dosage file not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -195,6 +400,46 @@ class TimeofDosageFileController extends Controller
     }
     /**
      * Upload file by study associated
+     */
+    /**
+     * @OA\Post(
+     *     path="/api/v1/time-of-dosage-files/upload",
+     *     summary="Upload dosage file",
+     *     description="Uploads a dosage file for a specific study",
+     *     tags={"TimeOfDosageFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "file"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="file",
+     *                 type="string",
+     *                 format="binary",
+     *                 description="File to upload"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File uploaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File uploaded successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function upLoad_file_Dosage(Request $request)
     {
@@ -265,6 +510,35 @@ class TimeofDosageFileController extends Controller
 
     /**
      * Download Dicoms by study associated
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/time-of-dosage-files/download/{studyid}",
+     *     summary="Download dosage file by study",
+     *     description="Downloads a dosage file associated with a specific study",
+     *     tags={"TimeOfDosageFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="path",
+     *         description="Study ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File downloaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File downloaded successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="File not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function download_file_study($studyid)
     {

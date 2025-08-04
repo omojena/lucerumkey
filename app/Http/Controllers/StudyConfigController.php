@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/study-configs")
+ */
 use App\Models\StudyConfig;
 use App\Http\Requests\StoreStudyConfigRequest;
 use App\Http\Requests\UpdateStudyConfigRequest;
@@ -17,8 +20,53 @@ use App\Traits\PaginationTrait;
 class StudyConfigController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/study-configs",
+     *     summary="Get all study configs",
+     *     description="Returns a paginated list of study configs with role-based access control",
+     *     tags={"StudyConfigs"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study configs retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/StudyConfig")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="No study configs available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is associated with a company")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -48,7 +96,57 @@ class StudyConfigController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/study-configs",
+     *     summary="Create a new study config",
+     *     description="Creates a new study config record",
+     *     tags={"StudyConfigs"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "investigationtypeid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="investigationtypeid",
+     *                 type="integer",
+     *                 description="ID of the investigation type",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="extraconfig",
+     *                 type="object",
+     *                 description="Additional configuration (optional)",
+     *                 example={"key": "value"}
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company (optional)",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Study config created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="studyConfig", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -95,7 +193,35 @@ class StudyConfigController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/study-configs/{study_config}",
+     *     summary="Get a specific study config",
+     *     description="Returns the details of a specific study config by ID with role-based access control",
+     *     tags={"StudyConfigs"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study_config",
+     *         in="path",
+     *         description="Study config ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study config retrieved successfully",
+     *         @OA\JsonContent(ref="#/components/schemas/StudyConfig")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study config not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -126,7 +252,63 @@ class StudyConfigController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/study-configs/{study_config}",
+     *     summary="Update a study config",
+     *     description="Updates an existing study config record",
+     *     tags={"StudyConfigs"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study_config",
+     *         in="path",
+     *         description="ID of the study config to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "investigationtypeid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="investigationtypeid",
+     *                 type="integer",
+     *                 description="ID of the investigation type",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="extraconfig",
+     *                 type="object",
+     *                 description="Additional configuration (optional)",
+     *                 example={"key": "updated_value"}
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study config updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="studyConfig", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study config not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -176,7 +358,34 @@ class StudyConfigController extends Controller
         }
     }
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/study-configs/{study_config}",
+     *     summary="Delete a study config",
+     *     description="Soft deletes a study config by setting is_deleted to true",
+     *     tags={"StudyConfigs"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study_config",
+     *         in="path",
+     *         description="ID of the study config to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study config deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="studyConfig", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study config not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/dose-configs")
+ */
 use App\Models\DoseConfig;
 use App\Http\Requests\StoreDoseConfigRequest;
 use App\Http\Requests\UpdateDoseConfigRequest;
@@ -18,6 +21,54 @@ use App\Traits\PaginationTrait;
 class DoseConfigController extends Controller
 {
     use PaginationTrait;
+    
+    /**
+     * @OA\Get(
+     *     path="/api/v1/dose-configs",
+     *     summary="Get all dose configs",
+     *     description="Returns a paginated list of all non-deleted dose configs. Admin users see all configs, regular users see only configs from their company.",
+     *     tags={"Dose Configs"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Dose configs retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/DoseConfig")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No dose configs available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     /**
      * Display a listing of the resource.
      */
@@ -49,7 +100,83 @@ class DoseConfigController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/dose-configs",
+     *     summary="Create a new dose config",
+     *     description="Creates a new dose configuration for studies",
+     *     tags={"Dose Configs"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="studyconfigid",
+     *                 type="integer",
+     *                 description="ID of the study config (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="generalspeciesid",
+     *                 type="integer",
+     *                 description="ID of the general species (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="generalstrainid",
+     *                 type="integer",
+     *                 description="ID of the general strain (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="agedeterminationdate",
+     *                 type="string",
+     *                 format="date",
+     *                 description="Age determination date (optional)",
+     *                 example="2024-01-15"
+     *             ),
+     *             @OA\Property(
+     *                 property="studyinitiationdate",
+     *                 type="string",
+     *                 format="date",
+     *                 description="Study initiation date (optional, must be after 1990-01-01)",
+     *                 example="2024-01-15"
+     *             ),
+     *             @OA\Property(
+     *                 property="isagedateactive",
+     *                 type="boolean",
+     *                 description="Whether age date is active (optional)",
+     *                 example=true
+     *             ),
+     *             @OA\Property(
+     *                 property="eeguploadtype",
+     *                 type="string",
+     *                 description="EEG upload type (optional)",
+     *                 enum={"Granular", "Batch", "None"},
+     *                 example="None"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Dose config created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="doseConfig", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {

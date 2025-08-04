@@ -22,11 +22,45 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/users"
+ * )
+ */
 class UserController extends Controller
 {
     use PaginationTrait;
     
-    /**obtener usuarios */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/users/authenticated",
+     *     summary="Get authenticated user",
+     *     description="Returns the currently authenticated user information",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Authenticated user retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="user", ref="#/components/schemas/User")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Token expired, invalid, or absent",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="error", type="string", example="token_expired")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="error", type="string", example="user_not_found")
+     *         )
+     *     )
+     * )
+     */
     public function getAuthenticatedUser()
     {
         try {
@@ -43,6 +77,41 @@ class UserController extends Controller
         return response()->json(compact('user'));
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/users",
+     *     summary="Get all users",
+     *     description="Returns a paginated list of users with role-based filtering",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Users retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/User")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     )
+     * )
+     */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
         
@@ -60,7 +129,113 @@ class UserController extends Controller
     }
 
     /**
-     * Create a new user
+     * @OA\Post(
+     *     path="/api/v1/users",
+     *     summary="Create a new user",
+     *     description="Creates a new user account with role-based permissions",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name", "firstname", "lastname", "password", "password_confirmation", "email", "username"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="User's full name",
+     *                 example="John Doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="firstname",
+     *                 type="string",
+     *                 description="User's first name",
+     *                 example="John"
+     *             ),
+     *             @OA\Property(
+     *                 property="lastname",
+     *                 type="string",
+     *                 description="User's last name",
+     *                 example="Doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="role",
+     *                 type="integer",
+     *                 description="User role (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="password",
+     *                 type="string",
+     *                 description="User password (minimum 6 characters)",
+     *                 example="password123"
+     *             ),
+     *             @OA\Property(
+     *                 property="password_confirmation",
+     *                 type="string",
+     *                 description="Password confirmation",
+     *                 example="password123"
+     *             ),
+     *             @OA\Property(
+     *                 property="companyid",
+     *                 type="integer",
+     *                 description="ID of the company (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="verified",
+     *                 type="boolean",
+     *                 description="Whether the user is verified (optional, defaults to true)",
+     *                 example=true
+     *             ),
+     *             @OA\Property(
+     *                 property="dob",
+     *                 type="string",
+     *                 format="date",
+     *                 description="Date of birth (optional)",
+     *                 example="1990-01-01"
+     *             ),
+     *             @OA\Property(
+     *                 property="email",
+     *                 type="string",
+     *                 format="email",
+     *                 description="User's email address",
+     *                 example="john.doe@example.com"
+     *             ),
+     *             @OA\Property(
+     *                 property="username",
+     *                 type="string",
+     *                 description="Unique username",
+     *                 example="john.doe"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="User created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="This user created successfully"),
+     *             @OA\Property(property="id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Validation errors",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="name", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="firstname", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="lastname", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="password", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="email", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="username", type="array", @OA\Items(type="string"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -158,6 +333,40 @@ class UserController extends Controller
 
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/users/{user}",
+     *     summary="Get a specific user",
+     *     description="Returns the details of a specific user by ID with role-based access control",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="user",
+     *         in="path",
+     *         description="User ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="User retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/User"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function show(Request $request)
     {
         if(Auth::user()->role == 1 || Auth::user()->role == 3){
@@ -172,7 +381,114 @@ class UserController extends Controller
     }
 
     /**
-     * Updates the user
+     * @OA\Put(
+     *     path="/api/v1/users/{user}",
+     *     summary="Update a user",
+     *     description="Updates an existing user with role-based permissions and validation",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="user",
+     *         in="path",
+     *         description="ID of the user to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name", "firstname", "lastname", "companyid", "email", "username"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="User's full name",
+     *                 example="John Doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="firstname",
+     *                 type="string",
+     *                 description="User's first name",
+     *                 example="John"
+     *             ),
+     *             @OA\Property(
+     *                 property="lastname",
+     *                 type="string",
+     *                 description="User's last name",
+     *                 example="Doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="role",
+     *                 type="integer",
+     *                 description="User role (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="password",
+     *                 type="string",
+     *                 description="User password (optional)",
+     *                 example="newpassword123"
+     *             ),
+     *             @OA\Property(
+     *                 property="companyid",
+     *                 type="integer",
+     *                 description="ID of the company",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="verified",
+     *                 type="boolean",
+     *                 description="Whether the user is verified (optional)",
+     *                 example=true
+     *             ),
+     *             @OA\Property(
+     *                 property="email",
+     *                 type="string",
+     *                 format="email",
+     *                 description="User's email address",
+     *                 example="john.doe@example.com"
+     *             ),
+     *             @OA\Property(
+     *                 property="username",
+     *                 type="string",
+     *                 description="Unique username",
+     *                 example="john.doe"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="User updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="User updated successfully"),
+     *             @OA\Property(property="id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Validation errors",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="name", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="firstname", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="lastname", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="email", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="username", type="array", @OA\Items(type="string"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized or insufficient permissions",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="Not have permission to modify this user")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -342,6 +658,41 @@ class UserController extends Controller
     /**
      * Delete a user
      */
+    /**
+     * @OA\Delete(
+     *     path="/api/v1/users/{user}",
+     *     summary="Delete a user",
+     *     description="Soft deletes a user by setting is_deleted to true",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="user",
+     *         in="path",
+     *         description="ID of the user to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="User deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="User deleted successfully"),
+     *             @OA\Property(property="id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function destroy(Request $request)
     {
         try {
@@ -362,6 +713,35 @@ class UserController extends Controller
         }
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/api/v1/users/{user}/soft-delete",
+     *     summary="Soft delete a user",
+     *     description="Soft deletes a user and removes associated tokens and emails",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="user",
+     *         in="path",
+     *         description="ID of the user to soft delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="User soft deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="This user deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function destroysof(Request $request)
     {
         try {
@@ -392,6 +772,91 @@ class UserController extends Controller
     }
 
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/users/filter",
+     *     summary="Filter users",
+     *     description="Filters users based on various criteria with role-based access control",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="companyId",
+     *         in="query",
+     *         description="Filter by company ID",
+     *         required=false,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="userId",
+     *         in="query",
+     *         description="Filter by user ID",
+     *         required=false,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="name",
+     *         in="query",
+     *         description="Filter by full name",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Parameter(
+     *         name="firstname",
+     *         in="query",
+     *         description="Filter by first name",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Parameter(
+     *         name="lastname",
+     *         in="query",
+     *         description="Filter by last name",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Parameter(
+     *         name="username",
+     *         in="query",
+     *         description="Filter by username",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Parameter(
+     *         name="uid",
+     *         in="query",
+     *         description="Filter by UID",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Parameter(
+     *         name="dob",
+     *         in="query",
+     *         description="Filter by date of birth",
+     *         required=false,
+     *         @OA\Schema(type="string", format="date")
+     *     ),
+     *     @OA\Parameter(
+     *         name="verified",
+     *         in="query",
+     *         description="Filter by verification status",
+     *         required=false,
+     *         @OA\Schema(type="boolean")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Filtered users retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/User"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function filterUser(Request $request){
         $users = User::query();
 
@@ -436,6 +901,69 @@ class UserController extends Controller
         }
     }
 
+    /**
+     * @OA\Put(
+     *     path="/api/v1/users/change-password",
+     *     summary="Change user password",
+     *     description="Changes a user's password with old password verification",
+     *     tags={"Users"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"old_password", "userid", "new_password"},
+     *             @OA\Property(
+     *                 property="old_password",
+     *                 type="string",
+     *                 description="Current password",
+     *                 example="oldpassword123"
+     *             ),
+     *             @OA\Property(
+     *                 property="userid",
+     *                 type="integer",
+     *                 description="User ID",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="new_password",
+     *                 type="string",
+     *                 description="New password",
+     *                 example="newpassword123"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Password changed successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Password updated successfully.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Validation errors or incorrect current password",
+     *         @OA\JsonContent(
+     *             oneOf={
+     *                 @OA\Schema(
+     *                     @OA\Property(property="old_password", type="array", @OA\Items(type="string")),
+     *                     @OA\Property(property="userid", type="array", @OA\Items(type="string")),
+     *                     @OA\Property(property="new_password", type="array", @OA\Items(type="string"))
+     *                 ),
+     *                 @OA\Schema(
+     *                     @OA\Property(property="success", type="boolean", example=false),
+     *                     @OA\Property(property="message", type="string", example="The current password is incorrect.")
+     *                 )
+     *             }
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function changePassword(Request $request){
         try {
                 $validator = Validator::make($request->all(), [

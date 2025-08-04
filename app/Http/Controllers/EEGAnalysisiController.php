@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/eeg-analyses")
+ */
 use App\Models\EEGAnalysisi;
 use App\Http\Requests\StoreEEGAnalysisiRequest;
 use App\Http\Requests\UpdateEEGAnalysisiRequest;
-use App\Http\Resources\EEGAnalysisResource;
+use App\Http\Resources\EEGAnalysisiResource;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -21,6 +24,45 @@ class EEGAnalysisiController extends Controller
     use PaginationTrait;
     /**
      * Display a listing of the resource.
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/eeg-analyses",
+     *     summary="Get all EEG analyses",
+     *     description="Returns a paginated list of all non-deleted EEG analyses",
+     *     tags={"EEG Analyses"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="EEG analyses retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/EEGAnalysisi")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -45,7 +87,7 @@ class EEGAnalysisiController extends Controller
                 'message' => 'This model is empty.',
             ], Response::HTTP_NO_CONTENT);
         }
-            return EEGAnalysisResource::collection($eEGAnalysisi);
+            return EEGAnalysisiResource::collection($eEGAnalysisi);
         
     }
 
@@ -123,7 +165,7 @@ class EEGAnalysisiController extends Controller
             }
 
             
-            return EEGAnalysisResource::collection(collect([$eEGAnalysisi]));
+            return EEGAnalysisiResource::collection(collect([$eEGAnalysisi]));
         } catch (\Throwable $th) {
             throw $th;
         } catch (ModelNotFoundException $e){

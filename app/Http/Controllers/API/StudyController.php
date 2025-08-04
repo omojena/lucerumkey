@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\API;
 
+/**
+ * @OA\PathItem(path="/api/v1/studies")
+ */
+
 use App\Events\CreateApplicationDoseConfigEvent;
 use App\Events\CreateStudyConfigEvent;
 use App\Events\ModelCrudEvent;
@@ -33,8 +37,51 @@ use Illuminate\Validation\Rule;
 class StudyController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/studies",
+     *     summary="Get all studies",
+     *     description="Returns a paginated list of all non-deleted studies. Admin users see all studies, regular users see only studies from their company.",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Studies list retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="Study", type="array", @OA\Items(ref="#/components/schemas/Study")),
+     *             @OA\Property(property="Names_Compound", type="array", @OA\Items(type="object"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No studies available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is associated with a company")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request, CompoundService $compoundService)
     {
@@ -79,8 +126,112 @@ class StudyController extends Controller
 }
 
     /**
-     * Store a newly created resource in storage.
-     * @Request
+     * @OA\Post(
+     *     path="/api/v1/studies",
+     *     summary="Create a new study",
+     *     description="Creates a new study with configuration and emits WebSocket event",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"designid"},
+     *             @OA\Property(
+     *                 property="typeid",
+     *                 type="integer",
+     *                 description="ID of the study type",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="designid",
+     *                 type="integer",
+     *                 description="ID of the study design",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="analysistypeid",
+     *                 type="array",
+     *                 description="Array of analysis type IDs",
+     *                 @OA\Items(type="integer")
+     *             ),
+     *             @OA\Property(
+     *                 property="brainsigdatatype",
+     *                 type="array",
+     *                 description="Array of brain signal data type IDs",
+     *                 @OA\Items(type="integer")
+     *             ),
+     *             @OA\Property(
+     *                 property="biosignalid",
+     *                 type="array",
+     *                 description="Array of biosignal IDs",
+     *                 @OA\Items(type="integer")
+     *             ),
+     *             @OA\Property(
+     *                 property="datatype",
+     *                 type="string",
+     *                 description="Data type",
+     *                 example="ECG"
+     *             ),
+     *             @OA\Property(
+     *                 property="valid",
+     *                 type="boolean",
+     *                 description="Study validity",
+     *                 example=true
+     *             ),
+     *             @OA\Property(
+     *                 property="datacollectionf",
+     *                 type="string",
+     *                 description="Data collection facility",
+     *                 example="Facility A"
+     *             ),
+     *             @OA\Property(
+     *                 property="studyresultstate",
+     *                 type="integer",
+     *                 description="Study result state",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="version",
+     *                 type="integer",
+     *                 description="Study version",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="configid",
+     *                 type="integer",
+     *                 description="ID of the study configuration",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="state",
+     *                 type="string",
+     *                 description="Study state",
+     *                 example="Draft"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Study created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="study", type="integer", example=1),
+     *             @OA\Property(property="studyconfig", type="integer", example=1),
+     *             @OA\Property(property="applicationdose", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error or WebSocket error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     { 
@@ -205,7 +356,42 @@ class StudyController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/studies/{study}",
+     *     summary="Get a specific study",
+     *     description="Returns the details of a specific study by ID with related data",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study",
+     *         in="path",
+     *         description="Study ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="study", ref="#/components/schemas/Study"),
+     *             @OA\Property(property="compound_names", type="string", example="Compound A, Compound B")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="Study not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="Both study and dosage list are empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Study $study)
     {
@@ -462,6 +648,24 @@ class StudyController extends Controller
         }        
                 
     }
+    /**
+     * @OA\Get(
+     *     path="/api/v1/studies/unlocked",
+     *     summary="Get unlocked studies",
+     *     description="Returns all unlocked studies for the current user",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Unlocked studies retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Study"))
+     *         )
+     *     )
+     * )
+     */
     public function unlockedStudy(){
         $study = Study::all();
         $time = Carbon::now();
@@ -478,6 +682,35 @@ class StudyController extends Controller
         ], Response::HTTP_OK);
     }
     //Unlocked studyById 
+    /**
+     * @OA\Put(
+     *     path="/api/v1/studies/unlock/{study}",
+     *     summary="Unlock a study",
+     *     description="Unlocks a specific study by ID",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study",
+     *         in="path",
+     *         description="Study ID to unlock",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study unlocked successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Study unlocked successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function unlockedStudyById(Request $request){
         try{
             $time = Carbon::now(); // Obtener el tiempo actual
@@ -523,6 +756,35 @@ class StudyController extends Controller
     /**
      * Locked study by studyID
      */
+    /**
+     * @OA\Put(
+     *     path="/api/v1/studies/lock/{study}",
+     *     summary="Lock a study",
+     *     description="Locks a specific study by ID",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study",
+     *         in="path",
+     *         description="Study ID to lock",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study locked successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Study locked successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function lockedStudy(Request $request){
         $study = Study::find($request->study);
         $time = Carbon::now();
@@ -547,11 +809,52 @@ class StudyController extends Controller
     /**
      * Get All Studies and locked user by
      */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/studies/all",
+     *     summary="Get all studies (admin only)",
+     *     description="Returns all studies without company filtering (admin access only)",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="All studies retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Study"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized - Admin access required",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function AllStudies(){
         $study = Study::where('is_deleted',false)->where('locked',true)->with('Users')->paginate($paginationParams['per_page']);
         return AllStudiesResource::collection($study);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/studies/ids",
+     *     summary="Get all study IDs",
+     *     description="Returns a list of all study IDs",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study IDs retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="integer"))
+     *         )
+     *     )
+     * )
+     */
     public function GetallStudyId(Request $request){
         $study = Study::find($request->study);
         return $study;
@@ -559,6 +862,36 @@ class StudyController extends Controller
 
     /**
      * Get allStudies by OwnerCompany association
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/studies/by-company",
+     *     summary="Get studies by company",
+     *     description="Returns studies filtered by company ID",
+     *     tags={"Studies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="company_id",
+     *         in="query",
+     *         description="Company ID to filter studies",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Studies by company retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Study"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Invalid company ID",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function StudyByOwnercompany(Request $request){
         $study = Study::where('is_deleted',false)->where('ownercompany',$request->company)->paginate($paginationParams['per_page']);

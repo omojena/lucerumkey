@@ -17,12 +17,54 @@ use Illuminate\Validation\Rule;
 use PhpParser\Node\Stmt\While_;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/groups"
+ * )
+ */
 class GroupController extends Controller
 {
     use PaginationTrait;
     
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/groups",
+     *     summary="Get all groups",
+     *     description="Returns a paginated list of all groups with their associated studies",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Groups retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Group")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -52,6 +94,44 @@ class GroupController extends Controller
             return GroupResource::collection($group);        
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/groups/deleted",
+     *     summary="Get all deleted groups",
+     *     description="Returns a paginated list of all soft-deleted groups",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Deleted groups retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Group"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No deleted groups found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     )
+     * )
+     */
     public function index_is_deleted(Request $request)
     {
         $paginationParams = $this->validatePaginationParams($request);
@@ -63,7 +143,51 @@ class GroupController extends Controller
     }
         
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/groups",
+     *     summary="Create a new group",
+     *     description="Creates a new group record with validation and automatic index assignment",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name", "studyid"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Group name (must be unique per study)",
+     *                 example="Control Group"
+     *             ),
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Group created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="group", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -113,7 +237,41 @@ class GroupController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/groups/{group}",
+     *     summary="Get a specific group",
+     *     description="Returns the details of a specific group by ID",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="group",
+     *         in="path",
+     *         description="Group ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Group retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Group"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No group found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Group not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Group $group)
     {
@@ -153,7 +311,78 @@ class GroupController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/groups/{group}",
+     *     summary="Update a group",
+     *     description="Updates an existing group record with validation, study lock checks, and index reordering",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="group",
+     *         in="path",
+     *         description="ID of the group to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "index", "name"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="index",
+     *                 type="integer",
+     *                 description="New index/position for the group",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Group name (must be unique per study)",
+     *                 example="Control Group"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Group updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="group", type="integer", example=1),
+     *             @OA\Property(property="old_index", type="integer", example=2),
+     *             @OA\Property(property="message", type="string", example="Update successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Study not associated with user company or study locked",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This user does not have an associated company.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Group not found or study not locked by user",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -236,7 +465,42 @@ class GroupController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/groups/{group}",
+     *     summary="Delete a group",
+     *     description="Deletes a group record (hard delete) with index reordering",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="group",
+     *         in="path",
+     *         description="ID of the group to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Group deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="groupid", type="integer", example=1),
+     *             @OA\Property(property="msg", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=403,
+     *         description="Access denied - Owner company does not match or insufficient role",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="Access denied: Owner company does not match.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Group not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -333,7 +597,36 @@ class GroupController extends Controller
     }
 
     /**
-     * Create a new
+     * @OA\Get(
+     *     path="/api/v1/groups/by-study",
+     *     summary="Get groups by study ID",
+     *     description="Returns groups filtered by study ID for the user's company",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="query",
+     *         description="Study ID to filter groups",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Groups retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Group"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No groups found for the study",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty.")
+     *         )
+     *     )
+     * )
      */
     public function getBy_StudyId(Request $request){
         try{
@@ -360,6 +653,31 @@ class GroupController extends Controller
         }
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/groups/all-study-ids",
+     *     summary="Get all study IDs with groups",
+     *     description="Returns all study IDs that have associated groups for the user's company",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study IDs retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Group"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No groups found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty.")
+     *         )
+     *     )
+     * )
+     */
     public function getAll_StudyId(){
         $group = Group::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
@@ -378,7 +696,44 @@ class GroupController extends Controller
     }
 
     /**
-     * Obtener el Group por id de studio siempre que sea falso el manual subject 
+     * @OA\Get(
+     *     path="/api/v1/groups/group-by-study-id",
+     *     summary="Get groups by study ID with manual subjects check",
+     *     description="Returns groups filtered by study ID, checking if study has manual subjects enabled",
+     *     tags={"Groups"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="query",
+     *         description="Study ID to filter groups",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Groups retrieved successfully or study has manual subjects enabled",
+     *         @OA\JsonContent(
+     *             oneOf={
+     *                 @OA\Schema(
+     *                     type="object",
+     *                     @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Group"))
+     *                 ),
+     *                 @OA\Schema(
+     *                     @OA\Property(property="success", type="boolean", example=true),
+     *                     @OA\Property(property="message", type="string", example="This studio has the subjects manual in true")
+     *                 )
+     *             }
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study not found or no groups found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="Not Found Records")
+     *         )
+     *     )
+     * )
      */
     public function GroupByStudyId(Request $request){
         try {

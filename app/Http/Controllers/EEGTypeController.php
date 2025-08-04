@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/eeg-types")
+ */
 use App\Models\EEGType;
 use App\Http\Requests\StoreEEGTypeRequest;
 use App\Http\Requests\UpdateEEGTypeRequest;
@@ -12,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
 
 class EEGTypeController extends Controller
@@ -19,6 +23,45 @@ class EEGTypeController extends Controller
     use PaginationTrait;
     /**
      * Display a listing of the resource.
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/eeg-types",
+     *     summary="Get all EEG types",
+     *     description="Returns a paginated list of all non-deleted EEG types",
+     *     tags={"EEG Types"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="EEG types retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/EEGType")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);

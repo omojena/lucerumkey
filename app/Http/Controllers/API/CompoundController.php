@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\API;
 
+/**
+ * @OA\PathItem(path="/api/v1/compounds")
+ */
+
 use App\Events\ModelCrudCompundEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompoundResources;
@@ -27,7 +31,51 @@ class CompoundController extends Controller
     use PaginationTrait;
     
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/compounds",
+     *     summary="Get all compounds",
+     *     description="Returns a paginated list of all non-deleted compounds. Admin users see all compounds, regular users see only compounds from their company.",
+     *     tags={"Compounds"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Compounds list retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Compound")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No compounds available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request)
     {
@@ -66,8 +114,131 @@ class CompoundController extends Controller
 }
 
     /**
-     * Store a newly created resource in storage.
-     */ 
+     * @OA\Post(
+     *     path="/api/v1/compounds",
+     *     summary="Create a new compound",
+     *     description="Creates a new compound with validation and emits WebSocket event",
+     *     tags={"Compounds"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"effectonsleepid", "compoundclassid", "compoundsubclassid", "targetid", "abusepotential", "name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 minLength=1,
+     *                 maxLength=255,
+     *                 description="Compound name (must be unique within company)",
+     *                 example="Compound A"
+     *             ),
+     *             @OA\Property(
+     *                 property="effectonsleepid",
+     *                 type="integer",
+     *                 description="ID of the effect on sleep",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="compoundclassid",
+     *                 type="integer",
+     *                 description="ID of the compound class",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="compoundsubclassid",
+     *                 type="integer",
+     *                 description="ID of the compound subclass",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="targetid",
+     *                 type="integer",
+     *                 description="ID of the target",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="targetselectivity",
+     *                 type="string",
+     *                 description="Target selectivity",
+     *                 example="High"
+     *             ),
+     *             @OA\Property(
+     *                 property="synonyms",
+     *                 type="string",
+     *                 description="Compound synonyms",
+     *                 example="Alternative names"
+     *             ),
+     *             @OA\Property(
+     *                 property="tradenames",
+     *                 type="string",
+     *                 description="Trade names",
+     *                 example="Brand names"
+     *             ),
+     *             @OA\Property(
+     *                 property="chemicalstructure",
+     *                 type="string",
+     *                 description="Chemical structure",
+     *                 example="C6H12O6"
+     *             ),
+     *             @OA\Property(
+     *                 property="casregistrynumber",
+     *                 type="string",
+     *                 description="CAS registry number",
+     *                 example="50-00-0"
+     *             ),
+     *             @OA\Property(
+     *                 property="indication",
+     *                 type="string",
+     *                 description="Indication",
+     *                 example="Treatment indication"
+     *             ),
+     *             @OA\Property(
+     *                 property="bioactivity",
+     *                 type="string",
+     *                 description="Bioactivity",
+     *                 example="Active compound"
+     *             ),
+     *             @OA\Property(
+     *                 property="description",
+     *                 type="string",
+     *                 description="Compound description",
+     *                 example="Detailed description"
+     *             ),
+     *             @OA\Property(
+     *                 property="abusepotential",
+     *                 type="boolean",
+     *                 description="Abuse potential",
+     *                 example=false
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Compound created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="Compoundid", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error or WebSocket error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function store(Request $request)
     {
         try {
@@ -152,7 +323,41 @@ class CompoundController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/compounds/{compound}",
+     *     summary="Get a specific compound",
+     *     description="Returns the details of a specific compound by ID",
+     *     tags={"Compounds"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="compound",
+     *         in="path",
+     *         description="Compound ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Compound retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Compound"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="Compound not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Compound not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Compound $compound)
     {
@@ -193,7 +398,142 @@ class CompoundController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/compounds/{compound}",
+     *     summary="Update a compound",
+     *     description="Updates an existing compound with validation and emits WebSocket event",
+     *     tags={"Compounds"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="compound",
+     *         in="path",
+     *         description="ID of the compound to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"effectonsleepid", "compoundclassid", "compoundsubclassid", "targetid", "abusepotential", "name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 minLength=1,
+     *                 maxLength=255,
+     *                 description="Compound name (must be unique within company)",
+     *                 example="Compound A"
+     *             ),
+     *             @OA\Property(
+     *                 property="effectonsleepid",
+     *                 type="integer",
+     *                 description="ID of the effect on sleep",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="compoundclassid",
+     *                 type="integer",
+     *                 description="ID of the compound class",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="compoundsubclassid",
+     *                 type="integer",
+     *                 description="ID of the compound subclass",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="targetid",
+     *                 type="integer",
+     *                 description="ID of the target",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="targetselectivity",
+     *                 type="string",
+     *                 description="Target selectivity",
+     *                 example="High"
+     *             ),
+     *             @OA\Property(
+     *                 property="synonyms",
+     *                 type="string",
+     *                 description="Compound synonyms",
+     *                 example="Alternative names"
+     *             ),
+     *             @OA\Property(
+     *                 property="tradenames",
+     *                 type="string",
+     *                 description="Trade names",
+     *                 example="Brand names"
+     *             ),
+     *             @OA\Property(
+     *                 property="chemicalstructure",
+     *                 type="string",
+     *                 description="Chemical structure",
+     *                 example="C6H12O6"
+     *             ),
+     *             @OA\Property(
+     *                 property="casregistrynumber",
+     *                 type="string",
+     *                 description="CAS registry number",
+     *                 example="50-00-0"
+     *             ),
+     *             @OA\Property(
+     *                 property="indication",
+     *                 type="string",
+     *                 description="Indication",
+     *                 example="Treatment indication"
+     *             ),
+     *             @OA\Property(
+     *                 property="bioactivity",
+     *                 type="string",
+     *                 description="Bioactivity",
+     *                 example="Active compound"
+     *             ),
+     *             @OA\Property(
+     *                 property="description",
+     *                 type="string",
+     *                 description="Compound description",
+     *                 example="Detailed description"
+     *             ),
+     *             @OA\Property(
+     *                 property="abusepotential",
+     *                 type="boolean",
+     *                 description="Abuse potential",
+     *                 example=false
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Compound updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="Compoundid", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Compound not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error or WebSocket error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -291,7 +631,39 @@ class CompoundController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/compounds/{compound}",
+     *     summary="Delete a compound",
+     *     description="Deletes a compound (soft delete) and emits WebSocket event",
+     *     tags={"Compounds"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="compound",
+     *         in="path",
+     *         description="ID of the compound to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Compound deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="Compoundid", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Compound not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error or WebSocket error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -352,6 +724,35 @@ class CompoundController extends Controller
         }
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/api/v1/compounds/hard-delete/{compound}",
+     *     summary="Hard delete a compound",
+     *     description="Permanently deletes a compound from the database",
+     *     tags={"Compounds"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="compound",
+     *         in="path",
+     *         description="ID of the compound to hard delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Compound permanently deleted",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Compound permanently deleted")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Compound not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function HardDeleteCompound(Request $request)
     {
         try {
@@ -399,6 +800,36 @@ class CompoundController extends Controller
     /**
      * Obtener estudios realcionados a los compound mediante los dosages como referencia
      */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/compounds/study-list",
+     *     summary="Get studies by compound list",
+     *     description="Returns studies associated with a list of compounds",
+     *     tags={"Compounds"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="compound_ids",
+     *         in="query",
+     *         description="Comma-separated list of compound IDs",
+     *         required=true,
+     *         @OA\Schema(type="string", example="1,2,3")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Studies retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Study"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Invalid compound IDs",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function study_by_listcompound(Request $request){
         $data = $request->json()->all();
         $studyMap = [];
@@ -443,6 +874,36 @@ class CompoundController extends Controller
 
     /**
      * Se requiere un endpoint tal que a partir de una lista de id de Compound, obtener todos los compounds.
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/compounds/by-id",
+     *     summary="Get compounds by ID list",
+     *     description="Returns compounds by a list of IDs",
+     *     tags={"Compounds"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="compound_ids",
+     *         in="query",
+     *         description="Comma-separated list of compound IDs",
+     *         required=true,
+     *         @OA\Schema(type="string", example="1,2,3")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Compounds retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Compound"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Invalid compound IDs",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function list_compound_by_id(Request $request){
         $data = $request->json()->all();

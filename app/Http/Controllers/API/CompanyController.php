@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\API;
 
+/**
+ * @OA\PathItem(path="/api/v1/companies")
+ */
+
 use App\Events\CompanyCrudEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompanyResource;
@@ -23,7 +27,51 @@ class CompanyController extends Controller
     use PaginationTrait;
     
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/companies",
+     *     summary="Get all companies",
+     *     description="Returns a paginated list of all non-deleted companies. Admin users see all companies, regular users see only their associated company.",
+     *     tags={"Companies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Companies list retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Company")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No companies available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This user does not have an associated company.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request)
     {
@@ -51,8 +99,68 @@ class CompanyController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
-     */ 
+     * @OA\Post(
+     *     path="/api/v1/companies",
+     *     summary="Create a new company",
+     *     description="Creates a new company with validation for unique fields",
+     *     tags={"Companies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"companyname", "countryoforigin", "address", "registeringcode"},
+     *             @OA\Property(
+     *                 property="companyname",
+     *                 type="string",
+     *                 maxLength=255,
+     *                 description="Company name (must be unique)",
+     *                 example="Acme Corporation"
+     *             ),
+     *             @OA\Property(
+     *                 property="countryoforigin",
+     *                 type="string",
+     *                 maxLength=255,
+     *                 description="Country of origin",
+     *                 example="United States"
+     *             ),
+     *             @OA\Property(
+     *                 property="address",
+     *                 type="string",
+     *                 maxLength=255,
+     *                 description="Company address (must be unique)",
+     *                 example="123 Main St, City, State"
+     *             ),
+     *             @OA\Property(
+     *                 property="registeringcode",
+     *                 type="string",
+     *                 description="Company registration code (must be unique)",
+     *                 example="REG123456"
+     *             ),
+     *             @OA\Property(
+     *                 property="expirydate",
+     *                 type="string",
+     *                 format="date",
+     *                 description="Expiry date (optional)",
+     *                 example="2025-12-31"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Company created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Company insert correctly"),
+     *             @OA\Property(property="id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -96,7 +204,33 @@ class CompanyController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/companies/{company}",
+     *     summary="Get a specific company",
+     *     description="Returns the details of a specific company by ID",
+     *     tags={"Companies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="company",
+     *         in="path",
+     *         description="Company ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Company retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Company"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Company not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -118,7 +252,79 @@ class CompanyController extends Controller
     }
     
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/companies/{company}",
+     *     summary="Update a company",
+     *     description="Updates an existing company with validation for unique fields",
+     *     tags={"Companies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="company",
+     *         in="path",
+     *         description="ID of the company to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"companyname", "countryoforigin", "address", "registeringcode"},
+     *             @OA\Property(
+     *                 property="companyname",
+     *                 type="string",
+     *                 maxLength=255,
+     *                 description="Company name (must be unique)",
+     *                 example="Acme Corporation"
+     *             ),
+     *             @OA\Property(
+     *                 property="countryoforigin",
+     *                 type="string",
+     *                 maxLength=255,
+     *                 description="Country of origin",
+     *                 example="United States"
+     *             ),
+     *             @OA\Property(
+     *                 property="address",
+     *                 type="string",
+     *                 maxLength=255,
+     *                 description="Company address (must be unique)",
+     *                 example="123 Main St, City, State"
+     *             ),
+     *             @OA\Property(
+     *                 property="registeringcode",
+     *                 type="string",
+     *                 description="Company registration code (must be unique)",
+     *                 example="REG123456"
+     *             ),
+     *             @OA\Property(
+     *                 property="expirydate",
+     *                 type="string",
+     *                 format="date",
+     *                 description="Expiry date (optional)",
+     *                 example="2025-12-31"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Company updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Company updated successfully"),
+     *             @OA\Property(property="id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Company not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -162,7 +368,34 @@ class CompanyController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/companies/{company}",
+     *     summary="Delete a company",
+     *     description="Deletes a company (soft delete)",
+     *     tags={"Companies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="company",
+     *         in="path",
+     *         description="ID of the company to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Company deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Company deleted successfully"),
+     *             @OA\Property(property="id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Company not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -183,6 +416,35 @@ class CompanyController extends Controller
         }        
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/companies/filter",
+     *     summary="Filter companies",
+     *     description="Filter companies by various criteria",
+     *     tags={"Companies"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="search",
+     *         in="query",
+     *         description="Search term for company name",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Filtered companies retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Company"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function filterCompany(Request $request){
         $company = Company::query();
 

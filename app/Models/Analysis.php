@@ -8,6 +8,25 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
+/**
+ * @OA\Schema(
+ *     schema="Analysis",
+ *     title="Analysis",
+ *     description="Analysis Model",
+ *     @OA\Property(property="id", type="integer", description="Unique analysis ID", example=1),
+ *     @OA\Property(property="request_id", type="integer", description="ID of the analysis request", example=1),
+ *     @OA\Property(property="state", type="string", description="Analysis state", example="completed"),
+ *     @OA\Property(property="notes", type="string", description="Analysis notes", example="Analysis completed successfully"),
+ *     @OA\Property(property="createdby", type="integer", description="ID of user who created the analysis", example=1),
+ *     @OA\Property(property="ownercompany", type="integer", description="ID of the owning company", example=1),
+ *     @OA\Property(property="lastupdatedby", type="integer", description="ID of user who last updated the analysis", example=1),
+ *     @OA\Property(property="created_at", type="string", format="date-time", description="Creation timestamp"),
+ *     @OA\Property(property="updated_at", type="string", format="date-time", description="Last update timestamp"),
+ *     @OA\Property(property="deleted_at", type="string", format="date-time", nullable=true, description="Deletion timestamp"),
+ *     @OA\Property(property="Company", type="object", description="Associated company information", ref="#/components/schemas/Company"),
+ *     @OA\Property(property="AnalysisRequest", type="object", description="Associated analysis request information", ref="#/components/schemas/AnalysisRequest")
+ * )
+ */
 class Analysis extends Model implements AuditableContract
 {
     use HasFactory , Auditable;

@@ -9,6 +9,26 @@ use Illuminate\Notifications\Notifiable;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
+/**
+ * @OA\Schema(
+ *     schema="AnalysisRequest",
+ *     title="Analysis Request",
+ *     description="Analysis Request Model",
+ *     @OA\Property(property="id", type="integer", description="Unique analysis request ID", example=1),
+ *     @OA\Property(property="study_id", type="integer", description="ID of the associated study", example=1),
+ *     @OA\Property(property="studyversion", type="integer", description="Study version", example=1),
+ *     @OA\Property(property="configuration", type="string", description="Analysis configuration", example="Standard configuration"),
+ *     @OA\Property(property="invalid", type="boolean", description="Whether the request is invalid", example=false),
+ *     @OA\Property(property="notes", type="string", description="Additional notes", example="Important notes about this analysis"),
+ *     @OA\Property(property="createdby", type="integer", description="ID of user who created the request", example=1),
+ *     @OA\Property(property="ownercompany", type="integer", description="ID of the owning company", example=1),
+ *     @OA\Property(property="lastupdatedby", type="integer", description="ID of user who last updated the request", example=1),
+ *     @OA\Property(property="created_at", type="string", format="date-time", description="Creation timestamp"),
+ *     @OA\Property(property="updated_at", type="string", format="date-time", description="Last update timestamp"),
+ *     @OA\Property(property="deleted_at", type="string", format="date-time", nullable=true, description="Deletion timestamp"),
+ *     @OA\Property(property="Study", type="object", description="Associated study information", ref="#/components/schemas/Study")
+ * )
+ */
 class AnalysisRequest extends Model implements AuditableContract
 {
     use HasFactory, Notifiable, Auditable;

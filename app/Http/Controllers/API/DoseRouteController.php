@@ -16,13 +16,63 @@ use Illuminate\Validation\Rule;
 use Illuminate\Database\QueryException;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/dose-routes"
+ * )
+ */
 class DoseRouteController extends Controller
 {
     use PaginationTrait;
     
     /**
-     * Display a listing of the resource.
-     */ 
+     * @OA\Get(
+     *     path="/api/v1/dose-routes",
+     *     summary="Get all dose routes",
+     *     description="Returns a paginated list of all dose routes",
+     *     tags={"DoseRoutes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Dose routes retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/DoseRoute")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No dose routes found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
         
@@ -52,7 +102,45 @@ class DoseRouteController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/dose-routes",
+     *     summary="Create a new dose route",
+     *     description="Creates a new dose route record with validation",
+     *     tags={"DoseRoutes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Dose route name (must be unique)",
+     *                 example="Oral"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Dose route created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="doseRoute", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -92,7 +180,41 @@ class DoseRouteController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/dose-routes/{dosageroute}",
+     *     summary="Get a specific dose route",
+     *     description="Returns the details of a specific dose route by ID",
+     *     tags={"DoseRoutes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="dosageroute",
+     *         in="path",
+     *         description="Dose route ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Dose route retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/DoseRoute"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No dose route found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Dose route not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -130,7 +252,63 @@ class DoseRouteController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/dose-routes/{dosageroute}",
+     *     summary="Update a dose route",
+     *     description="Updates an existing dose route record with validation",
+     *     tags={"DoseRoutes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="dosageroute",
+     *         in="path",
+     *         description="ID of the dose route to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Dose route name (must be unique)",
+     *                 example="Oral"
+     *             ),
+     *             @OA\Property(
+     *                 property="lastupdatedby",
+     *                 type="integer",
+     *                 description="ID of the user who last updated",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Dose route updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="doseRoute", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Update successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Dose route not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -177,6 +355,44 @@ class DoseRouteController extends Controller
         }
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/api/v1/dose-routes/{dosageroute}",
+     *     summary="Delete a dose route",
+     *     description="Deletes a dose route record (soft delete) if not referenced by other records",
+     *     tags={"DoseRoutes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="dosageroute",
+     *         in="path",
+     *         description="ID of the dose route to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Dose route deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="doseRoute", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=409,
+     *         description="Cannot delete - referenced by other records",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="Cannot delete DoseRoute because it is referenced by other records.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Dose route not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function destroy(Request $request){
         try{
             $doseRoute = DoseRoute::Where('is_deleted', false)->findorfail($request->dosageroute);
@@ -220,7 +436,42 @@ class DoseRouteController extends Controller
         }
     }
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/dose-routes/hard-delete/{dosageroute}",
+     *     summary="Hard delete a dose route",
+     *     description="Permanently deletes a dose route record from the database",
+     *     tags={"DoseRoutes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="dosageroute",
+     *         in="path",
+     *         description="ID of the dose route to permanently delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Dose route permanently deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="doseRoute", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=409,
+     *         description="Cannot delete - referenced by other records",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="Cannot delete DoseRoute because it is referenced by other records.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Dose route not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function HardDeleteDosageRoute(Request $request)
     {

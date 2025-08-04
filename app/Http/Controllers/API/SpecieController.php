@@ -1,7 +1,10 @@
 <?php
 
-
 namespace App\Http\Controllers\API;
+
+/**
+ * @OA\PathItem(path="/api/v1/species")
+ */
 
 use App\Events\LoginUserEvent;
 use App\Events\SpecieDelete;
@@ -25,8 +28,53 @@ use App\Traits\PaginationTrait;
 class SpecieController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/species",
+     *     summary="Get all species",
+     *     description="Returns a paginated list of all non-deleted species",
+     *     tags={"Species"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Species list retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Specie")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No species available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="messages", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -45,7 +93,54 @@ class SpecieController extends Controller
     }
     
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/species",
+     *     summary="Create a new species",
+     *     description="Creates a new species and emits a real-time WebSocket event",
+     *     tags={"Species"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name", "description"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 minLength=3,
+     *                 maxLength=255,
+     *                 description="Species name",
+     *                 example="Homo sapiens"
+     *             ),
+     *             @OA\Property(
+     *                 property="description",
+     *                 type="string",
+     *                 minLength=3,
+     *                 maxLength=255,
+     *                 description="Species description",
+     *                 example="Human species"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Species created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="specie", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -92,7 +187,41 @@ class SpecieController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/species/{specie}",
+     *     summary="Get a specific species",
+     *     description="Returns the details of a specific species by ID",
+     *     tags={"Species"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="specie",
+     *         in="path",
+     *         description="Species ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Species retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Specie"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="Species not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Species not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Specie $specie)
     {
@@ -121,7 +250,61 @@ class SpecieController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/species/{specie}",
+     *     summary="Update a species",
+     *     description="Updates an existing species and emits a real-time WebSocket event",
+     *     tags={"Species"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="specie",
+     *         in="path",
+     *         description="ID of the species to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name", "description"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 minLength=3,
+     *                 maxLength=255,
+     *                 description="Species name",
+     *                 example="Homo sapiens"
+     *             ),
+     *             @OA\Property(
+     *                 property="description",
+     *                 type="string",
+     *                 minLength=3,
+     *                 maxLength=255,
+     *                 description="Species description",
+     *                 example="Human species"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Species updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="specie", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Update successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -168,7 +351,44 @@ class SpecieController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/species/{specie}",
+     *     summary="Delete a species",
+     *     description="Deletes a species and emits a real-time WebSocket event",
+     *     tags={"Species"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="specie",
+     *         in="path",
+     *         description="ID of the species to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Species deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="specie", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Species not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=409,
+     *         description="Cannot delete species because it is referenced by other records",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {

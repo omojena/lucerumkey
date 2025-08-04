@@ -2,6 +2,9 @@
 /**14/9/1993 */
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/marker-files")
+ */
 use App\Http\Resources\MarkerFilesResource;
 use App\Models\EEG;
 use App\Models\MarkerFiles;

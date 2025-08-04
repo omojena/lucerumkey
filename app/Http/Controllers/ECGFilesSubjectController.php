@@ -2,21 +2,17 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/ecg-files-subjects")
+ */
 use App\Models\ECGFilesSubject;
 use App\Http\Requests\StoreECGFilesSubjectRequest;
 use App\Http\Requests\UpdateECGFilesSubjectRequest;
-use App\Http\Resources\ECGFilesSubjectReesources;
-use App\Models\EEG;
-use App\Models\MarkerFiles;
-use App\Models\Study;
-use App\Models\TimeofDosageFile;
-use Carbon\Carbon;
-use Exception;
+use App\Http\Resources\ECGFilesSubjectResource;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
@@ -26,7 +22,43 @@ class ECGFilesSubjectController extends Controller
     use PaginationTrait;
     
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/ecg-files-subjects",
+     *     summary="Get all ECG files subjects",
+     *     description="Returns a paginated list of all non-deleted ECG files subjects",
+     *     tags={"ECG Files Subjects"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="ECG files subjects retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ECGFilesSubject")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -56,7 +88,7 @@ class ECGFilesSubjectController extends Controller
                     'message' => 'This model is Empty'
                 ], Response::HTTP_NO_CONTENT);
             } 
-            return ECGFilesSubjectReesources::collection($eeg);
+            return ECGFilesSubjectResource::collection($eeg);
         
     }
 
@@ -142,7 +174,7 @@ class ECGFilesSubjectController extends Controller
                 ], Response::HTTP_UNAUTHORIZED);
             } 
             // El registro no está vacío, devolver los recursos
-            return ECGFilesSubjectReesources::collection(collect([$eeg]));
+            return ECGFilesSubjectResource::collection(collect([$eeg]));
             
         } catch (\Throwable $th) {
             throw $th;
@@ -278,7 +310,7 @@ class ECGFilesSubjectController extends Controller
         
         // El registro no está vacío, preparar la respuesta
         $responseData = [
-            "eeg" => ECGFilesSubjectReesources::collection($eeg),
+            "eeg" => ECGFilesSubjectResource::collection($eeg),
         ];
         
         if ($timeofdosagefile !== null) {
@@ -420,7 +452,7 @@ class ECGFilesSubjectController extends Controller
                 'message' => 'This model is Empty'
             ], Response::HTTP_BAD_REQUEST);
         } else {
-            return ECGFilesSubjectReesources::collection($ecg);
+            return ECGFilesSubjectResource::collection($ecg);
         }
     }
 

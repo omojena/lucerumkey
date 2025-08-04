@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/analysis-types")
+ */
 use App\Models\AnalysisType;
 use App\Models\DataType;
 use App\Http\Resources\AnalysisTypeResource;
@@ -17,8 +20,48 @@ use App\Traits\PaginationTrait;
 class AnalysisTypeController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/analysis-types",
+     *     summary="Get all analysis types",
+     *     description="Returns a paginated list of all non-deleted analysis types",
+     *     tags={"Analysis Types"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis types retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisType")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="No analysis types available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -35,7 +78,39 @@ class AnalysisTypeController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/analysis-types",
+     *     summary="Create a new analysis type",
+     *     description="Creates a new analysis type with unique name validation",
+     *     tags={"Analysis Types"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Analysis type name (must be unique)",
+     *                 example="Statistical Analysis"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Analysis type created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="analysisType", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -72,7 +147,33 @@ class AnalysisTypeController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/analysis-types/{analysis_type}",
+     *     summary="Get a specific analysis type",
+     *     description="Returns the details of a specific analysis type by ID",
+     *     tags={"Analysis Types"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="analysis_type",
+     *         in="path",
+     *         description="Analysis type ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis type retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisType"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -90,7 +191,50 @@ class AnalysisTypeController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/analysis-types/{analysis_type}",
+     *     summary="Update an analysis type",
+     *     description="Updates an existing analysis type with unique name validation",
+     *     tags={"Analysis Types"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="analysis_type",
+     *         in="path",
+     *         description="ID of the analysis type to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Analysis type name (must be unique)",
+     *                 example="Updated Statistical Analysis"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis type updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -127,7 +271,33 @@ class AnalysisTypeController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/analysis-types/{analysis_type}",
+     *     summary="Delete an analysis type",
+     *     description="Permanently deletes an analysis type",
+     *     tags={"Analysis Types"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="analysis_type",
+     *         in="path",
+     *         description="ID of the analysis type to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis type deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -157,6 +327,35 @@ class AnalysisTypeController extends Controller
 
     /**
      * Soft delete
+     */
+    /**
+     * @OA\Delete(
+     *     path="/api/v1/analysis-types/{analysis_type}/soft-delete",
+     *     summary="Soft delete an analysis type",
+     *     description="Soft deletes an analysis type by setting is_deleted to true",
+     *     tags={"Analysis Types"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="analysis_type",
+     *         in="path",
+     *         description="ID of the analysis type to soft delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis type soft deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Soft deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy_soft_delete(Request $request)
     {

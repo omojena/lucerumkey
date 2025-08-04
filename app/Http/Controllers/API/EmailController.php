@@ -17,10 +17,50 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/emails"
+ * )
+ */
 class EmailController extends Controller
 {
     use PaginationTrait;
     
+    /**
+     * @OA\Get(
+     *     path="/api/v1/emails",
+     *     summary="Get all emails",
+     *     description="Returns a paginated list of all emails",
+     *     tags={"Emails"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Emails retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Email")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     )
+     * )
+     */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
         
@@ -28,6 +68,66 @@ class EmailController extends Controller
         return EmailResource::collection($email);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/v1/emails",
+     *     summary="Create a new email",
+     *     description="Creates a new email record with validation",
+     *     tags={"Emails"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"userid", "email"},
+     *             @OA\Property(
+     *                 property="userid",
+     *                 type="integer",
+     *                 description="ID of the associated user",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="email",
+     *                 type="string",
+     *                 format="email",
+     *                 description="Email address (must be unique)",
+     *                 example="user@example.com"
+     *             ),
+     *             @OA\Property(
+     *                 property="verified",
+     *                 type="boolean",
+     *                 description="Whether the email is verified",
+     *                 example=false
+     *             ),
+     *             @OA\Property(
+     *                 property="confirmed",
+     *                 type="boolean",
+     *                 description="Whether the email is confirmed",
+     *                 example=false
+     *             ),
+     *             @OA\Property(
+     *                 property="createdby",
+     *                 type="integer",
+     *                 description="ID of user who created the email",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Email created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="email", type="integer", example=1),
+     *             @OA\Property(property="msg", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function store(Request $request){
         $validator = Validator::make($request->all(),[
                 'userid'    => 'required|integer',
@@ -59,7 +159,33 @@ class EmailController extends Controller
     }
 
     /**
-     * 
+     * @OA\Get(
+     *     path="/api/v1/emails/{email}",
+     *     summary="Get a specific email",
+     *     description="Returns the details of a specific email by ID",
+     *     tags={"Emails"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="email",
+     *         in="path",
+     *         description="Email ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Email retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Email"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Email not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request){
         $email = Email::where('is_deleted',false)->find($request->email);
@@ -67,7 +193,76 @@ class EmailController extends Controller
     }
 
     /**
-     * 
+     * @OA\Put(
+     *     path="/api/v1/emails/{email}",
+     *     summary="Update an email",
+     *     description="Updates an existing email record with validation",
+     *     tags={"Emails"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="email",
+     *         in="path",
+     *         description="ID of the email to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"userid", "email"},
+     *             @OA\Property(
+     *                 property="userid",
+     *                 type="integer",
+     *                 description="ID of the associated user",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="email",
+     *                 type="string",
+     *                 format="email",
+     *                 description="Email address (must be unique)",
+     *                 example="user@example.com"
+     *             ),
+     *             @OA\Property(
+     *                 property="verified",
+     *                 type="boolean",
+     *                 description="Whether the email is verified",
+     *                 example=false
+     *             ),
+     *             @OA\Property(
+     *                 property="confirmed",
+     *                 type="boolean",
+     *                 description="Whether the email is confirmed",
+     *                 example=false
+     *             ),
+     *             @OA\Property(
+     *                 property="lastupdatedby",
+     *                 type="integer",
+     *                 description="ID of user who last updated the email",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Email updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="email", type="integer", example=1),
+     *             @OA\Property(property="msg", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Email not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request){
         $validator = Validator::make($request->all(),[
@@ -99,7 +294,34 @@ class EmailController extends Controller
     }
 
     /**
-     * 
+     * @OA\Delete(
+     *     path="/api/v1/emails/{email}",
+     *     summary="Delete an email",
+     *     description="Deletes an email record (soft delete)",
+     *     tags={"Emails"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="email",
+     *         in="path",
+     *         description="ID of the email to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Email deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="email", type="integer", example=1),
+     *             @OA\Property(property="msg", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Email not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request){
         $email = Email::findorfail($request->email);
@@ -114,8 +336,48 @@ class EmailController extends Controller
     }
     
     /**
-     * funcion para enviar un nuevo codigo 
-     * cuando este alla vencido 
+     * @OA\Post(
+     *     path="/api/v1/emails/send-expiry-code",
+     *     summary="Send expiry verification code",
+     *     description="Sends a new verification code when the previous one has expired",
+     *     tags={"Emails"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"username", "email"},
+     *             @OA\Property(
+     *                 property="username",
+     *                 type="string",
+     *                 description="Username of the user",
+     *                 example="john_doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="email",
+     *                 type="string",
+     *                 format="email",
+     *                 description="Email address to send the code to",
+     *                 example="user@example.com"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Verification code sent successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="msg", type="string", example="verification code sent"),
+     *             @OA\Property(property="data", ref="#/components/schemas/Email")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User or email not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="res", type="string", example="error"),
+     *             @OA\Property(property="msg", type="string", example="user not found")
+     *         )
+     *     )
+     * )
      */
     public function SendExpirytCode(Request $request){
         $username   = $request->get('username');
@@ -147,9 +409,57 @@ class EmailController extends Controller
         ]);
     }
 
-        
     /**
-     * Funcion para verificar el codigo 
+     * @OA\Post(
+     *     path="/api/v1/emails/verify-code",
+     *     summary="Verify email verification code",
+     *     description="Verifies the email verification code and marks the email as verified",
+     *     tags={"Emails"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"code", "email"},
+     *             @OA\Property(
+     *                 property="code",
+     *                 type="string",
+     *                 description="Verification code to verify",
+     *                 example="123456"
+     *             ),
+     *             @OA\Property(
+     *                 property="email",
+     *                 type="string",
+     *                 format="email",
+     *                 description="Email address associated with the code",
+     *                 example="user@example.com"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Email verified successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="res", type="string", example="success"),
+     *             @OA\Property(property="msg", type="string", example="verified code")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Code expired or invalid",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="res", type="string", example="error"),
+     *             @OA\Property(property="msg", type="string", example="code expired")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Email not found or already verified",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="res", type="string", example="error"),
+     *             @OA\Property(property="msg", type="string", example="email not found")
+     *         )
+     *     )
+     * )
      */
     public function VerifyEmailCode(Request $request){
         $code = $request->code;

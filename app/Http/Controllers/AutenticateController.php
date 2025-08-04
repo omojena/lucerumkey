@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/auth")
+ */
 use App\Events\LoginUserEvent;
 use App\Events\RealTimeEvent;
 use App\Events\UserLoggedInEvent;
@@ -28,20 +31,79 @@ class AutenticateController extends Controller
 {
     use PaginationTrait;
 
-    /**Autenticacion de usuario */
     /**
-     * The function `authenticate` in PHP validates user credentials, generates a JWT token for
-     * authentication, and returns user information along with the token.
-     * 
-     * @param Request request The `authenticate` function you provided is used to authenticate a user
-     * based on the provided username and password in the request. Here's a breakdown of the parameters
-     * used in the function:
-     * 
-     * @return The `authenticate` function is returning a JSON response containing the user's ID,
-     * username, and a JWT token upon successful authentication. If the validation fails, it returns
-     * the validation errors. If the authentication fails, it returns an error message indicating
-     * invalid credentials. If an exception occurs during token creation, it returns an error message
-     * stating that the token could not be created.
+     * @OA\Post(
+     *     path="/api/v1/auth/login",
+     *     summary="Authenticate user",
+     *     description="Authenticates a user with username and password, generates JWT token, and triggers WebSocket events",
+     *     tags={"Authentication"},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"username", "password"},
+     *             @OA\Property(
+     *                 property="username",
+     *                 type="string",
+     *                 description="User's username",
+     *                 example="john.doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="password",
+     *                 type="string",
+     *                 description="User's password",
+     *                 example="password123"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="User authenticated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="user", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="username", type="string", example="john.doe"),
+     *                 @OA\Property(property="email", type="object",
+     *                     @OA\Property(property="email", type="string", example="john.doe@example.com")
+     *                 )
+     *             ),
+     *             @OA\Property(property="token", type="string", example="eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."),
+     *             @OA\Property(property="message", type="string", example="Login successful")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Validation errors or invalid credentials",
+     *         @OA\JsonContent(
+     *             oneOf={
+     *                 @OA\Schema(
+     *                     @OA\Property(property="username", type="array", @OA\Items(type="string")),
+     *                     @OA\Property(property="password", type="array", @OA\Items(type="string"))
+     *                 ),
+     *                 @OA\Schema(
+     *                     @OA\Property(property="error", type="string", example="invalid_credentials")
+     *                 )
+     *             }
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This user not exists")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="WebSocket event error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="The event could not be notified via WebSocket. Please verify that the server is online."),
+     *             @OA\Property(property="error", type="string")
+     *         )
+     *     )
+     * )
      */
     public function authenticate(Request $request)
     {
@@ -113,7 +175,116 @@ class AutenticateController extends Controller
         
     }
 
-    /**Records de users */
+    /**
+     * @OA\Post(
+     *     path="/api/v1/auth/register",
+     *     summary="Register a new user",
+     *     description="Creates a new user account with email verification",
+     *     tags={"Authentication"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name", "username", "firstname", "lastname", "password", "password_confirmation", "company_id", "email"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="User's full name",
+     *                 example="John Doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="username",
+     *                 type="string",
+     *                 description="Unique username",
+     *                 example="john.doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="firstname",
+     *                 type="string",
+     *                 description="User's first name",
+     *                 example="John"
+     *             ),
+     *             @OA\Property(
+     *                 property="lastname",
+     *                 type="string",
+     *                 description="User's last name",
+     *                 example="Doe"
+     *             ),
+     *             @OA\Property(
+     *                 property="role",
+     *                 type="integer",
+     *                 description="User role (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="password",
+     *                 type="string",
+     *                 description="User password (minimum 6 characters)",
+     *                 example="password123"
+     *             ),
+     *             @OA\Property(
+     *                 property="password_confirmation",
+     *                 type="string",
+     *                 description="Password confirmation",
+     *                 example="password123"
+     *             ),
+     *             @OA\Property(
+     *                 property="company_id",
+     *                 type="integer",
+     *                 description="ID of the company",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="verified",
+     *                 type="boolean",
+     *                 description="Whether the user is verified (optional, defaults to true)",
+     *                 example=true
+     *             ),
+     *             @OA\Property(
+     *                 property="email",
+     *                 type="string",
+     *                 format="email",
+     *                 description="User's email address",
+     *                 example="john.doe@example.com"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="User registered successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="user", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="John Doe"),
+     *                 @OA\Property(property="username", type="string", example="john.doe"),
+     *                 @OA\Property(property="firstname", type="string", example="John"),
+     *                 @OA\Property(property="lastname", type="string", example="Doe"),
+     *                 @OA\Property(property="role", type="integer", example=1),
+     *                 @OA\Property(property="verified", type="boolean", example=true),
+     *                 @OA\Property(property="company_id", type="integer", example=1)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Validation errors",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="name", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="username", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="firstname", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="lastname", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="password", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="company_id", type="array", @OA\Items(type="string")),
+     *             @OA\Property(property="email", type="array", @OA\Items(type="string"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function register(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -160,6 +331,28 @@ class AutenticateController extends Controller
     }
 
 
+    /**
+     * @OA\Post(
+     *     path="/api/v1/auth/logout",
+     *     summary="Logout user",
+     *     description="Logs out the authenticated user and deactivates the JWT token",
+     *     tags={"Authentication"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="User logged out successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="res", type="boolean", example=true),
+     *             @OA\Property(property="success", type="string", example="Deleted token correctly")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function Logout(Request $request){
         $token = $request->bearerToken();
     

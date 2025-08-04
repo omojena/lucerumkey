@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/ecg-files")
+ */
 use App\Models\ECGFiles;
 use App\Http\Requests\StoreECGFilesRequest;
 use App\Http\Requests\UpdateECGFilesRequest;
@@ -20,6 +23,46 @@ use App\Traits\PaginationTrait;
 class ECGFilesController extends Controller
 {
     use PaginationTrait;
+    
+    /**
+     * @OA\Get(
+     *     path="/api/v1/ecg-files",
+     *     summary="Get all ECG files",
+     *     description="Returns a paginated list of all non-deleted ECG files. Admin users see all files, regular users see only files from their company.",
+     *     tags={"ECG Files"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="ECG files retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ECGFiles")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     /**
      * Display a listing of the resource.
      */

@@ -16,11 +16,62 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/study-designs"
+ * )
+ */
 class StudyDesignController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/study-designs",
+     *     summary="Get all study designs",
+     *     description="Returns a paginated list of all study designs with role-based filtering",
+     *     tags={"StudyDesigns"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study designs retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/StudyDesign")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No study designs found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -50,7 +101,45 @@ class StudyDesignController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/study-designs",
+     *     summary="Create a new study design",
+     *     description="Creates a new study design record",
+     *     tags={"StudyDesigns"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Study design name (must be unique)",
+     *                 example="Randomized Controlled Trial"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Study design created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="Study Design", type="integer", example=1),
+     *             @OA\Property(property="msg", type="string", example="Study Design created correctly")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -90,7 +179,38 @@ class StudyDesignController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/study-designs/{studydesign}",
+     *     summary="Get a specific study design",
+     *     description="Returns the details of a specific study design by ID with role-based filtering",
+     *     tags={"StudyDesigns"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studydesign",
+     *         in="path",
+     *         description="Study design ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study design retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/StudyDesign"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study design not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -127,7 +247,57 @@ class StudyDesignController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/study-designs/{studydesign}",
+     *     summary="Update a study design",
+     *     description="Updates an existing study design record",
+     *     tags={"StudyDesigns"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studydesign",
+     *         in="path",
+     *         description="ID of the study design to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Study design name (must be unique)",
+     *                 example="Randomized Controlled Trial"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study design updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="Study Design", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Study Design Updated correctly")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study design not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -172,7 +342,34 @@ class StudyDesignController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/study-designs/{studydesign}",
+     *     summary="Delete a study design",
+     *     description="Deletes a study design record (soft delete) with cascade updates to related studies",
+     *     tags={"StudyDesigns"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studydesign",
+     *         in="path",
+     *         description="ID of the study design to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study design deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="Study Design", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study design not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {

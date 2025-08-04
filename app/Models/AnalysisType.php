@@ -8,6 +8,19 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
+/**
+ * @OA\Schema(
+ *     schema="AnalysisType",
+ *     title="Analysis Type",
+ *     description="Analysis Type Model",
+ *     @OA\Property(property="id", type="integer", description="Unique analysis type ID", example=1),
+ *     @OA\Property(property="name", type="string", description="Analysis type name", example="Statistical Analysis"),
+ *     @OA\Property(property="createdby", type="integer", description="ID of user who created the type", example=1),
+ *     @OA\Property(property="lastupdatedby", type="integer", description="ID of user who last updated the type", example=1),
+ *     @OA\Property(property="created_at", type="string", format="date-time", description="Creation timestamp"),
+ *     @OA\Property(property="updated_at", type="string", format="date-time", description="Last update timestamp")
+ * )
+ */
 class AnalysisType extends Model implements AuditableContract
 {
     use HasFactory, Auditable;

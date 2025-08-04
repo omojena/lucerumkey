@@ -2,15 +2,69 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/file-tests")
+ */
 use App\Models\FileTest;
-use App\Models\EEG;
+use App\Http\Requests\StoreFileTestRequest;
+use App\Http\Requests\UpdateFileTestRequest;
+use App\Http\Resources\FileTestResource;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
 
 class FileTestController extends Controller
 {
     use PaginationTrait;
+    
+    /**
+     * @OA\Get(
+     *     path="/api/v1/file-tests",
+     *     summary="Get all file tests",
+     *     description="Returns a paginated list of all non-deleted file tests",
+     *     tags={"File Tests"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File tests retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/FileTest")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
+    public function index(Request $request) {
+        $fileTests = FileTest::paginate($this->getPerPage($request));
+        return $this->successResponse(FileTestResource::collection($fileTests));
+    }
+
     /**
      * UpLoad files eegID
      */

@@ -8,6 +8,28 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
+/**
+ * @OA\Schema(
+ *     schema="EEGAnalysisi",
+ *     title="EEG Analysis",
+ *     description="EEG Analysis Model",
+ *     @OA\Property(property="id", type="integer", description="Unique EEG analysis ID", example=1),
+ *     @OA\Property(property="analysis_id", type="integer", description="ID of the analysis", example=1),
+ *     @OA\Property(property="eeg_id", type="integer", description="ID of the EEG", example=1),
+ *     @OA\Property(property="analysisstate", type="string", description="Analysis state", example="completed"),
+ *     @OA\Property(property="lastanalysiserror", type="string", description="Last analysis error", example="No errors"),
+ *     @OA\Property(property="createdby", type="integer", description="ID of user who created the analysis", example=1),
+ *     @OA\Property(property="ownercompany", type="integer", description="ID of the owning company", example=1),
+ *     @OA\Property(property="lastupdatedby", type="integer", description="ID of user who last updated the analysis", example=1),
+ *     @OA\Property(property="created_at", type="string", format="date-time", description="Creation timestamp"),
+ *     @OA\Property(property="updated_at", type="string", format="date-time", description="Last update timestamp"),
+ *     @OA\Property(property="deleted_at", type="string", format="date-time", nullable=true, description="Deletion timestamp"),
+ *     @OA\Property(property="Study", type="object", description="Associated study information", ref="#/components/schemas/Study"),
+ *     @OA\Property(property="Analysis", type="object", description="Associated analysis information", ref="#/components/schemas/Analysis"),
+ *     @OA\Property(property="EEG", type="object", description="Associated EEG information", ref="#/components/schemas/EEG"),
+ *     @OA\Property(property="Company", type="object", description="Associated company information", ref="#/components/schemas/Company")
+ * )
+ */
 class EEGAnalysisi extends Model implements AuditableContract
 {
     use HasFactory, Auditable;

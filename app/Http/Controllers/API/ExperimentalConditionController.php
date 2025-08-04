@@ -21,11 +21,62 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/experimental-conditions"
+ * )
+ */
 class ExperimentalConditionController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/experimental-conditions",
+     *     summary="Get all experimental conditions",
+     *     description="Returns a paginated list of all experimental conditions with their associated studies",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Experimental conditions retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ExperimentalCondition")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No experimental conditions found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="messages", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -54,7 +105,66 @@ class ExperimentalConditionController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/experimental-conditions",
+     *     summary="Create a new experimental condition",
+     *     description="Creates a new experimental condition record with validation and WebSocket event broadcasting",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"dosageid", "studyid", "timepointid", "groupid"},
+     *             @OA\Property(
+     *                 property="dosageid",
+     *                 type="integer",
+     *                 description="ID of the dosage",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="timepointid",
+     *                 type="integer",
+     *                 description="ID of the time point",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="groupid",
+     *                 type="integer",
+     *                 description="ID of the group",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Experimental condition created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="experimental", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully"),
+     *             @OA\Property(property="list_compounds_ids", type="array", @OA\Items(type="integer"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="WebSocket broadcast error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="The event could not be notified via WebSocket. Please verify that the server is online.")
+     *         )
+     *     )
+     * )
      */
     public function store(Request $request, CompoundService $compoundService)
     {
@@ -115,7 +225,41 @@ class ExperimentalConditionController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/experimental-conditions/{experimental}",
+     *     summary="Get a specific experimental condition",
+     *     description="Returns the details of a specific experimental condition by ID",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="experimental",
+     *         in="path",
+     *         description="Experimental condition ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Experimental condition retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ExperimentalCondition"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No experimental condition found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Experimental condition not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(ExperimentalCondition $experimental)
     {
@@ -157,7 +301,80 @@ class ExperimentalConditionController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/experimental-conditions/{experimental}",
+     *     summary="Update an experimental condition",
+     *     description="Updates an existing experimental condition record with validation, study lock checks, and WebSocket event broadcasting",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="experimental",
+     *         in="path",
+     *         description="ID of the experimental condition to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"dosageid", "studyid", "timepointid", "groupid"},
+     *             @OA\Property(
+     *                 property="dosageid",
+     *                 type="integer",
+     *                 description="ID of the dosage",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="timepointid",
+     *                 type="integer",
+     *                 description="ID of the time point",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="groupid",
+     *                 type="integer",
+     *                 description="ID of the group",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Experimental condition updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="experimental", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Study is locked by another user",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This study is not locked by this user.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="WebSocket broadcast error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="The event could not be notified via WebSocket. Please verify that the server is online.")
+     *         )
+     *     )
+     * )
      */
     public function update(Request $request, CompoundService $compoundService)
     {
@@ -226,7 +443,45 @@ class ExperimentalConditionController extends Controller
         
     }
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/experimental-conditions/{experimental}",
+     *     summary="Delete an experimental condition",
+     *     description="Deletes an experimental condition record (soft delete) with WebSocket event broadcasting",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="experimental",
+     *         in="path",
+     *         description="ID of the experimental condition to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Experimental condition deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="experimental", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=403,
+     *         description="Access denied - Owner company does not match or insufficient role",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="Access denied: Owner company does not match.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="WebSocket broadcast error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="The event could not be notified via WebSocket. Please verify that the server is online.")
+     *         )
+     *     )
+     * )
      */
     public function destroy(Request $request, CompoundService $compoundService)
     {
@@ -300,7 +555,35 @@ class ExperimentalConditionController extends Controller
     }
 
     /**
-     * Obtener experiment condition por estudio 
+     * @OA\Get(
+     *     path="/api/v1/experimental-conditions/by-study",
+     *     summary="Get experimental conditions by study ID",
+     *     description="Returns experimental conditions filtered by study ID",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="query",
+     *         description="Study ID to filter experimental conditions",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Experimental conditions retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ExperimentalCondition"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No experimental conditions found for the study",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="not found records")
+     *         )
+     *     )
+     * )
      */
     public function getBy_StudyId(Request $request){
         $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
@@ -315,6 +598,30 @@ class ExperimentalConditionController extends Controller
         } 
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/experimental-conditions/all-study-ids",
+     *     summary="Get all study IDs with experimental conditions",
+     *     description="Returns all study IDs that have associated experimental conditions",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study IDs retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ExperimentalCondition"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No experimental conditions found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="not found records")
+     *         )
+     *     )
+     * )
+     */
     public function getAll_StudyId(){
         $experimentalCondition = ExperimentalCondition::Where('is_deleted',false)
                     ->whereNotNull('study_id')->paginate($paginationParams['per_page']);
@@ -328,7 +635,35 @@ class ExperimentalConditionController extends Controller
     }
 
     /**
-     * Obtener el ExperimentalCondition por id de studio siempre que sea falso el manual subject 
+     * @OA\Get(
+     *     path="/api/v1/experimental-conditions/experimental-by-study-id",
+     *     summary="Get experimental conditions by study ID with validation",
+     *     description="Returns experimental conditions filtered by study ID with study validation",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="query",
+     *         description="Study ID to filter experimental conditions",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Experimental conditions retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ExperimentalCondition"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study not found or no experimental conditions found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Not Found Records")
+     *         )
+     *     )
+     * )
      */
     public function ExperimentalByStudyId(Request $request){
         //verificar este endpoint 
@@ -355,7 +690,33 @@ class ExperimentalConditionController extends Controller
     }
 
     /**
-     * Delete experimental condition by list IDs(eliminar varios experimental condition dado una lista).
+     * @OA\Delete(
+     *     path="/api/v1/experimental-conditions/deleted-by-list",
+     *     summary="Delete multiple experimental conditions by list",
+     *     description="Deletes multiple experimental conditions given a list of IDs",
+     *     tags={"ExperimentalConditions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"experimental"},
+     *             @OA\Property(
+     *                 property="experimental",
+     *                 type="array",
+     *                 description="Array of experimental condition IDs to delete",
+     *                 @OA\Items(type="integer")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Experimental conditions deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Listing successfully deleted")
+     *         )
+     *     )
+     * )
      */
     public function Deleted_by_list(Request $request) {
         $data = $request->json()->all();

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/other-functions")
+ */
 use App\Http\Resources\AnalysisTypeResource;
 use App\Http\Resources\BiosignalResource;
 use App\Http\Resources\BrainSignalsDataTypeResource;
@@ -37,6 +40,52 @@ use App\Traits\PaginationTrait;
 class OtherFunctionController extends Controller
 {
     use PaginationTrait;
+    
+    /**
+     * @OA\Get(
+     *     path="/api/v1/other-functions/all-tables",
+     *     summary="Get all menu tables",
+     *     description="Returns all configuration tables with role-based access control. Admin users see all data, regular users see only data from their company.",
+     *     tags={"Other Functions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="All tables data retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="StudyType", type="array", @OA\Items(ref="#/components/schemas/StudyType")),
+     *             @OA\Property(property="Studydesign", type="array", @OA\Items(ref="#/components/schemas/StudyDesign")),
+     *             @OA\Property(property="DataType", type="array", @OA\Items(ref="#/components/schemas/DataType")),
+     *             @OA\Property(property="Investigationtype", type="array", @OA\Items(ref="#/components/schemas/InvestigationType")),
+     *             @OA\Property(property="DoseRoute", type="array", @OA\Items(ref="#/components/schemas/DoseRoute")),
+     *             @OA\Property(property="StudyConfig", type="array", @OA\Items(ref="#/components/schemas/StudyConfig")),
+     *             @OA\Property(property="LevelUnit", type="array", @OA\Items(ref="#/components/schemas/LevelUnit")),
+     *             @OA\Property(property="DataCollection", type="array", @OA\Items(ref="#/components/schemas/DataCollectionFacility")),
+     *             @OA\Property(property="AnalysisType", type="array", @OA\Items(ref="#/components/schemas/AnalysisType")),
+     *             @OA\Property(property="Biosignal", type="array", @OA\Items(ref="#/components/schemas/Biosignal")),
+     *             @OA\Property(property="BrainSignal", type="array", @OA\Items(ref="#/components/schemas/BrainSignalsDataType"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     /**Get all meny tables */
     public function AllTables(){
 

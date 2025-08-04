@@ -20,12 +20,62 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/result-files"
+ * )
+ */
 class ResultFilesController extends Controller
 {
     use PaginationTrait;
     
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/result-files",
+     *     summary="Get all result files",
+     *     description="Returns a paginated list of all result files with role-based filtering",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Result files retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ResultFiles")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No result files found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is associated with a company")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -54,7 +104,68 @@ class ResultFilesController extends Controller
         
     }
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/result-files",
+     *     summary="Create a new result file",
+     *     description="Creates a new result file record with validation",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "analysisid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the associated study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="analysisid",
+     *                 type="integer",
+     *                 description="ID of the associated analysis (must be unique)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="filepath",
+     *                 type="string",
+     *                 description="Path to the result file",
+     *                 example="/ResultFiles/study1/analysis1/file.pdf"
+     *             ),
+     *             @OA\Property(
+     *                 property="studyversion",
+     *                 type="integer",
+     *                 description="Study version number",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Result file created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="resultFiles", type="integer", example=1),
+     *             @OA\Property(property="msg", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -100,7 +211,46 @@ class ResultFilesController extends Controller
         }        
     }
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/result-files/{resultfile}",
+     *     summary="Get a specific result file",
+     *     description="Returns the details of a specific result file by ID with role-based filtering",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="resultfile",
+     *         in="path",
+     *         description="Result file ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Result file retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ResultFiles"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No result file found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Result file not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(ResultFiles $resultfile)
     {
@@ -147,7 +297,74 @@ class ResultFilesController extends Controller
         
     }
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/result-files/{resultfile}",
+     *     summary="Update a result file",
+     *     description="Updates an existing result file record with study lock validation",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="resultfile",
+     *         in="path",
+     *         description="ID of the result file to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "analysisid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the associated study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="analysisid",
+     *                 type="integer",
+     *                 description="ID of the associated analysis (must be unique)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="filepath",
+     *                 type="string",
+     *                 description="Path to the result file",
+     *                 example="/ResultFiles/study1/analysis1/file.pdf"
+     *             ),
+     *             @OA\Property(
+     *                 property="studyversion",
+     *                 type="integer",
+     *                 description="Study version number",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Result file updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="resultFiles", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Result file not found or study not locked by user",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Study not locked by this user",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -210,8 +427,40 @@ class ResultFilesController extends Controller
         }            
     }
     /**
-     * Remove the specified resource from storage.
-    */
+     * @OA\Delete(
+     *     path="/api/v1/result-files/{resultfile}",
+     *     summary="Delete a result file",
+     *     description="Deletes a result file record and removes the file from storage",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="resultfile",
+     *         in="path",
+     *         description="ID of the result file to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Result file deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="resultFiles", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Result file not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function destroy(Request $request)
     {
         try {
@@ -241,6 +490,35 @@ class ResultFilesController extends Controller
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }        
     }
+    /**
+     * @OA\Get(
+     *     path="/api/v1/result-files/by-study/{studyid}",
+     *     summary="Get result files by study ID",
+     *     description="Returns result files filtered by study ID",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="path",
+     *         description="Study ID to filter by",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Result files retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ResultFiles"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No result files found for this study",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function getBy_StudyId(Request $request){
         $resultFiles = ResultFiles::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                     ->where('study_id',$request->studyid)->paginate($paginationParams['per_page']);
@@ -255,6 +533,28 @@ class ResultFilesController extends Controller
             return ResultFilesResource::collection($resultFiles);
         } 
     }
+    /**
+     * @OA\Get(
+     *     path="/api/v1/result-files/all-with-study",
+     *     summary="Get all result files with study",
+     *     description="Returns all result files that have an associated study",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Result files retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ResultFiles"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No result files found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function getAll_StudyId(){
         $resultFiles = ResultFiles::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                     ->whereNotNull('study_id')->paginate($paginationParams['per_page']);
@@ -271,7 +571,53 @@ class ResultFilesController extends Controller
     }
 
     /**
-     * Upload file by study associated
+     * @OA\Post(
+     *     path="/api/v1/result-files/upload",
+     *     summary="Upload a result file",
+     *     description="Uploads a result file for a specific analysis and updates study status",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"analysisid", "file"},
+     *                 @OA\Property(
+     *                     property="analysisid",
+     *                     type="integer",
+     *                     description="ID of the associated analysis",
+     *                     example=1
+     *                 ),
+     *                 @OA\Property(
+     *                     property="file",
+     *                     type="string",
+     *                     format="binary",
+     *                     description="Result file to upload"
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File uploaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="idfile", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="ResultFiles File uploaded successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function upLoad_file_Result(Request $request)
     { 
@@ -364,7 +710,54 @@ class ResultFilesController extends Controller
         }  
     }
     /**
-     * Download Dicoms by study associated
+     * @OA\Get(
+     *     path="/api/v1/result-files/download/{id}",
+     *     summary="Download a result file",
+     *     description="Downloads a result file by ID with file metadata in headers",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="id",
+     *         in="path",
+     *         description="Result file ID to download",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File downloaded successfully",
+     *         @OA\Header(
+     *             header="Content-Type",
+     *             description="File content type",
+     *             @OA\Schema(type="string", example="application/json")
+     *         ),
+     *         @OA\Header(
+     *             header="file_name",
+     *             description="Original file name",
+     *             @OA\Schema(type="string", example="attachment; filename=analysis_result.pdf")
+     *         ),
+     *         @OA\Header(
+     *             header="id_file",
+     *             description="File ID",
+     *             @OA\Schema(type="integer", example=1)
+     *         ),
+     *         @OA\Header(
+     *             header="file_size",
+     *             description="File size in bits",
+     *             @OA\Schema(type="integer", example=8192000)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="File not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function download_file_Result($id)
     {
@@ -394,7 +787,41 @@ class ResultFilesController extends Controller
     }  
 
     /**
-     * Get Result files by analysis id 
+     * @OA\Get(
+     *     path="/api/v1/result-files/by-analysis/{analysis}",
+     *     summary="Get result files by analysis ID",
+     *     description="Returns result files filtered by analysis ID",
+     *     tags={"ResultFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="analysis",
+     *         in="path",
+     *         description="Analysis ID to filter by",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Result files retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/ResultFiles"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No result files found for this analysis",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function getResultFilesbyAnalysis(Request $request){
         try {

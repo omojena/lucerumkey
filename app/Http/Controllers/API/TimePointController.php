@@ -16,11 +16,62 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/time-points"
+ * )
+ */
 class TimePointController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/time-points",
+     *     summary="Get all time points",
+     *     description="Returns a paginated list of all time points",
+     *     tags={"TimePoints"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time points retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/TimePoint")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No time points found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is associated with a company")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -52,7 +103,57 @@ class TimePointController extends Controller
 
     
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/time-points",
+     *     summary="Create a new time point",
+     *     description="Creates a new time point record with validation and automatic index assignment",
+     *     tags={"TimePoints"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "name"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Time point name (must be unique per study)",
+     *                 example="Baseline"
+     *             ),
+     *             @OA\Property(
+     *                 property="index",
+     *                 type="integer",
+     *                 description="Time point index (must be unique per study)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Time point created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="timePointid", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -108,7 +209,33 @@ class TimePointController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/time-points/{timepoint}",
+     *     summary="Get a specific time point",
+     *     description="Returns the details of a specific time point by ID",
+     *     tags={"TimePoints"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="timepoint",
+     *         in="path",
+     *         description="Time point ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time point retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/TimePoint"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Time point not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(TimePoint $timepoint)
     {
@@ -141,7 +268,77 @@ class TimePointController extends Controller
     }    
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/time-points/{timepoint}",
+     *     summary="Update a time point",
+     *     description="Updates an existing time point record with validation, study lock checks, and index reordering",
+     *     tags={"TimePoints"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="timepoint",
+     *         in="path",
+     *         description="ID of the time point to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "name"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Time point name (must be unique per study)",
+     *                 example="Baseline"
+     *             ),
+     *             @OA\Property(
+     *                 property="index",
+     *                 type="integer",
+     *                 description="New index/position for the time point",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time point updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="timePointid", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Study not associated with user company or study locked",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="msg", type="string", example="This user does not have an associated company.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Time point not found or study not locked by user",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -224,7 +421,42 @@ class TimePointController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/time-points/{timepoint}",
+     *     summary="Delete a time point",
+     *     description="Deletes a time point record (hard delete) with index reordering",
+     *     tags={"TimePoints"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="timepoint",
+     *         in="path",
+     *         description="ID of the time point to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time point deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="timePoint", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=403,
+     *         description="Access denied - Owner company does not match or insufficient role",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="Access denied: Owner company does not match.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Time point not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -319,7 +551,36 @@ class TimePointController extends Controller
     }
 
     /**
-     * 
+     * @OA\Get(
+     *     path="/api/v1/time-points/by-study",
+     *     summary="Get time points by study ID",
+     *     description="Returns time points filtered by study ID for the user's company",
+     *     tags={"TimePoints"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="query",
+     *         description="Study ID to filter time points",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time points retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/TimePoint"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No time points found for the study",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     )
+     * )
      */
     public function getBy_StudyId(Request $request){
         $timePoint = TimePoint::Where('is_deleted',false)
@@ -338,6 +599,31 @@ class TimePointController extends Controller
         } 
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/time-points/all-study-ids",
+     *     summary="Get all study IDs with time points",
+     *     description="Returns all study IDs that have associated time points for the user's company",
+     *     tags={"TimePoints"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study IDs retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/TimePoint"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No time points found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     )
+     * )
+     */
     public function getAll_StudyId(){
         $timePoint = TimePoint::Where('is_deleted',false)
                     ->Where('ownercompany', Auth::user()->company_id)
@@ -356,7 +642,36 @@ class TimePointController extends Controller
     }
 
     /**
-     * Obtener el TimePoint por id de studio siempre que sea falso el manual subject 
+     * @OA\Get(
+     *     path="/api/v1/time-points/timepoint-by-study-id",
+     *     summary="Get time points by study ID with manual subjects check",
+     *     description="Returns time points filtered by study ID, checking if study has manual subjects enabled",
+     *     tags={"TimePoints"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="query",
+     *         description="Study ID to filter time points",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Time points retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/TimePoint"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study not found, no time points found, or study has manual subjects enabled",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     )
+     * )
      */
     public function TimepointByStudyId(Request $request){
         $study = Study::Where('is_deleted', false)->find($request->studyid);

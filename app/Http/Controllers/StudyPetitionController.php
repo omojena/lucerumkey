@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/study-petitions")
+ */
 use App\Models\StudyPetition;
 use App\Http\Requests\StoreStudyPetitionRequest;
 use App\Http\Requests\UpdateStudyPetitionRequest;
@@ -18,8 +21,48 @@ use App\Traits\PaginationTrait;
 class StudyPetitionController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/study-petitions",
+     *     summary="Get all study petitions",
+     *     description="Returns a paginated list of study petitions with role-based access control",
+     *     tags={"StudyPetitions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study petitions retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/StudyPetition")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No study petitions available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is Empty")
+     *         )
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -48,7 +91,52 @@ class StudyPetitionController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/study-petitions",
+     *     summary="Create a new study petition",
+     *     description="Creates a new study petition record",
+     *     tags={"StudyPetitions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"valid", "name"},
+     *             @OA\Property(
+     *                 property="status",
+     *                 type="string",
+     *                 enum={"Pendant", "Processing", "Completed", "Rejected", "Draft"},
+     *                 description="Petition status (optional)",
+     *                 example="Pendant"
+     *             ),
+     *             @OA\Property(
+     *                 property="valid",
+     *                 type="boolean",
+     *                 description="Whether the petition is valid",
+     *                 example=true
+     *             ),
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Petition name (must be unique within company)",
+     *                 example="Study Petition 2024"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Study petition created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="studyPetition", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -102,7 +190,39 @@ class StudyPetitionController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/study-petitions/{study_petition}",
+     *     summary="Get a specific study petition",
+     *     description="Returns the details of a specific study petition by ID with role-based access control",
+     *     tags={"StudyPetitions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study_petition",
+     *         in="path",
+     *         description="Study petition ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study petition retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/StudyPetition")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="Study petition not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is Empty")
+     *         )
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -135,7 +255,64 @@ class StudyPetitionController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/study-petitions/{study_petition}",
+     *     summary="Update a study petition",
+     *     description="Updates an existing study petition record",
+     *     tags={"StudyPetitions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study_petition",
+     *         in="path",
+     *         description="ID of the study petition to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"valid", "name"},
+     *             @OA\Property(
+     *                 property="status",
+     *                 type="string",
+     *                 enum={"Pendant", "Processing", "Completed", "Rejected", "Draft"},
+     *                 description="Petition status (optional)",
+     *                 example="Processing"
+     *             ),
+     *             @OA\Property(
+     *                 property="valid",
+     *                 type="boolean",
+     *                 description="Whether the petition is valid",
+     *                 example=true
+     *             ),
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Petition name (must be unique within company)",
+     *                 example="Updated Study Petition 2024"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Study petition updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="studyPetition", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study petition not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -188,7 +365,34 @@ class StudyPetitionController extends Controller
         }  
     }
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/study-petitions/{study_petition}",
+     *     summary="Delete a study petition",
+     *     description="Soft deletes a study petition by setting is_deleted to true",
+     *     tags={"StudyPetitions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study_petition",
+     *         in="path",
+     *         description="ID of the study petition to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="Study petition deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="studyPetition", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study petition not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {        
@@ -218,6 +422,48 @@ class StudyPetitionController extends Controller
         }
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/study-petitions/petitions",
+     *     summary="Get petitions",
+     *     description="Returns a list of petitions with role-based access control",
+     *     tags={"StudyPetitions"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Petitions retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/StudyPetition")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No petitions available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is Empty")
+     *         )
+     *     )
+     * )
+     */
     public function getPetitios(Request $request)
     {
         $validator = Validator::make($request->all(), [

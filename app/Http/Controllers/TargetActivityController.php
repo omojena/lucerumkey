@@ -11,11 +11,39 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/target-activities"
+ * )
+ */
 class TargetActivityController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/target-activities",
+     *     summary="Get all target activities",
+     *     description="Returns a list of all target activities",
+     *     tags={"TargetActivities"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Target activities retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="array",
+     *             @OA\Items(ref="#/components/schemas/TargetActivity")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No target activities found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -34,8 +62,40 @@ class TargetActivityController extends Controller
             throw $th;
         }        
     }
+    
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/target-activities",
+     *     summary="Create a new target activity",
+     *     description="Creates a new target activity record",
+     *     tags={"TargetActivities"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"target_activity"},
+     *             @OA\Property(
+     *                 property="target_activity",
+     *                 type="string",
+     *                 description="Target activity name",
+     *                 example="Inhibition"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Target activity created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Target activity created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -68,8 +128,32 @@ class TargetActivityController extends Controller
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }        
     }
+    
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/target-activities/{targetActivity}",
+     *     summary="Get a specific target activity",
+     *     description="Returns the details of a specific target activity by ID",
+     *     tags={"TargetActivities"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="targetActivity",
+     *         in="path",
+     *         description="Target activity ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Target activity retrieved successfully",
+     *         @OA\JsonContent(ref="#/components/schemas/TargetActivity")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Target activity not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(TargetActivity $targetActivity)
     {
@@ -85,8 +169,52 @@ class TargetActivityController extends Controller
             ],Response::HTTP_NOT_FOUND);
         } 
     }
+    
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/target-activities/{targetActivity}",
+     *     summary="Update a target activity",
+     *     description="Updates an existing target activity record",
+     *     tags={"TargetActivities"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="targetActivity",
+     *         in="path",
+     *         description="ID of the target activity to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"target_activity"},
+     *             @OA\Property(
+     *                 property="target_activity",
+     *                 type="string",
+     *                 description="Target activity name",
+     *                 example="Inhibition"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Target activity updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Target Activity updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Target activity not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -128,7 +256,34 @@ class TargetActivityController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/target-activities/{targetActivity}",
+     *     summary="Delete a target activity",
+     *     description="Deletes a target activity record (soft delete)",
+     *     tags={"TargetActivities"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="targetActivity",
+     *         in="path",
+     *         description="ID of the target activity to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Target activity deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="TargetAnalysis", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Target activity not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {

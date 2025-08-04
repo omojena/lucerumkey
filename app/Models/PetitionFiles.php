@@ -7,6 +7,26 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
+/**
+ * @OA\Schema(
+ *     schema="PetitionFiles",
+ *     title="Petition Files",
+ *     description="Petition Files Model",
+ *     @OA\Property(property="id", type="integer", description="Unique petition file ID", example=1),
+ *     @OA\Property(property="study_petition_id", type="integer", description="ID of the study petition", example=1),
+ *     @OA\Property(property="filepath", type="string", description="File path", example="/uploads/petition-files/"),
+ *     @OA\Property(property="file", type="string", description="File name", example="petition_document.pdf"),
+ *     @OA\Property(property="filesize", type="integer", description="File size in bytes", example=1024000),
+ *     @OA\Property(property="filetype", type="string", description="File type", example="pdf"),
+ *     @OA\Property(property="createdby", type="integer", description="ID of user who created the file", example=1),
+ *     @OA\Property(property="ownercompany", type="integer", description="ID of the owning company", example=1),
+ *     @OA\Property(property="lastupdatedby", type="integer", description="ID of user who last updated the file", example=1),
+ *     @OA\Property(property="created_at", type="string", format="date-time", description="Creation timestamp"),
+ *     @OA\Property(property="updated_at", type="string", format="date-time", description="Last update timestamp"),
+ *     @OA\Property(property="deleted_at", type="string", format="date-time", nullable=true, description="Deletion timestamp"),
+ *     @OA\Property(property="Company", type="object", description="Associated company information", ref="#/components/schemas/Company")
+ * )
+ */
 class PetitionFiles extends Model implements AuditableContract
 {
     use HasFactory , Auditable;

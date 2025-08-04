@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/data-collection-facilities")
+ */
 use App\Models\DataCollectionFacility;
 use App\Http\Resources\DataCollectionResource;
 use Carbon\Carbon;
@@ -17,6 +20,53 @@ class DataCollectionFacilityController extends Controller
 {
     use PaginationTrait;
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/data-collection-facilities",
+     *     summary="Get all data collection facilities",
+     *     description="Returns a paginated list of all non-deleted data collection facilities. Admin users see all facilities, regular users see only facilities from their company.",
+     *     tags={"Data Collection Facilities"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Data collection facilities retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/DataCollectionFacility")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No data collection facilities available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
         
@@ -45,7 +95,45 @@ class DataCollectionFacilityController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/data-collection-facilities",
+     *     summary="Create a new data collection facility",
+     *     description="Creates a new data collection facility with unique name validation",
+     *     tags={"Data Collection Facilities"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Facility name (must be unique)",
+     *                 example="Research Lab A"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company (optional)",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Data collection facility created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="DataCollection", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -85,7 +173,41 @@ class DataCollectionFacilityController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/data-collection-facilities/{data_collection_facility}",
+     *     summary="Get a specific data collection facility",
+     *     description="Returns the details of a specific data collection facility by ID",
+     *     tags={"Data Collection Facilities"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="data_collection_facility",
+     *         in="path",
+     *         description="Data collection facility ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Data collection facility retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/DataCollectionFacility"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Data collection facility not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model not found")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {

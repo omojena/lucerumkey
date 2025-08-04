@@ -1,6 +1,10 @@
 <?php
 
 namespace App\Http\Controllers\API;
+
+/**
+ * @OA\PathItem(path="/api/v1/eegs")
+ */
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\MarkerFilesController;
 use App\Http\Resources\EEGResource;
@@ -25,7 +29,51 @@ class EEGController extends Controller
     use PaginationTrait;
     
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/eegs",
+     *     summary="Get all EEG records",
+     *     description="Returns a paginated list of all non-deleted EEG records. Admin users see all records, regular users see only records from their company.",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="EEG records retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/EEG")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No EEG records available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="This model is associated with a company")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -56,7 +104,63 @@ class EEGController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/eegs",
+     *     summary="Create a new EEG record",
+     *     description="Creates a new EEG record with auto-generated UID",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "experimentalconditionid", "subjectid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="experimentalconditionid",
+     *                 type="integer",
+     *                 description="ID of the experimental condition",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="subjectid",
+     *                 type="integer",
+     *                 description="ID of the subject",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="filepath",
+     *                 type="string",
+     *                 description="Path to the EEG file",
+     *                 example="/storage/eeg/files/eeg_001.edf"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="EEG record created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="eeg", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -113,7 +217,33 @@ class EEGController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/eegs/{eeg}",
+     *     summary="Get a specific EEG record",
+     *     description="Returns the details of a specific EEG record by ID",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="eeg",
+     *         in="path",
+     *         description="EEG record ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="EEG record retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/EEG"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="EEG record not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -155,7 +285,75 @@ class EEGController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/eegs/{eeg}",
+     *     summary="Update an EEG record",
+     *     description="Updates an existing EEG record",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="eeg",
+     *         in="path",
+     *         description="ID of the EEG record to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "experimentalconditionid", "subjectid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="experimentalconditionid",
+     *                 type="integer",
+     *                 description="ID of the experimental condition",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="subjectid",
+     *                 type="integer",
+     *                 description="ID of the subject",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="filepath",
+     *                 type="string",
+     *                 description="Path to the EEG file",
+     *                 example="/storage/eeg/files/eeg_001.edf"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="EEG record updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="eeg", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="EEG record not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -230,7 +428,34 @@ class EEGController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/eegs/{eeg}",
+     *     summary="Delete an EEG record",
+     *     description="Deletes an EEG record (soft delete)",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="eeg",
+     *         in="path",
+     *         description="ID of the EEG record to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="EEG record deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="eeg", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="EEG record not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -268,6 +493,36 @@ class EEGController extends Controller
         }
         
     }
+    /**
+     * @OA\Get(
+     *     path="/api/v1/eegs/by-study",
+     *     summary="Get EEG records by study ID",
+     *     description="Returns EEG records filtered by study ID",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="study_id",
+     *         in="query",
+     *         description="Study ID to filter EEG records",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="EEG records by study retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/EEG"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Invalid study ID",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function getBy_StudyId(Request $request)
     {
          if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
@@ -309,6 +564,24 @@ class EEGController extends Controller
         return response()->json($responseData, Response::HTTP_OK);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/eegs/all-study-ids",
+     *     summary="Get all study IDs with EEG records",
+     *     description="Returns all study IDs that have associated EEG records",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study IDs with EEG records retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="integer"))
+     *         )
+     *     )
+     * )
+     */
     public function getAll_StudyId(){
         if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
@@ -337,6 +610,24 @@ class EEGController extends Controller
         }
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/eegs/deleted-list",
+     *     summary="Get deleted EEG records",
+     *     description="Returns a list of deleted EEG records",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Deleted EEG records retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/EEG"))
+     *         )
+     *     )
+     * )
+     */
     public function Deleted_by_list(Request $request){
         $data = $request->json()->all();
         $list = [];
@@ -357,6 +648,36 @@ class EEGController extends Controller
     /**
      * Dado un Subject ID obtener todos los egg vinculados en el
      */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/eegs/by-subject",
+     *     summary="Get EEG records by subject",
+     *     description="Returns EEG records filtered by subject ID",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="subject_id",
+     *         in="query",
+     *         description="Subject ID to filter EEG records",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="EEG records by subject retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/EEG"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Invalid subject ID",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function get_all_egg_by_subject(Request $request){
 
         $id = $request->subject;
@@ -375,6 +696,49 @@ class EEGController extends Controller
     }
     /** Subida de ficheros asociados a los study para los eeg */
 
+    /**
+     * @OA\Post(
+     *     path="/api/v1/eegs/upload-file",
+     *     summary="Upload EEG file",
+     *     description="Uploads an EEG file for a specific EEG record",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 @OA\Property(
+     *                     property="eeg_id",
+     *                     type="integer",
+     *                     description="EEG record ID",
+     *                     example=1
+     *                 ),
+     *                 @OA\Property(
+     *                     property="file",
+     *                     type="string",
+     *                     format="binary",
+     *                     description="EEG file to upload"
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File uploaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File uploaded successfully"),
+     *             @OA\Property(property="filepath", type="string", example="/storage/eeg/files/eeg_001.edf")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Invalid file or EEG ID",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function upLoad_file_eegId(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -424,6 +788,35 @@ class EEGController extends Controller
     }
     /**
      * Download eegId
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/eegs/download-file/{eegid}",
+     *     summary="Download EEG file",
+     *     description="Downloads an EEG file for a specific EEG record",
+     *     tags={"EEG"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="eegid",
+     *         in="path",
+     *         description="EEG record ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File downloaded successfully",
+     *         @OA\MediaType(
+     *             mediaType="application/octet-stream",
+     *             @OA\Schema(type="string", format="binary")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="EEG record or file not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function download_file_eegId($eegid)
     {

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/study-subject-files")
+ */
 use App\Models\StudySubjectFile;
 use App\Http\Requests\StoreStudySubjectFileRequest;
 use App\Http\Requests\UpdateStudySubjectFileRequest;
@@ -18,8 +21,53 @@ use App\Traits\PaginationTrait;
 class StudySubjectFileController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/study-subject-files",
+     *     summary="Get all study subject files",
+     *     description="Returns a paginated list of study subject files with role-based access control",
+     *     tags={"StudySubjectFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study subject files retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/StudySubjectFile")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No study subject files available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -51,8 +99,52 @@ class StudySubjectFileController extends Controller
             throw $th;
         }
     }
+    
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/study-subject-files",
+     *     summary="Create a new study subject file",
+     *     description="Creates a new study subject file record",
+     *     tags={"StudySubjectFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "file"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="file",
+     *                 type="string",
+     *                 format="binary",
+     *                 description="File to upload"
+     *             ),
+     *             @OA\Property(
+     *                 property="path",
+     *                 type="string",
+     *                 description="File path (optional)",
+     *                 example="/uploads/study-subject-files/"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Study subject file created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Study Subject file created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -90,8 +182,37 @@ class StudySubjectFileController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
     }
+    
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/study-subject-files/{studySubjectFile}",
+     *     summary="Get a specific study subject file",
+     *     description="Returns the details of a specific study subject file by ID with role-based access control",
+     *     tags={"StudySubjectFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studySubjectFile",
+     *         in="path",
+     *         description="Study subject file ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study subject file retrieved successfully",
+     *         @OA\JsonContent(ref="#/components/schemas/StudySubjectFile")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study subject file not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(StudySubjectFile $studySubjectFile)
     {
@@ -118,7 +239,33 @@ class StudySubjectFileController extends Controller
 
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/study-subject-files/{studySubjectFile}",
+     *     summary="Delete a study subject file",
+     *     description="Permanently deletes a study subject file",
+     *     tags={"StudySubjectFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studySubjectFile",
+     *         in="path",
+     *         description="ID of the study subject file to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study subject file deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Study subject file not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -129,8 +276,39 @@ class StudySubjectFileController extends Controller
         }
     }
 
-    /** 
-     * deleted file by study id 
+    /**
+     * @OA\Delete(
+     *     path="/api/v1/study-subject-files/delete-by-study",
+     *     summary="Delete file by study ID",
+     *     description="Deletes a study subject file associated with a specific study",
+     *     tags={"StudySubjectFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function deleteFileByStudyid(Request $request){
         try {
@@ -168,6 +346,46 @@ class StudySubjectFileController extends Controller
         }        
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/v1/study-subject-files/upload-by-study",
+     *     summary="Upload file by study ID",
+     *     description="Uploads a study subject file for a specific study",
+     *     tags={"StudySubjectFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"study", "file"},
+     *             @OA\Property(
+     *                 property="study",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="file",
+     *                 type="string",
+     *                 format="binary",
+     *                 description="File to upload"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File uploaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File uploaded successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function upLoad_file_studyId(Request $request)
     {
         try {
@@ -243,6 +461,35 @@ class StudySubjectFileController extends Controller
 
     /**
      * Download Dicoms
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/study-subject-files/download/{studyid}",
+     *     summary="Download file by study ID",
+     *     description="Downloads a study subject file associated with a specific study",
+     *     tags={"StudySubjectFiles"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="path",
+     *         description="Study ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File downloaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File downloaded successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="File not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function download_file_study($studyid)
     {

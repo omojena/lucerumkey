@@ -12,11 +12,62 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/genetically-modified-types"
+ * )
+ */
 class GeneticallyModifiedTypeController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/genetically-modified-types",
+     *     summary="Get all genetically modified types",
+     *     description="Returns a paginated list of all genetically modified types with role-based filtering",
+     *     tags={"GeneticallyModifiedTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Genetically modified types retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/GeneticallyModifiedType")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No genetically modified types found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -46,7 +97,44 @@ class GeneticallyModifiedTypeController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/genetically-modified-types",
+     *     summary="Create a new genetically modified type",
+     *     description="Creates a new genetically modified type record with validation",
+     *     tags={"GeneticallyModifiedTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Name of the genetically modified type (must be unique)",
+     *                 example="Knockout Mouse"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Genetically modified type created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="genetically", ref="#/components/schemas/GeneticallyModifiedType"),
+     *             @OA\Property(property="msg", type="string", example="created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -85,7 +173,46 @@ class GeneticallyModifiedTypeController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/genetically-modified-types/{genetically}",
+     *     summary="Get a specific genetically modified type",
+     *     description="Returns the details of a specific genetically modified type by ID with role-based filtering",
+     *     tags={"GeneticallyModifiedTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="genetically",
+     *         in="path",
+     *         description="Genetically modified type ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Genetically modified type retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/GeneticallyModifiedType"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No genetically modified type found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Genetically modified type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(GeneticallyModifiedType $genetically)
     {
@@ -122,9 +249,57 @@ class GeneticallyModifiedTypeController extends Controller
         }
     }
 
-    
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/genetically-modified-types/{genetically}",
+     *     summary="Update a genetically modified type",
+     *     description="Updates an existing genetically modified type record with validation",
+     *     tags={"GeneticallyModifiedTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="genetically",
+     *         in="path",
+     *         description="ID of the genetically modified type to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Name of the genetically modified type (must be unique)",
+     *                 example="Knockout Mouse"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Genetically modified type updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="genetically", ref="#/components/schemas/GeneticallyModifiedType"),
+     *             @OA\Property(property="message", type="string", example="Update successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Genetically modified type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -167,7 +342,39 @@ class GeneticallyModifiedTypeController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/genetically-modified-types/{genetically}",
+     *     summary="Delete a genetically modified type",
+     *     description="Deletes a genetically modified type record (soft delete) and updates related subjects",
+     *     tags={"GeneticallyModifiedTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="genetically",
+     *         in="path",
+     *         description="ID of the genetically modified type to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Genetically modified type deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="genetically", ref="#/components/schemas/GeneticallyModifiedType"),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Genetically modified type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Internal server error",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/analysis-approvals")
+ */
 use App\Models\AnalysisApproval;
 use App\Http\Requests\StoreAnalysisApprovalRequest;
 use App\Http\Requests\UpdateAnalysisApprovalRequest;
@@ -19,8 +22,53 @@ use App\Traits\PaginationTrait;
 class AnalysisApprovalController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/analysis-approvals",
+     *     summary="Get all analysis approvals",
+     *     description="Returns a paginated list of all non-deleted analysis approvals. Admin users see all approvals, regular users see only approvals from their company.",
+     *     tags={"Analysis Approvals"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis approvals retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisApproval")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No analysis approvals available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -51,7 +99,78 @@ class AnalysisApprovalController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/analysis-approvals",
+     *     summary="Create a new analysis approval",
+     *     description="Creates a new analysis approval record",
+     *     tags={"Analysis Approvals"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"analysisid", "approvalstep", "status"},
+     *             @OA\Property(
+     *                 property="analysisid",
+     *                 type="integer",
+     *                 description="ID of the analysis",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="approvalstep",
+     *                 type="string",
+     *                 enum={"Internal", "Final"},
+     *                 description="Approval step type",
+     *                 example="Internal"
+     *             ),
+     *             @OA\Property(
+     *                 property="status",
+     *                 type="string",
+     *                 enum={"Pending", "Approved", "Rejected"},
+     *                 description="Approval status",
+     *                 example="Pending"
+     *             ),
+     *             @OA\Property(
+     *                 property="approvaldate",
+     *                 type="string",
+     *                 format="date-time",
+     *                 description="Approval date (optional)",
+     *                 example="2024-01-15T10:30:00Z"
+     *             ),
+     *             @OA\Property(
+     *                 property="notes",
+     *                 type="string",
+     *                 description="Additional notes (optional)",
+     *                 example="Approval notes"
+     *             ),
+     *             @OA\Property(
+     *                 property="approvedby",
+     *                 type="integer",
+     *                 description="ID of the user who approved (optional)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company (optional)",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Analysis approval created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="Analysisid", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Analysis Approval created correctly")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -101,7 +220,38 @@ class AnalysisApprovalController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/analysis-approvals/{anlysis_approval}",
+     *     summary="Get a specific analysis approval",
+     *     description="Returns the details of a specific analysis approval by ID with role-based access control",
+     *     tags={"Analysis Approvals"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="anlysis_approval",
+     *         in="path",
+     *         description="Analysis approval ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis approval retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisApproval"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis approval not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -137,7 +287,83 @@ class AnalysisApprovalController extends Controller
         }       
     }
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/analysis-approvals/{anlysis_approval}",
+     *     summary="Update an analysis approval",
+     *     description="Updates an existing analysis approval record",
+     *     tags={"Analysis Approvals"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="anlysis_approval",
+     *         in="path",
+     *         description="ID of the analysis approval to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"analysisid", "approvalstep", "status"},
+     *             @OA\Property(
+     *                 property="analysisid",
+     *                 type="integer",
+     *                 description="ID of the analysis",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="approvalstep",
+     *                 type="string",
+     *                 enum={"Internal", "Final"},
+     *                 description="Approval step type",
+     *                 example="Internal"
+     *             ),
+     *             @OA\Property(
+     *                 property="status",
+     *                 type="string",
+     *                 enum={"Pending", "Approved", "Rejected"},
+     *                 description="Approval status",
+     *                 example="Approved"
+     *             ),
+     *             @OA\Property(
+     *                 property="approvaldate",
+     *                 type="string",
+     *                 format="date-time",
+     *                 description="Approval date (optional)",
+     *                 example="2024-01-15T10:30:00Z"
+     *             ),
+     *             @OA\Property(
+     *                 property="notes",
+     *                 type="string",
+     *                 description="Additional notes (optional)",
+     *                 example="Updated approval notes"
+     *             ),
+     *             @OA\Property(
+     *                 property="approvedby",
+     *                 type="integer",
+     *                 description="ID of the user who approved (optional)",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis approval updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Analysis Approval updated correctly")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis approval not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -219,6 +445,35 @@ class AnalysisApprovalController extends Controller
     /**
      * Obtener approbation's Pendientes para Paso Final
      */
+    /**
+     * @OA\Get(
+     *     path="/api/v1/analysis-approvals/pending-final-approvals/{companyId}",
+     *     summary="Get pending final approvals by company",
+     *     description="Returns pending final approvals for a specific company",
+     *     tags={"Analysis Approvals"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="companyId",
+     *         in="path",
+     *         description="Company ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Pending final approvals retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisApproval"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No pending approvals found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function ApprovalFinal(Request $request){
 
         try {
@@ -246,6 +501,54 @@ class AnalysisApprovalController extends Controller
         }
     }
 
+    /**
+     * @OA\Put(
+     *     path="/api/v1/analysis-approvals/{approvalId}",
+     *     summary="Update approval status",
+     *     description="Updates the status of an analysis approval",
+     *     tags={"Analysis Approvals"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="approvalId",
+     *         in="path",
+     *         description="Approval ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"status"},
+     *             @OA\Property(
+     *                 property="status",
+     *                 type="string",
+     *                 enum={"Pending", "Approved", "Rejected"},
+     *                 description="New approval status",
+     *                 example="Approved"
+     *             ),
+     *             @OA\Property(
+     *                 property="notes",
+     *                 type="string",
+     *                 description="Approval notes (optional)",
+     *                 example="Approval notes"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Approval status updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Approval status updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Approval not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function Approvals(Request $request){
         
         try {
@@ -305,6 +608,73 @@ class AnalysisApprovalController extends Controller
     /** 
      * Create or Update Analysis Approval 
      * */
+    /**
+     * @OA\Post(
+     *     path="/api/v1/analysis-approvals/create-or-update",
+     *     summary="Create or update analysis approval",
+     *     description="Creates a new analysis approval or updates an existing one",
+     *     tags={"Analysis Approvals"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"analysisid", "approvalstep", "status"},
+     *             @OA\Property(
+     *                 property="analysisid",
+     *                 type="integer",
+     *                 description="ID of the analysis",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="approvalstep",
+     *                 type="string",
+     *                 enum={"Internal", "Final"},
+     *                 description="Approval step type",
+     *                 example="Internal"
+     *             ),
+     *             @OA\Property(
+     *                 property="status",
+     *                 type="string",
+     *                 enum={"Pending", "Approved", "Rejected"},
+     *                 description="Approval status",
+     *                 example="Pending"
+     *             ),
+     *             @OA\Property(
+     *                 property="approvaldate",
+     *                 type="string",
+     *                 format="date-time",
+     *                 description="Approval date (optional)",
+     *                 example="2024-01-15T10:30:00Z"
+     *             ),
+     *             @OA\Property(
+     *                 property="notes",
+     *                 type="string",
+     *                 description="Additional notes (optional)",
+     *                 example="Approval notes"
+     *             ),
+     *             @OA\Property(
+     *                 property="approvedby",
+     *                 type="integer",
+     *                 description="ID of the user who approved (optional)",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis approval created or updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Analysis approval created or updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function CreateorUpdateApproval(Request $request){
         try{
             

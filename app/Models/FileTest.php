@@ -8,6 +8,20 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
+/**
+ * @OA\Schema(
+ *     schema="FileTest",
+ *     title="File Test",
+ *     description="File Test Model",
+ *     @OA\Property(property="id", type="integer", description="Unique file test ID", example=1),
+ *     @OA\Property(property="eeg_id", type="integer", description="ID of the associated EEG", example=1),
+ *     @OA\Property(property="file", type="string", description="File name", example="test_data.csv"),
+ *     @OA\Property(property="path", type="string", description="File path", example="/uploads/test-files/"),
+ *     @OA\Property(property="size", type="integer", description="File size in bytes", example=1024000),
+ *     @OA\Property(property="deleted_at", type="string", format="date-time", nullable=true, description="Deletion timestamp"),
+ *     @OA\Property(property="Users", type="object", description="Associated study information", ref="#/components/schemas/Study")
+ * )
+ */
 class FileTest extends Model implements AuditableContract
 {
     use HasFactory, Auditable ;

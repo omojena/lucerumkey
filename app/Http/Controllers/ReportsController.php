@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+/**
+ * @OA\PathItem(path="/api/v1/reports")
+ */
 use App\Models\Reports;
 use App\Http\Requests\StoreReportsRequest;
 use App\Http\Requests\UpdateReportsRequest;
@@ -20,8 +23,53 @@ use App\Traits\PaginationTrait;
 class ReportsController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
+     * @OA\Get(
+     *     path="/api/v1/reports",
+     *     summary="Get all reports",
+     *     description="Returns a paginated list of reports with role-based access control",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Reports retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Reports")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No reports available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -56,7 +104,50 @@ class ReportsController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/reports",
+     *     summary="Create a new report",
+     *     description="Creates a new report record",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "file"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="file",
+     *                 type="string",
+     *                 format="binary",
+     *                 description="Report file to upload"
+     *             ),
+     *             @OA\Property(
+     *                 property="filepath",
+     *                 type="string",
+     *                 description="File path (optional)",
+     *                 example="/uploads/reports/"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Report created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Reports file created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(StoreReportsRequest $request)
     {
@@ -96,7 +187,35 @@ class ReportsController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/reports/{reports}",
+     *     summary="Get a specific report",
+     *     description="Returns the details of a specific report by ID with role-based access control",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="reports",
+     *         in="path",
+     *         description="Report ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Report retrieved successfully",
+     *         @OA\JsonContent(ref="#/components/schemas/Reports")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Report not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -122,7 +241,62 @@ class ReportsController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/reports/{reports}",
+     *     summary="Update a report",
+     *     description="Updates an existing report record",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="reports",
+     *         in="path",
+     *         description="ID of the report to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid", "file"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="file",
+     *                 type="string",
+     *                 format="binary",
+     *                 description="Report file to upload"
+     *             ),
+     *             @OA\Property(
+     *                 property="filepath",
+     *                 type="string",
+     *                 description="File path (optional)",
+     *                 example="/uploads/reports/"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Report updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Report updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Report not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(UpdateReportsRequest $request, Reports $reports)
     {
@@ -130,7 +304,33 @@ class ReportsController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/reports/{report}",
+     *     summary="Delete a report",
+     *     description="Soft deletes a report by setting is_deleted to true and removes the file from storage",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="report",
+     *         in="path",
+     *         description="ID of the report to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Report deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Report not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request){
         $reports = Reports::Where('is_deleted', false)->findorfail($request->report);
@@ -143,6 +343,35 @@ class ReportsController extends Controller
             "message" => "File deleted successfully"
         ], Response::HTTP_OK);
     }
+    /**
+     * @OA\Delete(
+     *     path="/api/v1/reports/{report}/hard-delete",
+     *     summary="Hard delete a report",
+     *     description="Permanently deletes a report and removes the file from storage",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="report",
+     *         in="path",
+     *         description="ID of the report to hard delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Report hard deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Report not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function Hardelete(Request $request)
     {
         $reports = Reports::findorfail($request->report);
@@ -155,6 +384,49 @@ class ReportsController extends Controller
         ], Response::HTTP_OK);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/v1/reports/upload",
+     *     summary="Upload report file",
+     *     description="Uploads a report file for a specific study",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"study", "file"},
+     *             @OA\Property(
+     *                 property="study",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="file",
+     *                 type="string",
+     *                 format="binary",
+     *                 description="Report file to upload"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File uploaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="id", type="integer", example=1),
+     *             @OA\Property(property="path", type="string", example="Reports/report.pdf"),
+     *             @OA\Property(property="uploaded_date", type="string", format="date-time"),
+     *             @OA\Property(property="message", type="string", example="File uploaded successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function upLoad_file_report(Request $request)
     {
         try {
@@ -224,7 +496,33 @@ class ReportsController extends Controller
     }
 
     /**
-     * Download Dicoms
+     * @OA\Get(
+     *     path="/api/v1/reports/download/{report_id}",
+     *     summary="Download report file",
+     *     description="Downloads a report file by ID",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="report_id",
+     *         in="path",
+     *         description="Report ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="File downloaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="File downloaded successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="File not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function download_file_report($report_id)
     {
@@ -264,6 +562,42 @@ class ReportsController extends Controller
         } 
     } 
 
+    /**
+     * @OA\Get(
+     *     path="/api/v1/reports/filter",
+     *     summary="Filter reports",
+     *     description="Filters reports based on various criteria",
+     *     tags={"Reports"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="query",
+     *         description="Filter by study ID",
+     *         required=false,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="filename",
+     *         in="query",
+     *         description="Filter by filename",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Filtered reports retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Reports"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function filterReports(Request $request){
         $query = Reports::query();
 

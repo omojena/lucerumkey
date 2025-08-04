@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\API;
 
+/**
+ * @OA\PathItem(path="/api/v1/analysisrequests")
+ */
 use App\Events\CreateAnalysisEvent;
 use App\Events\CreateResultFilesEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AnalysisequestResource;
 use App\Models\Analysis;
 use App\Models\AnalysisRequest;
-use App\Models\CustomNotifiable;
+use App\Models\Notifiable;
 use App\Models\Email;
 use App\Models\Study;
 use App\Notifications\EmailAnalysisRequestNotification;
@@ -25,16 +28,53 @@ use App\Traits\PaginationTrait;
 class AnalysisRequestController extends Controller
 {
     use PaginationTrait;
+    
     /**
-     * Display a listing of the resource.
-     */
-    /**
-     * This PHP function retrieves analysis requests associated with the authenticated user's company
-     * and returns them as a JSON response, or a message if no associated company is found.
-     * 
-     * @return If the `` collection is empty, the function will return a JSON response with
-     * the message 'This user does not have an associated company.' If the `` collection is
-     * not empty, it will return a collection of `AnalysisRequest` resources.
+     * @OA\Get(
+     *     path="/api/v1/analysisrequests",
+     *     summary="Get all analysis requests",
+     *     description="Returns a paginated list of all non-deleted analysis requests. Admin users see all requests, regular users see only requests from their company.",
+     *     tags={"Analysis Requests"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis requests retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisRequest")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No analysis requests available",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
@@ -65,6 +105,71 @@ class AnalysisRequestController extends Controller
 
     /** 
      * Store a newly created resource in storage.
+     */
+    /**
+     * @OA\Post(
+     *     path="/api/v1/analysisrequests",
+     *     summary="Create a new analysis request",
+     *     description="Creates a new analysis request and triggers related events for analysis creation and result files",
+     *     tags={"Analysis Requests"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="studyversion",
+     *                 type="integer",
+     *                 description="Study version (optional, defaults to current study version)",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="configuration",
+     *                 type="string",
+     *                 description="Analysis configuration",
+     *                 example="Standard configuration"
+     *             ),
+     *             @OA\Property(
+     *                 property="invalid",
+     *                 type="boolean",
+     *                 description="Whether the request is invalid",
+     *                 example=false
+     *             ),
+     *             @OA\Property(
+     *                 property="notes",
+     *                 type="string",
+     *                 description="Additional notes",
+     *                 example="Important notes about this analysis"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Analysis request created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="analysis", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -143,9 +248,34 @@ class AnalysisRequestController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/analysisrequests/{analysisrequest}",
+     *     summary="Get a specific analysis request",
+     *     description="Returns the details of a specific analysis request by ID",
+     *     tags={"Analysis Requests"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="analysisrequest",
+     *         in="path",
+     *         description="Analysis request ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis request retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisRequest"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis request not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
-    
     public function show(AnalysisRequest $analysisrequest)
     {
         try {
@@ -183,20 +313,86 @@ class AnalysisRequestController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
-     */
-    /**
-     * The function updates an analysis request with validation checks and permission verification.
-     * 
-     * @param Request request The `update` function you provided is responsible for updating an
-     * `AnalysisRequest` based on the data provided in the request. Let's break down the parameters
-     * used in this function:
-     * 
-     * @return The `update` function returns a JSON response with either a success message or an error
-     * message. If the validation fails, it returns an error message with validation messages. If the
-     * user does not have an associated company or if the study is not locked by the user, it returns
-     * an error message. If the update is successful, it returns a success message with the updated
-     * AnalysisRequest ID and a message indicating
+     * @OA\Put(
+     *     path="/api/v1/analysisrequests/{analysisrequest}",
+     *     summary="Update an analysis request",
+     *     description="Updates an existing analysis request with validation for study ownership and lock status",
+     *     tags={"Analysis Requests"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="analysisrequest",
+     *         in="path",
+     *         description="ID of the analysis request to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"studyid"},
+     *             @OA\Property(
+     *                 property="studyid",
+     *                 type="integer",
+     *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="studyversion",
+     *                 type="integer",
+     *                 description="Study version",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="configuration",
+     *                 type="string",
+     *                 description="Analysis configuration",
+     *                 example="Updated configuration"
+     *             ),
+     *             @OA\Property(
+     *                 property="invalid",
+     *                 type="boolean",
+     *                 description="Whether the request is invalid",
+     *                 example=false
+     *             ),
+     *             @OA\Property(
+     *                 property="notes",
+     *                 type="string",
+     *                 description="Additional notes",
+     *                 example="Updated notes"
+     *             ),
+     *             @OA\Property(
+     *                 property="ownercompany",
+     *                 type="integer",
+     *                 description="ID of the owning company",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis request updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="AnalysisRequest", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="AnalysisRequest updated correctly")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Bad request - User not associated with company or study not locked by user",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis request not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -263,18 +459,34 @@ class AnalysisRequestController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
-     */ 
-    /**
-     * The function destroys an AnalysisRequest by setting its is_deleted attribute to true.
-     * 
-     * @param Request request The `destroy` function in the code snippet is used to soft delete an
-     * `AnalysisRequest` record based on the provided request parameter.
-     * 
-     * @return The `destroy` function is returning a JSON response with the following data:
-     * - "success": true
-     * - "AnalysisRequest": the ID of the analysis request that was deleted
-     * - "message": "Deleted successfully"
+     * @OA\Delete(
+     *     path="/api/v1/analysisrequests/{analysisrequest}",
+     *     summary="Delete an analysis request",
+     *     description="Soft deletes an analysis request by setting is_deleted to true",
+     *     tags={"Analysis Requests"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="analysisrequest",
+     *         in="path",
+     *         description="ID of the analysis request to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis request deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="AnalysisRequest", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Analysis request not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -307,16 +519,44 @@ class AnalysisRequestController extends Controller
     }
 
     /**
-     * The function retrieves analysis requests by study ID, filtering by owner company and non-deleted
-     * status, and returns a JSON response with the results or a message if no records are found.
-     * 
-     * @param Request request The `getBy_StudyId` function is a Laravel controller method that
-     * retrieves analysis requests based on the provided study ID. Here's a breakdown of the function:
-     * 
-     * @return The function `getBy_StudyId` returns a JSON response. If the analysis records are found
-     * based on the study ID provided in the request, it returns a collection of `AnalysisRequest`
-     * resources using the `AnalysisequestResource` collection. If no records are found, it returns a
-     * JSON response with a message 'not found records'.
+     * @OA\Get(
+     *     path="/api/v1/analysisrequests/by-study",
+     *     summary="Get analysis requests by study ID",
+     *     description="Returns analysis requests filtered by study ID",
+     *     tags={"Analysis Requests"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="studyid",
+     *         in="query",
+     *         description="Study ID to filter analysis requests",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analysis requests by study retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisRequest")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No analysis requests found for the study",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="Not found records")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function getBy_StudyId(Request $request){
 
@@ -351,14 +591,37 @@ class AnalysisRequestController extends Controller
     }
 
     /**
-     * The function getAll_StudyId retrieves analysis requests with a study ID belonging to the
-     * authenticated user's company, returning a JSON response with the data or a message if no records
-     * are found.
-     * 
-     * @return If the `` collection is not empty, the function will return a collection of
-     * resources using the `AnalysisequestResource::collection()` method. This means that it
-     * will return a JSON response containing the data from the analysis requests that meet the
-     * specified conditions.
+     * @OA\Get(
+     *     path="/api/v1/analysisrequests/all-study-ids",
+     *     summary="Get all study IDs with analysis requests",
+     *     description="Returns all study IDs that have associated analysis requests",
+     *     tags={"Analysis Requests"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Study IDs with analysis requests retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AnalysisRequest")),
+     *             @OA\Property(property="current_page", type="integer"),
+     *             @OA\Property(property="per_page", type="integer"),
+     *             @OA\Property(property="total", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=204,
+     *         description="No analysis requests found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="mensaje", type="string", example="This model is Empty")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function getAll_StudyId(){
         if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {

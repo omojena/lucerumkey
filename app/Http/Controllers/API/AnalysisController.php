@@ -39,7 +39,7 @@ class AnalysisController extends Controller
      * @OA\Get(
      *     path="/api/v1/analysis",
      *     summary="Obtener todos los análisis",
-     *     tags={"Análisis"},
+     *     tags={"Analysis"},
      *     security={{"Bearer": {}}},
      *     @OA\Response(
      *         response=200,

@@ -13,9 +13,58 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
 
+/**
+ * @OA\PathItem(
+ *     path="/api/v1/brain-signals-data-types"
+ * )
+ */
 class BrainSignalsDataTypeController extends Controller
 {
     use PaginationTrait;
+    
+    /**
+     * @OA\Get(
+     *     path="/api/v1/brain-signals-data-types",
+     *     summary="Get all brain signals data types",
+     *     description="Returns a paginated list of all brain signals data types",
+     *     tags={"BrainSignalsDataTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Page number for pagination",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=1)
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Number of items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=15)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Brain signals data types retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/BrainSignalsDataType")),
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="last_page", type="integer", example=5),
+     *             @OA\Property(property="per_page", type="integer", example=15),
+     *             @OA\Property(property="total", type="integer", example=75)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="No brain signals data types found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="This model is empty")
+     *         )
+     *     )
+     * )
+     */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
         
@@ -31,7 +80,46 @@ class BrainSignalsDataTypeController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * @OA\Post(
+     *     path="/api/v1/brain-signals-data-types",
+     *     summary="Create a new brain signals data type",
+     *     description="Creates a new brain signals data type record",
+     *     tags={"BrainSignalsDataTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name", "studytypeid"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Brain signals data type name (must be unique)",
+     *                 example="EEG Signal"
+     *             ),
+     *             @OA\Property(
+     *                 property="studytypeid",
+     *                 type="array",
+     *                 description="Array of study type IDs",
+     *                 @OA\Items(type="integer"),
+     *                 example="[1, 2, 3]"
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Brain signals data type created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="BrainSignalsDataType", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function store(Request $request)
     {
@@ -71,7 +159,33 @@ class BrainSignalsDataTypeController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * @OA\Get(
+     *     path="/api/v1/brain-signals-data-types/{brain_signals_data_type}",
+     *     summary="Get a specific brain signals data type",
+     *     description="Returns the details of a specific brain signals data type by ID",
+     *     tags={"BrainSignalsDataTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="brain_signals_data_type",
+     *         in="path",
+     *         description="Brain signals data type ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Brain signals data type retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/BrainSignalsDataType"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Brain signals data type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function show(Request $request)
     {
@@ -89,7 +203,57 @@ class BrainSignalsDataTypeController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * @OA\Put(
+     *     path="/api/v1/brain-signals-data-types/{brain_signals_data_type}",
+     *     summary="Update a brain signals data type",
+     *     description="Updates an existing brain signals data type record",
+     *     tags={"BrainSignalsDataTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="brain_signals_data_type",
+     *         in="path",
+     *         description="ID of the brain signals data type to update",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(
+     *                 property="name",
+     *                 type="string",
+     *                 description="Brain signals data type name (must be unique)",
+     *                 example="EEG Signal"
+     *             ),
+     *             @OA\Property(
+     *                 property="studytypeid",
+     *                 type="integer",
+     *                 description="ID of the associated study type",
+     *                 example=1
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Brain signals data type updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="BrainSignalsDataType", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Updated successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Brain signals data type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function update(Request $request)
     {
@@ -131,7 +295,34 @@ class BrainSignalsDataTypeController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @OA\Delete(
+     *     path="/api/v1/brain-signals-data-types/{brain_signals_data_type}",
+     *     summary="Delete a brain signals data type",
+     *     description="Deletes a brain signals data type record (hard delete)",
+     *     tags={"BrainSignalsDataTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="brain_signals_data_type",
+     *         in="path",
+     *         description="ID of the brain signals data type to delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Brain signals data type deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="BrainSignalsDataType", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Brain signals data type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function destroy(Request $request)
     {
@@ -158,7 +349,37 @@ class BrainSignalsDataTypeController extends Controller
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
-    /**Soft Delete */
+    
+    /**
+     * @OA\Delete(
+     *     path="/api/v1/brain-signals-data-types/{brain_signals_data_type}/soft-delete",
+     *     summary="Soft delete a brain signals data type",
+     *     description="Soft deletes a brain signals data type record",
+     *     tags={"BrainSignalsDataTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="brain_signals_data_type",
+     *         in="path",
+     *         description="ID of the brain signals data type to soft delete",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Brain signals data type soft deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="BrainSignalsDataType", type="integer", example=1),
+     *             @OA\Property(property="message", type="string", example="Deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Brain signals data type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
+     */
     public function destroy_soft_delete(Request $request)
     {
         try {
@@ -188,7 +409,38 @@ class BrainSignalsDataTypeController extends Controller
     }
 
     /**
-     * Get Brain Signals Data Type by StudyTypeId
+     * @OA\Get(
+     *     path="/api/v1/brain-signals-data-types/by-study-type/{id}",
+     *     summary="Get brain signals data type by study type",
+     *     description="Returns brain signals data type associated with a specific study type",
+     *     tags={"BrainSignalsDataTypes"},
+     *     security={{"Bearer": {}}},
+     *     @OA\Parameter(
+     *         name="id",
+     *         in="path",
+     *         description="Study type ID",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Brain signals data type retrieved successfully",
+     *         @OA\JsonContent(
+     *             type="object",
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/BrainSignalsDataType"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Brain signals data type not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation errors",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *     )
+     * )
      */
     public function GetBrainByStudyType($id){
         try {
