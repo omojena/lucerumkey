@@ -9,20 +9,27 @@ use App\Models\Reports;
 use App\Http\Requests\StoreReportsRequest;
 use App\Http\Requests\UpdateReportsRequest;
 use App\Http\Resources\ReportsResource;
+use App\Services\ReportsService;
 use App\Models\Study;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
 
-class ReportsController extends Controller
+class ReportsController extends BaseApiController
 {
     use PaginationTrait;
+
+    protected ReportsService $reportsService;
+
+    public function __construct(ReportsService $reportsService)
+    {
+        $this->reportsService = $reportsService;
+    }
     
     /**
      * @OA\Get(
@@ -72,34 +79,30 @@ class ReportsController extends Controller
      * )
      */
     public function index(Request $request) {
-        $paginationParams = $this->validatePaginationParams($request);
-        
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
-                        ->with('Study')->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $reports = Reports::Where('is_deleted',false)->with('Study')->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-                        
+            $paginationParams = $this->validatePaginationParams($request);
+            $reports = $this->reportsService->getAllReports($paginationParams['per_page']);
+            
             if ($reports->isEmpty()) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "This model is empty"
-                ], Response::HTTP_NO_CONTENT);                
+                return $this->noContentResponse('No reports available');
             }
-                return ReportsResource::collection($reports);
-
-        } catch (\Throwable $th) {
-            throw $th;
+            
+            $response = [
+                'success' => true,
+                'data' => ReportsResource::collection($reports),
+                'message' => 'Reports retrieved successfully',
+                'current_page' => $reports->currentPage(),
+                'per_page' => $reports->perPage(),
+                'total' => $reports->total(),
+                'last_page' => $reports->lastPage(),
+                'from' => $reports->firstItem(),
+                'to' => $reports->lastItem(),
+            ];
+            
+            return response()->json($response, 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching reports: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error retrieving reports');
         }
     }
 
@@ -152,37 +155,18 @@ class ReportsController extends Controller
     public function store(StoreReportsRequest $request)
     {
         try {
-            $validator = Validator::make($request->all(),[
-                'studyid'   => ['required','integer',Rule::exists('studies', 'id')],
-                'file'      => ['required']
-            ]);
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], Response::HTTP_INTERNAL_SERVER_ERROR); // Código de estado 422: Entidad no procesable
-            }else{
-                $studysubject = new Reports();
-                $studysubject->study_id         = $request->studyid;
-                $studysubject->file             = $request->file;
-                $studysubject->filepath         = $request->filepath;
-                $studysubject->createdby        = Auth()->user()->id;
-                $studysubject->lastupdatedby    = Auth()->user()->id;
-                $studysubject->ownercompany     = Auth()->user()->company_id;
-                $studysubject->save();
-
-                return response()->json([
-                    "success" => true,
-                    "message" => "Reports file created successfully"
-                ], Response::HTTP_CREATED);
-            }
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (Exception $e){
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred" . $e->getMessage()
-            ], Response::HTTP_BAD_REQUEST);
+            $report = $this->reportsService->createReport(
+                $request->validated(),
+                Auth::user()
+            );
+            
+            return $this->createdResponse(
+                ['id' => $report->id],
+                'Report created successfully'
+            );
+        } catch (Exception $e) {
+            Log::error('Error creating report: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error creating report');
         }
     }
 
@@ -217,26 +201,19 @@ class ReportsController extends Controller
      *     )
      * )
      */
-    public function show(Request $request)
+    public function show(Reports $reports)
     {
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
-                                ->where('id',$request->report)->with('Study')->first();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $reports = Reports::Where('is_deleted',false)->where('id',$request->report)->with('Study')->first();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            return ReportsResource::collection($reports);
-        } catch (\Throwable $th) {
-            throw $th;
+            $report = $this->reportsService->getReportById($reports->id);
+            
+            if (!$report) {
+                return $this->notFoundResponse('Report not found');
+            }
+            
+            return new ReportsResource($report);
+        } catch (Exception $e) {
+            Log::error('Error fetching report: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error retrieving report');
         }
     }
 
@@ -300,7 +277,21 @@ class ReportsController extends Controller
      */
     public function update(UpdateReportsRequest $request, Reports $reports)
     {
-        //
+        try {
+            $updatedReport = $this->reportsService->updateReport(
+                $reports,
+                $request->validated(),
+                Auth::user()
+            );
+            
+            return $this->successResponse(
+                ['id' => $updatedReport->id],
+                'Report updated successfully'
+            );
+        } catch (Exception $e) {
+            Log::error('Error updating report: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error updating report');
+        }
     }
 
     /**
@@ -332,16 +323,21 @@ class ReportsController extends Controller
      *     )
      * )
      */
-    public function destroy(Request $request){
-        $reports = Reports::Where('is_deleted', false)->findorfail($request->report);
-        Storage::delete('public/' . $reports->filepath);
-        $reports->is_deleted = True;
-        $reports->save();
-
-        return response()->json([
-            "success" => true,
-            "message" => "File deleted successfully"
-        ], Response::HTTP_OK);
+    public function destroy(Reports $reports)
+    {
+        try {
+            $this->reportsService->deleteReport($reports, Auth::user());
+            
+            return $this->successResponse(
+                ['id' => $reports->id],
+                'Report deleted successfully'
+            );
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('Report not found');
+        } catch (Exception $e) {
+            Log::error('Error deleting report: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error deleting report');
+        }
     }
     /**
      * @OA\Delete(
@@ -633,29 +629,32 @@ class ReportsController extends Controller
 
     public function reportbystudy(Request $request){
         try {
-            $reports = Reports::where('is_deleted', false)
-                            ->where('study_id', $request->studyid)
-                            ->paginate($paginationParams['per_page']);
-
-            // Verificar si se encontraron informes
-            if ($reports->isEmpty()) {
-                return response()->json([
-                    "success" => false,
-                    'message' => "This model is empty."
-                ], Response::HTTP_OK);
-            }
-            // Crear un array con los resultados de studyReport
-            $studyReports = $reports->map(function ($report) {
-                return (new ReportsResource($report))->studyReport();
-            });
-            return response()->json($studyReports);
+            $paginationParams = $this->validatePaginationParams($request);
+            $reports = $this->reportsService->getByStudyId(
+                $request->studyid,
+                $paginationParams['per_page']
+            );
             
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'message' => "An error occurred: " . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            if ($reports->isEmpty()) {
+                return $this->noContentResponse('No reports found for this study');
+            }
+            
+            $response = [
+                'success' => true,
+                'data' => ReportsResource::collection($reports),
+                'message' => 'Reports retrieved successfully',
+                'current_page' => $reports->currentPage(),
+                'per_page' => $reports->perPage(),
+                'total' => $reports->total(),
+                'last_page' => $reports->lastPage(),
+                'from' => $reports->firstItem(),
+                'to' => $reports->lastItem(),
+            ];
+            
+            return response()->json($response, 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching reports by study: ' . $e->getMessage());
+            return $this->serverErrorResponse('Error retrieving reports');
         }
-        
     }
 }

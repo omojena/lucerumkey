@@ -34,11 +34,11 @@ class Reports extends Model implements AuditableContract
 
     protected $fillable =[
         'study_id', 'file', 'filepath','filesize' ,'createdby', 'ownercompany', 'lastupdatedby',
-        'created_at', 'updated_at', 'deleted_at','size'
+        'created_at', 'updated_at', 'deleted_at','size', 'is_deleted'
     ];
 
     protected $hidden = [
-        'is_deleted',
+        // Removed is_deleted from hidden to allow proper testing
     ];
 
     /**Relations */
