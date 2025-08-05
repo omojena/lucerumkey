@@ -437,13 +437,24 @@ class UserController extends Controller
         try {
                 $validator = Validator::make($request->all(), [
                 'old_password'  => 'required',
-                'userid'  => 'required',
-                'new_password'  => 'required',
+                'userid'        => 'required',
+                'new_password' => [
+                                    'required',
+                                    'string',
+                                    'min:8',
+                                    'regex:/[A-Z]/',
+                                    'regex:/[a-z]/',
+                                    'regex:/[0-9]/',
+                                    'regex:/[!@#$%^&*(),.?":{}|<>]/',
+                                    
+                                ],
             ]);
 
+            
             if($validator->fails()){
                 return response()->json($validator->errors(),400);
             }
+            
 
             $user = User::find($request->userid);
             if (!Hash::check($request->get('old_password'), $user->password)) {

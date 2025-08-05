@@ -19,13 +19,13 @@ class QualityControlMiddleware
          // Verifica si la ruta específica debe ser restringida
         if (Auth::user()->role == 5 && ($request->is('api/v1/company') || $request->is('api/v1/user'))) {
             return response()->json([
-                "msg" => "Not have permission to access this specific route"
+                "message" => 'Your account lacks the necessary permissions for this action.'
             ], 403);
         }
 
         if (Auth::user()->role == 5 && ($request->isMethod('post') || $request->isMethod('put'))) {
             return response()->json([
-                "msg" => "Not have permission to access this route"
+                "message" => 'Your account lacks the necessary permissions for this action.'
             ],403);
         }
         return $next($request);

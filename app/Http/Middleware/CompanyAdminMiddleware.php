@@ -18,7 +18,7 @@ class CompanyAdminMiddleware
     {
         if (Auth::user()->role == 2) {
             return response()->json([
-                "msg" => "Not have permission to access this route"
+                "message" => 'Your account lacks the necessary permissions for this action.'
             ],403);
         }
     

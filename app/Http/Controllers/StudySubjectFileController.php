@@ -40,7 +40,7 @@ class StudySubjectFileController extends Controller
                 return response()->json([
                     "success" => false,
                     "message" => "This model is empty"
-                ], Response::HTTP_OK);                
+                ], Response::HTTP_NO_CONTENT);                
             }
                 return $studysubject;
             
@@ -109,7 +109,7 @@ class StudySubjectFileController extends Controller
                         
             return $studysubject;
         } catch (\Throwable $th) {
-            //throw $th;
+            throw $th;
         }
     }
 
@@ -197,6 +197,7 @@ class StudySubjectFileController extends Controller
                 $existingFile->filesize         = Storage::disk('public')->size($existingFile->path);    	
                 $fullFilePath                   = storage_path('app/public/' . $newFilePath);
                 $existingFile->lastupdatedby    = Auth()->user()->id;
+                $existingFile->ownercompany     = $study->ownercompany;
                 $existingFile->save();
                 
                 // Se le pasa aqui la url completa donde se guarda el fichero subido */
@@ -216,6 +217,7 @@ class StudySubjectFileController extends Controller
                 $newFile->path          = $newFilePath;
                 $newFile->filesize     = Storage::disk('public')->size($newFile->path);    	
                 $newFile->createdby     = Auth()->user()->id;
+                $newFile->ownercompany     = $study->ownercompany;
                 $fullFilePath           = storage_path('app/public/' . $newFilePath);
                 $newFile->save();
                 // Se le pasa aqui la url completa donde se guarda el fichero subido */
@@ -277,5 +279,37 @@ class StudySubjectFileController extends Controller
                 'error' => 'An error occurred while upload the file: ' . $e->getMessage()
             ], 500);
         } 
-    }   
+    }  
+    
+    public function StudySubjectFileByStudyid(Request $request){
+        try{
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $studysubject = StudySubjectFile::Where('is_deleted',false)->where('study_id',$request->studyid)
+                                            ->Where('ownercompany', Auth::user()->company_id)
+                                            ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $studysubject = StudySubjectFile::Where('is_deleted',false)->where('study_id',$request->studyid)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED); 
+            }    
+            
+            if($studysubject->isEmpty()){
+                return response()->json([],Response::HTTP_NO_CONTENT);
+            }
+
+            return $studysubject;
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'An error occurred : ' . $e->getMessage()
+            ], 500);
+        } 
+    }
 }

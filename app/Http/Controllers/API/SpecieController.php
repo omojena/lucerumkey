@@ -47,7 +47,7 @@ class SpecieController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
-                'name'          => 'required|string|max:255|min:3',
+                'name'          => 'required|string|max:255|min:3|unique:species,name',
                 'description'   => 'required|string|max:255|min:3',
             ]);
         
@@ -118,7 +118,7 @@ class SpecieController extends Controller
             $specie = Specie::findOrFail($request->specie);
         
             $validator = Validator::make($request->all(), [
-                'name'          => 'required|string|max:255|min:3',
+                'name'          => 'required|string|max:255|min:3|unique:species,name,'.$specie->id,
                 'description'   => 'required|string|max:255|min:3',
             ]);
         

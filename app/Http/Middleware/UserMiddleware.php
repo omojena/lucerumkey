@@ -18,7 +18,7 @@ class UserMiddleware
     {
         if (Auth::user()->role == 1) {
             return response()->json([
-                "msg" => "Not have permission to access this route"
+                "message" => 'Your account lacks the necessary permissions for this action.'
             ],403);
         }
     

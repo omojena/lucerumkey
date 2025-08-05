@@ -16,7 +16,7 @@ class RoleMiddleware
     public function handle(Request $request, Closure $next, $role): Response
     {
         if (! $request->user()->hasRole($role) == 1) {
-            abort(403, 'Acceso denegado.');
+            abort(403, 'Your account lacks the necessary permissions for this action.');
         }
     
         return $next($request);

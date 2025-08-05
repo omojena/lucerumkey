@@ -21,14 +21,19 @@ class UserSeeder extends Seeder
         $user_update = ModelsPermission::create(['name' => 'users.update']);
         $user_delete = ModelsPermission::create(['name' => 'users.delete']);
 
-        $admin_role = Role::create(['name' => 'admin']);
-        $admin_role->givePermissionTo([
+        $user_role = Role::create(['name' => 'User']);
+        $company_role = Role::create(['name' => 'CompanyAdmin']);
+        $sys_user_role = Role::create(['name' => 'SysUser']);
+        $sys_admin_role = Role::create(['name' => 'SysAdmin']);
+
+        $sys_admin_role->givePermissionTo([
             $user_get, 
             $user_create,
             $user_update,
             $user_delete,
             $user_list
         ]);
+
 
         $admin = User::create([
             'name'      => 'John',
@@ -42,7 +47,7 @@ class UserSeeder extends Seeder
             'password'  => bcrypt(12345678),                
         ]);
         
-        $admin->assignRole($admin_role);
+        $admin->assignRole($sys_admin_role);
         $admin->givePermissionTo([
             $user_get, 
             $user_create,
@@ -72,7 +77,7 @@ class UserSeeder extends Seeder
             'role'      => 2,
             'password'  => bcrypt(12345678),                
         ]);
-        $admin2->assignRole($admin_role);
+        $admin2->assignRole($sys_admin_role);
         $admin2->givePermissionTo([
             $user_get, 
             $user_create,
@@ -117,7 +122,7 @@ class UserSeeder extends Seeder
             'password'  => bcrypt(12345678),                
         ]);
 
-        $monica->assignRole($admin_role);
+        $monica->assignRole($sys_admin_role);
         $monica->givePermissionTo([
             $user_get, 
             $user_create,
@@ -138,7 +143,7 @@ class UserSeeder extends Seeder
             'password'  => bcrypt(12345678),                
         ]);
 
-        $monica2->assignRole($admin_role);
+        $monica2->assignRole($sys_admin_role);
         $monica2->givePermissionTo([
             $user_get, 
             $user_create,

@@ -52,20 +52,14 @@ use App\Http\Controllers\ExportLogController;
 use App\Http\Controllers\MarkerFilesController;
 use App\Http\Controllers\PetitionFilesController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StudyPetitionController;
 use App\Http\Controllers\TimeofDosageFileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
-use App\Models\Subject;
-use App\Models\TimePoint;
 use App\Http\Middleware\JwtMiddleware;
-use App\Models\AnalysisApproval;
-use App\Models\DataCollectionFacility;
-use App\Models\ECGFilesSubject;
-use App\Models\EEGAnalysisi;
-use App\Models\StudyPetition;
-use App\Models\StudySubjectFile;
+
 use Illuminate\Support\Facades\Broadcast;
 
 /*
@@ -91,6 +85,9 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::post('register', [AutenticateController::class,'register'])->middleware('user');
     // Route::get('v1/user',[UserController::class,'getAuthenticatedUser'])->middleware('role:admin');
     Route::post('logout',[AutenticateController::class,'Logout']);
+
+    /**Role user */
+    Route::resource('role',RoleController::class)->middleware(['quality','internaluser']);
     
     
     /**User */
@@ -129,7 +126,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 
     /**Study */
     Route::resource('study',StudyController::class)->middleware(['quality']);
-    Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['internaluser','quality']);
+    Route::put('study_delete/{study}',[StudyController::class,'destroy'])->middleware(['user','internaluser','quality']);
     Route::get('unlocked_study',[StudyController::class,'unlockedStudy']);
     Route::get('prueba',[LockedConstroller::class,'unlockedStudy']);
     
@@ -162,7 +159,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     /**Dosage */
     Route::resource('dosage',DosageController::class)->middleware(['quality']);
     Route::put('dosage_delete/{dosage}',[DosageController::class,'destroy'])->middleware(['user','companyadmin','internaluser','quality']);
-    Route::post('dosages_delete',[DosageController::class,'DeleteDosagebynd'])->middleware(['quality']);
+    Route::post('dosages_delete',[DosageController::class,'DeleteDosagebyCompound'])->middleware(['quality']);
 
     /**Dosage Route */
     Route::resource('dosageroute',DoseRouteController::class)->middleware(['quality']);
@@ -257,10 +254,12 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
 
     /**Application dose configuration */
     Route::resource('application_dose',DoseConfigController::class)->middleware(['quality','checkStudyLock']);
+    Route::get('application-dose-by-study/{studyid}',[DoseConfigController::class,'DoseConfigByStudyid']);
     Route::put('application_dose_delete/{application_dose}',[DoseConfigController::class,'destroy'])->middleware(['quality']);
 
     /**Study Config */
     Route::resource('study_config',StudyConfigController::class)->middleware(['quality','checkStudyLock']);
+    Route::get('study-config-by-study/{studyid}',[StudyConfigController::class,'StudyConfigByStudyid']);
     Route::put('study_config_delete/{study_config}',[StudyConfigController::class,'destroy'])->middleware(['quality']);
 
     /**Investigation type*/
@@ -313,6 +312,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
  * File Study 
  */
     Route::get('get_file_studys',[StudySubjectFileController::class,'index']);
+    Route::get('get-studysubjectfile-by-study/{studyid}',[StudySubjectFileController::class,'StudySubjectFileByStudyid']);
     Route::post('upload_studys',[StudySubjectFileController::class,'upLoad_file_studyId']);
     Route::post('delete_studys',[StudySubjectFileController::class,'deleteFileByStudyid']);
     Route::get('download_filestudy/{studyid}',[StudySubjectFileController::class,'download_file_study']);
@@ -334,6 +334,7 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
  */
     Route::resource('study-ecg-file',ECGFilesController::class);
     Route::put('study-ecg-file-delete/{ecg}',[ECGFilesController::class,'destroy']);
+    Route::get('ecg-file-by-study/{studyid}',[ECGFilesController::class,'ECGFileByStudyid']);
     Route::post('upload-study-ecg-file',[ECGFilesController::class,'upLoad_file_ECG']);
     Route::get('download-study-ecg-files/{studyid}',[ECGFilesController::class,'download_file_ECG']); 
 

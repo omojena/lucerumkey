@@ -175,7 +175,7 @@ class GeneticallyModifiedTypeController extends Controller
             $genetically->save();
 
             // Actualizar los registros Subject relacionados
-            $this->deleteSubjectCascade('geneticmodtype',$genetically->id);
+            //$this->deleteSubjectCascade('geneticmodtype',$genetically->id);
 
             return response()->json([
                 "success" => true,

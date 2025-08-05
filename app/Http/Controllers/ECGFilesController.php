@@ -37,6 +37,9 @@ class ECGFilesController extends Controller
                     'message' => 'Unauthorized role.'
                 ], Response::HTTP_UNAUTHORIZED);
             } 
+            if($ecg->isEmpty()){
+                return response()->json([],Response::HTTP_NO_CONTENT);
+            }
             return ECGFilesResource::collection($ecg);
         } catch (\Throwable $th) {
             throw $th;
@@ -216,7 +219,7 @@ class ECGFilesController extends Controller
                 $existingFile->filepath         = $newFilePath;
                 $existingFile->filesize         = Storage::disk('public')->size($existingFile->filepath);
                 $existingFile->createdby        = Auth()->user()->id;
-                $existingFile->ownercompany     = Auth()->user()->company_id;
+                $existingFile->ownercompany     = $study->ownercompany;
                 $existingFile->lastupdatedby    = Auth()->user()->id;
                 $existingFile->save();
 
@@ -238,7 +241,7 @@ class ECGFilesController extends Controller
                 $newFile->filepath      = $newFilePath;
                 $newFile->filesize      = Storage::disk('public')->size($newFile->filepath);
                 $newFile->createdby     = Auth()->user()->id;
-                $newFile->ownercompany  = Auth()->user()->company_id;
+                $newFile->ownercompany  = $study->ownercompany;
                 $fullFilePath           = storage_path('app/public/' . $newFilePath);
                 $newFile->save();
 
@@ -312,9 +315,37 @@ class ECGFilesController extends Controller
                 'error' => 'Ocurrió un error: ' . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-    }  
-
+    } 
     
+    public function ECGFileByStudyid(Request $request){
+        try{
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $ecg = ECGFiles::Where('is_deleted',false)->where('study_id',$request->studyid)
+                                            ->Where('ownercompany', Auth::user()->company_id)
+                                            ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $ecg = ECGFiles::Where('is_deleted',false)->where('study_id',$request->studyid)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED); 
+            }    
+            
+            if($ecg->isEmpty()){
+                return response()->json([],Response::HTTP_NO_CONTENT);
+            }
+            return ECGFilesResource::collection($ecg);
 
-    
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'An error occurred : ' . $e->getMessage()
+            ], 500);
+        } 
+    }
 }

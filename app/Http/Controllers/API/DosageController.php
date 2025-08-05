@@ -402,7 +402,7 @@ class DosageController extends Controller
                 return response()->json([
                     "success" => false,
                     "message" => "No dosages found for the given study and compound."
-                ], Response::HTTP_NOT_FOUND);
+                ], Response::HTTP_NO_CONTENT);
             }
                         
             $dosages->each(function ($dosage) {

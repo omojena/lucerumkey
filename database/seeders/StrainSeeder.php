@@ -92,7 +92,7 @@ class StrainSeeder extends Seeder
                 'createdby' => 1,
                 'ownercompany' => 1
             ],
-            [
+            /*[
                 'name' => 'Yorkshire',
                 'specie_id' => 5,
                 'createdby' => 1,
@@ -109,7 +109,7 @@ class StrainSeeder extends Seeder
                 'specie_id' => 5,
                 'createdby' => 1,
                 'ownercompany' => 1
-            ],
+            ],*/
             [
                 'name' => 'Homo Sapiens',
                 'specie_id' => 6,

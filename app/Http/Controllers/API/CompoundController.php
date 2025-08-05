@@ -64,8 +64,8 @@ class CompoundController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
-                'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
-                'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
+                'compoundclassid'       => ['nullable','integer',Rule::exists('compound_classes', 'id')],
+                'compoundsubclassid'    => ['nullable','integer',Rule::exists('compound_subclasses', 'id')],
                 'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
                 'ownercompany'          => ['nullable','integer',Rule::exists('companies', 'id')],
                 'targetselectivity'     => 'nullable|min:1|string',
@@ -192,9 +192,9 @@ class CompoundController extends Controller
             $compound = Compound::findorfail($request->compound);
             $validator = Validator::make($request->all(), [
                 'effectonsleepid'       => ['required','integer',Rule::exists('effecton_sleeps', 'id')],
-                'compoundclassid'       => ['required','integer',Rule::exists('compound_classes', 'id')],
-                'compoundsubclassid'    => ['required','integer',Rule::exists('compound_subclasses', 'id')],
-                'targetid'              => ['required','integer',Rule::exists('targets', 'id')],
+                'compoundclassid'       => ['nullable','integer',Rule::exists('compound_classes', 'id')],
+                'compoundsubclassid'    => ['nullable','integer',Rule::exists('compound_subclasses', 'id')],
+                'targetid'              => ['nullable','integer',Rule::exists('targets', 'id')],
                 'targetselectivity'     => 'nullable|min:1|string',
                 'synonyms'              => 'nullable|min:1|string',
                 'tradenames'            => 'nullable|min:1|string',

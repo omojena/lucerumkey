@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
             $this->call([
+                //RoleSeeder::class,
                 CompanySeeder::class,
                 UserSeeder::class,                
                 DataTypeSeeder::class,
@@ -54,7 +55,6 @@ class DatabaseSeeder extends Seeder
                 AnalysisRequestSeeder::class,
                 AnalysisSeeder::class,
                 ResultFilesSeeder::class,
-
             ]);
     }
 }

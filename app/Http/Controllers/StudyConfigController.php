@@ -202,4 +202,35 @@ class StudyConfigController extends Controller
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
+
+    public function StudyConfigByStudyid(Request $request){
+        try{
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $studyConfig = StudyConfig::Where('is_deleted',false)->where('study_id',$request->studyid)
+                                            ->Where('ownercompany', Auth::user()->company_id)
+                                            ->get();
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $studyConfig = StudyConfig::Where('is_deleted',false)->where('study_id',$request->studyid)->get();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED); 
+            }    
+            
+            if($studyConfig->isEmpty()){
+                return response()->json([],Response::HTTP_NO_CONTENT);
+            }
+            return StudyConfigResource::collection($studyConfig);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'An error occurred : ' . $e->getMessage()
+            ], 500);
+        } 
+    }
 }

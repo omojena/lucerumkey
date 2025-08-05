@@ -340,9 +340,9 @@ class ResultFilesController extends Controller
                 $analysis->state = "Completed";
                 $analysis->save();
                 /**Changing the status of study */
-                $study = Study::find($analysisRequests->study_id);
+               /* $study = Study::find($analysisRequests->study_id);
                 $study->state = "Analysis requested";
-                $study->save();
+                $study->save();*/
                                 
                 return response()->json([
                     'success'   => true,

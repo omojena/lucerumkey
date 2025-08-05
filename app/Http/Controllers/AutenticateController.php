@@ -46,7 +46,9 @@ class AutenticateController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'username'  => 'required|string',
-                'password'  => 'required|string',  
+                'password' => ['required','string',
+                                'min:8', // Mínimo 8 caracteres
+                            ], 
             ]);
     
             if($validator->fails()){
@@ -65,7 +67,7 @@ class AutenticateController extends Controller
             $credentials = $request->only('username', 'password');
             try {
                 if (!$token = FacadesJWTAuth::attempt($credentials)) {
-                    return response()->json(['error' => 'invalid_credentials'], 400);
+                    return response()->json(['error' => 'Invalid username or password'], 400);
                 }
                 
                 if (Auth::attempt($credentials)) {
