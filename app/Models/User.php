@@ -36,7 +36,13 @@ class User extends Authenticatable implements JWTSubject , AuditableContract
         'password',
         'verified',
         'dob',
-        'createdby'
+        'createdby',
+        'two_factor_enabled',
+        'two_factor_method',
+        'two_factor_secret',
+        'two_factor_verified_at',
+        'two_factor_recovery_codes',
+        'two_factor_setup_at'
     ];
 
     /**
@@ -58,6 +64,10 @@ class User extends Authenticatable implements JWTSubject , AuditableContract
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'two_factor_enabled' => 'boolean',
+        'two_factor_verified_at' => 'datetime',
+        'two_factor_setup_at' => 'datetime',
+        'two_factor_recovery_codes' => 'array',
     ];
 
     public function getJWTIdentifier()
@@ -101,6 +111,69 @@ class User extends Authenticatable implements JWTSubject , AuditableContract
     public function audit()
     {
         return $this->hasMany(AuditCustom::class); // Ajusta según tu modelo de auditoría
+    }
+
+    /**
+     * Two-factor codes relationship
+     */
+    public function twoFactorCodes()
+    {
+        return $this->hasMany(TwoFactorCode::class);
+    }
+
+    /**
+     * Check if user has 2FA enabled
+     */
+    public function hasTwoFactorEnabled()
+    {
+        return $this->two_factor_enabled && $this->two_factor_verified_at;
+    }
+
+    /**
+     * Check if user needs to complete 2FA setup
+     */
+    public function needsTwoFactorSetup()
+    {
+        return $this->two_factor_enabled && !$this->two_factor_verified_at;
+    }
+
+    /**
+     * Get configured 2FA method
+     */
+    public function getTwoFactorMethod()
+    {
+        return $this->two_factor_method ?? config('auth.two_factor.default_method', 'email');
+    }
+
+    /**
+     * Generate recovery codes
+     */
+    public function generateRecoveryCodes()
+    {
+        $codes = [];
+        for ($i = 0; $i < 8; $i++) {
+            $codes[] = strtoupper(substr(md5(uniqid()), 0, 8));
+        }
+        
+        $this->update(['two_factor_recovery_codes' => $codes]);
+        return $codes;
+    }
+
+    /**
+     * Verify recovery code
+     */
+    public function verifyRecoveryCode($code)
+    {
+        $codes = $this->two_factor_recovery_codes ?? [];
+        $index = array_search(strtoupper($code), array_map('strtoupper', $codes));
+        
+        if ($index !== false) {
+            unset($codes[$index]);
+            $this->update(['two_factor_recovery_codes' => array_values($codes)]);
+            return true;
+        }
+        
+        return false;
     }
 
 }

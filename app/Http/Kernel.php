@@ -88,6 +88,7 @@ class Kernel extends HttpKernel
         'user' => \App\Http\Middleware\UserMiddleware::class,
         'companyadmin' => \App\Http\Middleware\CompanyAdminMiddleware::class,
         'internaluser' => \App\Http\Middleware\InternalUserMiddleware::class,
+        'two.factor' => \App\Http\Middleware\TwoFactorMiddleware::class,
         
     ];
 }

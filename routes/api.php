@@ -29,6 +29,7 @@ use App\Http\Controllers\API\SubjectController;
 use App\Http\Controllers\API\TargetClassController;
 use App\Http\Controllers\API\TimePointController;
 use App\Http\Controllers\API\TargetController;
+use App\Http\Controllers\API\TwoFactorController;
 use App\Http\Controllers\AutenticateController;
 use App\Http\Controllers\BiosignalController;
 use App\Http\Controllers\BrainSignalsDataTypeController;
@@ -91,6 +92,19 @@ Route::group(['middleware' => ['jwt.verify','cache.headers:public,max-age=60,s-m
     Route::post('register', [AutenticateController::class,'register'])->middleware('user');
     // Route::get('v1/user',[UserController::class,'getAuthenticatedUser'])->middleware('role:admin');
     Route::post('logout',[AutenticateController::class,'Logout']);
+    
+    /**Two Factor Authentication */
+    Route::prefix('2fa')->group(function () {
+        Route::get('methods', [TwoFactorController::class, 'getMethods']);
+        Route::get('status', [TwoFactorController::class, 'status']);
+        Route::post('enable', [TwoFactorController::class, 'enable']);
+        Route::post('verify', [TwoFactorController::class, 'verify']);
+        Route::post('resend-code', [TwoFactorController::class, 'resendCode']);
+        Route::get('totp-setup', [TwoFactorController::class, 'getTOTPSetup']);
+        Route::post('generate-recovery-codes', [TwoFactorController::class, 'generateRecoveryCodes']);
+        Route::get('recovery-codes', [TwoFactorController::class, 'getRecoveryCodes']);
+        Route::post('disable', [TwoFactorController::class, 'disable']);
+    });
     
     
     /**User */
@@ -455,6 +469,9 @@ Route::prefix('v1')->middleware('throttle:api')->group(function(){
     /**Code verified */
     Route::post('sendexpirytcode',[EmailController::class,'SendExpirytCode']);
     Route::post('verifycode',[EmailController::class,'VerifyEmailCode']);
+    
+    /**Two Factor Authentication */
+    Route::post('2fa/verify-login', [TwoFactorController::class, 'verifyLogin']);
     
 });
 
