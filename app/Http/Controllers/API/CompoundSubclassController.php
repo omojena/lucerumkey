@@ -3,27 +3,29 @@
 namespace App\Http\Controllers\API;
 
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\API\BaseApiController;
+use App\Http\Requests\StoreCompoundSubclassRequest;
+use App\Http\Requests\UpdateCompoundSubclassRequest;
 use App\Http\Resources\CompoundSubClassResource;
 use App\Models\CompoundSubclass;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Services\CompoundSubclassService;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
-use App\Traits\PaginationTrait;
 
 /**
  * @OA\PathItem(
  *     path="/api/v1/compound-subclasses"
  * )
  */
-class CompoundSubclassController extends Controller
+class CompoundSubclassController extends BaseApiController
 {
-    use PaginationTrait;
+    protected CompoundSubclassService $compoundSubclassService;
+
+    public function __construct(CompoundSubclassService $compoundSubclassService)
+    {
+        $this->compoundSubclassService = $compoundSubclassService;
+    }
     
     /**
      * @OA\Get(
@@ -74,33 +76,25 @@ class CompoundSubclassController extends Controller
      * )
      */
     public function index(Request $request) {
-        $paginationParams = $this->validatePaginationParams($request);
-        
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $compoundSubclass = CompoundSubclass::where('is_deleted', false)
-                                    ->where('ownercompany', Auth::user()->company_id)
-                                    ->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $compoundSubclass = CompoundSubclass::where('is_deleted', false)                                
-                                    ->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            if ($compoundSubclass->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
+        try {
+            $perPage = $request->get('per_page', 15);
+            $compoundSubclasses = $this->compoundSubclassService->getAllCompoundSubclasses($perPage);
+
+            if ($compoundSubclasses->isEmpty()) {
+                return $this->successResponse(
+                    'No compound subclasses found',
+                    [],
+                    Response::HTTP_OK
+                );
             }
-            return CompoundSubClassResource::collection($compoundSubclass);
-        
+
+            return CompoundSubClassResource::collection($compoundSubclasses);
+        } catch (Exception $e) {
+            return $this->errorResponse(
+                'Failed to retrieve compound subclasses: ' . $e->getMessage(),
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            );
+        }
     }
 
     /**
@@ -149,50 +143,25 @@ class CompoundSubclassController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreCompoundSubclassRequest $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-                'name'            => ['required','string','min:1','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                        no se puede repetir ese nombre*/
-                                        Rule::unique('compound_subclasses')->where(function ($query) use ($request) {
-                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                        }),
-                                    ],
-                
-            ]);
-    
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422);
-            } else{
-                $compoundSubclass = new CompoundSubclass();
-                $compoundSubclass->name             = $request->name;
-                $compoundSubclass->uid              = Hash::make($request->name);
-                $compoundSubclass->createdby        = Auth::user()->id;
-                $compoundSubclass->lastupdatedby    = Auth::user()->id;
-                $compoundSubclass->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $compoundSubclass->save();
-        
-                return response()->json([
-                    "success" => true,
-                    "compoundSubclassid" => $compoundSubclass->id,
-                    "message" => "Created successfully"
-                ], Response::HTTP_CREATED);
-            }
-            
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        } 
+            $compoundSubclass = $this->compoundSubclassService->createCompoundSubclass(
+                $request->validated(),
+                auth()->user()
+            );
+
+            return $this->successResponse(
+                'Compound subclass created successfully',
+                new CompoundSubClassResource($compoundSubclass),
+                Response::HTTP_CREATED
+            );
+        } catch (Exception $e) {
+            return $this->errorResponse(
+                'Failed to create compound subclass: ' . $e->getMessage(),
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            );
+        }
     }
 
     /**
@@ -237,40 +206,24 @@ class CompoundSubclassController extends Controller
      *     )
      * )
      */
-    public function show(Request $request)
+    public function show(CompoundSubclass $compoundsubclass)
     {
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $compoundSubclass = CompoundSubclass::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                                                    ->where('id', $request->compoundsubclass)->paginate($paginationParams['per_page']);  
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $compoundSubclass = CompoundSubclass::where('is_deleted', false)->where('id', $request->compoundsubclass)->paginate($paginationParams['per_page']);  
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            if ($compoundSubclass->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
+            $compoundSubclass = $this->compoundSubclassService->getCompoundSubclassById($compoundsubclass->id);
+
+            if (!$compoundSubclass) {
+                return $this->errorResponse(
+                    'Compound subclass not found',
+                    Response::HTTP_NOT_FOUND
+                );
             }
-            return CompoundSubClassResource::collection(collect($compoundSubclass));
 
-        } catch (\Throwable $th) {
-            throw $th;
-
-        } catch (ModelNotFoundException $e) {
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
+            return new CompoundSubClassResource($compoundSubclass);
+        } catch (Exception $e) {
+            return $this->errorResponse(
+                'Failed to retrieve compound subclass: ' . $e->getMessage(),
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            );
         }
     }
 
@@ -337,63 +290,26 @@ class CompoundSubclassController extends Controller
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateCompoundSubclassRequest $request, CompoundSubclass $compoundsubclass)
     {
         try {
-            $compoundSubclass = CompoundSubclass::findOrFail($request->compoundsubclass);
+            $compoundSubclass = $this->compoundSubclassService->updateCompoundSubclass(
+                $compoundsubclass,
+                $request->validated(),
+                auth()->user()
+            );
 
-            $validator = Validator::make($request->all(), [            
-                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],          
-                'name'            => ['required','string','min:1','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                        no se puede repetir ese nombre*/
-                                        Rule::unique('compound_subclasses')->where(function ($query) use ($request) {
-                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                        })->ignore($compoundSubclass->id),
-                                    ],
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422);
-            }
-
-            if ($compoundSubclass->ownercompany == Auth::user()->company_id) {
-                $compoundSubclass->name             = $request->name;
-                $compoundSubclass->uid              = Hash::make($request->name);
-                $compoundSubclass->lastupdatedby    = Auth::user()->id;
-                $compoundSubclass->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $compoundSubclass->save();
-
-                return response()->json([
-                    "success" => true,
-                    "compoundSubclassid" => $compoundSubclass->id,
-                    "message" => "Update successfully"
-                ], Response::HTTP_OK);
-            } else {
-                return response()->json([
-                    "success" => false,
-                    "message" => "This user does not have an associated company."
-                ], Response::HTTP_BAD_REQUEST);
-            }
-            
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
-        } catch (ModelNotFoundException $e) {
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
+            return $this->successResponse(
+                'Compound subclass updated successfully',
+                new CompoundSubClassResource($compoundSubclass),
+                Response::HTTP_OK
+            );
+        } catch (Exception $e) {
+            return $this->errorResponse(
+                'Failed to update compound subclass: ' . $e->getMessage(),
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            );
         }
-        
     }
 
     /**
@@ -431,37 +347,24 @@ class CompoundSubclassController extends Controller
      *     )
      * )
      */
-    public function destroy(Request $request)
+    public function destroy(CompoundSubclass $compoundsubclass)
     {
         try {
-            $compoundSubclass = CompoundSubclass::Where('is_deleted', false)->findOrFail($request->compoundsubclass);
-            $compoundSubclass->is_deleted = true;
-            $compoundSubclass->deleted_at = Carbon::now();
-            $compoundSubclass->save();
+            $result = $this->compoundSubclassService->deleteCompoundSubclass(
+                $compoundsubclass,
+                auth()->user()
+            );
 
-            //Actualizar registros en cascada relacionados
-            $this->deleteCompoundSubClassCascade($compoundSubclass);
-
-            return response()->json([
-                "success" => true,
-                "compound" => $compoundSubclass->id,
-                "message" => "Deleted successfully"
-            ], Response::HTTP_OK);    
-
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
-        } catch (ModelNotFoundException $e) {
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
+            return $this->successResponse(
+                'Compound subclass deleted successfully',
+                ['id' => $compoundsubclass->id],
+                Response::HTTP_OK
+            );
+        } catch (Exception $e) {
+            return $this->errorResponse(
+                'Failed to delete compound subclass: ' . $e->getMessage(),
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            );
         }
-        
     }
 }

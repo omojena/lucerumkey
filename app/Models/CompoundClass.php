@@ -14,17 +14,19 @@ class CompoundClass extends Model implements AuditableContract
 
     protected $fillable =[
         'name',
+        'description',
         'uid',
         'createdby',
         'ownercompany',
         'lastupdatedby',
+        'is_deleted',
         'created_at',
         'updated_at',
         'deleted_at'
     ];
     
     protected $hidden = [
-        'is_deleted',
+        // Removed is_deleted from hidden to allow proper testing
     ];
 
     public function Users(){

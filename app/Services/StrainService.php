@@ -60,6 +60,11 @@ class StrainService
     public function createStrain(array $data, User $user): Strain
     {
         return DB::transaction(function () use ($data, $user) {
+            // Verify user has access to the company
+            if (!$this->userHasAdminAccess() && !$this->userHasRestrictedAccess()) {
+                throw new Exception('Unauthorized access to create strain');
+            }
+
             $strain = Strain::create([
                 'name' => $data['name'],
                 'specie_id' => $data['specie_id'] ?? null,
@@ -92,6 +97,14 @@ class StrainService
     public function updateStrain(Strain $strain, array $data, User $user): Strain
     {
         return DB::transaction(function () use ($strain, $data, $user) {
+            // Verify user has access to the strain's company
+            if (!$this->userHasAdminAccess()) {
+                // For restricted users, verify they belong to the same company
+                if ($strain->ownercompany !== $user->company_id) {
+                    throw new Exception('Unauthorized access to update strain from different company');
+                }
+            }
+
             $strain->update([
                 'name' => $data['name'],
                 'specie_id' => $data['specie_id'] ?? null,
@@ -121,6 +134,14 @@ class StrainService
     public function deleteStrain(Strain $strain, User $user): bool
     {
         return DB::transaction(function () use ($strain, $user) {
+            // Verify user has access to the strain's company
+            if (!$this->userHasAdminAccess()) {
+                // For restricted users, verify they belong to the same company
+                if ($strain->ownercompany !== $user->company_id) {
+                    throw new Exception('Unauthorized access to delete strain from different company');
+                }
+            }
+
             $strain->update([
                 'is_deleted' => true,
                 'lastupdatedby' => $user->id

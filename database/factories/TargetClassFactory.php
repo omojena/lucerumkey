@@ -17,7 +17,12 @@ class TargetClassFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name' => $this->faker->unique()->words(2, true),
+            'description' => $this->faker->optional()->sentence(),
+            'createdby' => 1,
+            'lastupdatedby' => 1,
+            'ownercompany' => 1,
+            'is_deleted' => false,
         ];
     }
 }

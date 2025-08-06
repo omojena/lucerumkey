@@ -1,26 +1,34 @@
 <?php
 
 namespace App\Http\Controllers\API;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\API\BaseApiController;
+use App\Http\Requests\StoreTargetClassRequest;
+use App\Http\Requests\UpdateTargetClassRequest;
 use App\Http\Resources\TargetClassResource;
 use App\Models\TargetClass;
-use Carbon\Carbon;
+use App\Services\TargetClassService;
+use App\Traits\PaginationTrait;
+use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
-use App\Traits\PaginationTrait;
 
 /**
  * @OA\PathItem(
  *     path="/api/v1/target-classes"
  * )
  */
-class TargetClassController extends Controller
+class TargetClassController extends BaseApiController
 {
     use PaginationTrait;
+
+    protected TargetClassService $targetClassService;
+
+    public function __construct(TargetClassService $targetClassService)
+    {
+        $this->targetClassService = $targetClassService;
+    }
     
     /**
      * @OA\Get(
@@ -70,32 +78,33 @@ class TargetClassController extends Controller
      *     )
      * )
      */
-    public function index(Request $request) {
-        $paginationParams = $this->validatePaginationParams($request);
-        
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $targetClass = TargetClass::Where('is_deleted',false)->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            if ($targetClass->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
+    public function index(Request $request): JsonResponse
+    {
+        try {
+            $paginationParams = $this->validatePaginationParams($request);
+            $targetClasses = $this->targetClassService->getAllTargetClasses($paginationParams['per_page']);
+            
+            if ($targetClasses->isEmpty()) {
+                return $this->noContentResponse('No target classes available');
             }
-            // El registro no está vacío, devolver los recursos
-            return TargetClassResource::collection($targetClass);
-        
+            
+            $response = [
+                'success' => true,
+                'data' => TargetClassResource::collection($targetClasses),
+                'message' => 'Target classes retrieved successfully',
+                'current_page' => $targetClasses->currentPage(),
+                'per_page' => $targetClasses->perPage(),
+                'total' => $targetClasses->total(),
+                'last_page' => $targetClasses->lastPage(),
+                'from' => $targetClasses->firstItem(),
+                'to' => $targetClasses->lastItem(),
+            ];
+            
+            return $this->successResponse($response, 'Target classes retrieved successfully');
+            
+        } catch (Exception $e) {
+            return $this->errorResponse('Error retrieving target classes: ' . $e->getMessage(), 500);
+        }
     }
 
     /**
@@ -139,47 +148,19 @@ class TargetClassController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreTargetClassRequest $request): JsonResponse
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-                'name'            => ['required','string','min:1','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                        no se puede repetir ese nombre*/
-                                        Rule::unique('target_classes')->where(function ($query) use ($request) {
-                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                        }),
-                                    ],
-                
-            ]);
+            $user = Auth::user();
+            $targetClass = $this->targetClassService->createTargetClass($request->validated(), $user);
             
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            } else {
-                $targetClass = new TargetClass();
-                $targetClass->name            = $request->name;
-                $targetClass->createdby       = Auth::user()->id;
-                $targetClass->lastupdatedby   = Auth::user()->id;
-                $targetClass->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $targetClass->save();
-        
-                return response()->json([
-                    "success" => true,
-                    "targetClass" => $targetClass->id,
-                    "message"   => "Created successfully"
-                ], Response::HTTP_CREATED);
-            }
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->successResponse([
+                'targetClass' => $targetClass->id,
+                'data' => new TargetClassResource($targetClass)
+            ], 'Target class created successfully', 201);
+            
+        } catch (Exception $e) {
+            return $this->errorResponse('Error creating target class: ' . $e->getMessage(), 500);
         }
     }
 
@@ -212,36 +193,22 @@ class TargetClassController extends Controller
      *     )
      * )
      */
-    public function show(TargetClass $targetclass)
+    public function show(TargetClass $targetclass): JsonResponse
     {
-        try{
-            		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $targetClass = TargetClass::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($targetclass->id);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $targetClass = TargetClass::Where('is_deleted',false)->findorfail($targetclass->id);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+        try {
+            $targetClassData = $this->targetClassService->getTargetClassById($targetclass->id);
             
+            if (!$targetClassData) {
+                return $this->errorResponse('Target class not found', 404);
+            }
             
-            // El registro no está vacío, devolver los recursos
-            return TargetClassResource::collection(collect([$targetClass]));
+            return $this->successResponse(new TargetClassResource($targetClassData), 'Target class retrieved successfully');
             
-        } catch(\Throwable $th){
-            return $th;
-
-        } catch(ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-        }        
+        } catch (ModelNotFoundException $e) {
+            return $this->errorResponse('Target class not found', 404);
+        } catch (Exception $e) {
+            return $this->errorResponse('Error retrieving target class: ' . $e->getMessage(), 500);
+        }
     }
 
     /**
@@ -305,59 +272,22 @@ class TargetClassController extends Controller
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateTargetClassRequest $request, TargetClass $targetclass): JsonResponse
     {
         try {
-            $targetClass = TargetClass::findorfail($request->targetclass);
-            $validator = Validator::make($request->all(), [
-                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-                'name'            => ['required','string','min:1','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id de compañia o sea para una misma compañia
-                                        no se puede repetir ese nombre*/
-                                        Rule::unique('target_classes')->where(function ($query) use ($request) {
-                                            return $query->where('ownercompany', Auth::user()->company_id)->where('is_deleted', false);
-                                        })->ignore($targetClass->id),
-                                    ],
-            ]);
+            $user = Auth::user();
+            $targetClass = $this->targetClassService->updateTargetClass($targetclass, $request->validated(), $user);
             
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }
-
-            if($targetClass->ownercompany == Auth::user()->company_id){
-                $targetClass->name              = $request->name;
-                $targetClass->lastupdatedby     = Auth::user()->id;
-                $targetClass->ownercompany      = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $targetClass->save();
-
-                return response()->json([
-                    "success" => true,
-                    "targetClass" => $targetClass->id,
-                    "msg"   => "Update successfully"
-                ], Response::HTTP_OK);
-            } else {
-                return response()->json([
-                    "success" => false,
-                    "msg" => "This user does not have an associated company."
-                ], Response::HTTP_BAD_REQUEST);
-            }
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
+            return $this->successResponse([
+                'targetClass' => $targetClass->id,
+                'data' => new TargetClassResource($targetClass)
+            ], 'Target class updated successfully');
+            
         } catch (ModelNotFoundException $e) {
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-        }    
+            return $this->errorResponse('Target class not found', 404);
+        } catch (Exception $e) {
+            return $this->errorResponse('Error updating target class: ' . $e->getMessage(), 500);
+        }
     }
 
     /**
@@ -390,34 +320,20 @@ class TargetClassController extends Controller
      *     )
      * )
      */
-    public function destroy(Request $request)
+    public function destroy(TargetClass $targetclass): JsonResponse
     {
         try {
-            $targetClass = TargetClass::Where('is_deleted', false)->findorfail($request->targetclass);
-            $targetClass->is_deleted  = true;
-            $targetClass->deleted_at = Carbon::now();
-            $targetClass->save();
-
-            return response()->json([
-                "success" => true,
-                "targetClass" => $targetClass->id,
-                "message"   => "Deleted successfully"
-            ], Response::HTTP_OK);
+            $user = Auth::user();
+            $this->targetClassService->deleteTargetClass($targetclass, $user);
             
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
+            return $this->successResponse([
+                'targetClass' => $targetclass->id
+            ], 'Target class deleted successfully');
+            
         } catch (ModelNotFoundException $e) {
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-        }    
-        
+            return $this->errorResponse('Target class not found', 404);
+        } catch (Exception $e) {
+            return $this->errorResponse('Error deleting target class: ' . $e->getMessage(), 500);
+        }
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Strain;
 use App\Models\Specie;
 use App\Models\User;
 use App\Services\StrainService;
+use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -245,5 +246,116 @@ class StrainServiceTest extends TestCase
         $foundStrain = $this->strainService->getStrainById($strain->id);
 
         $this->assertNull($foundStrain);
+    }
+
+    public function test_admin_user_can_access_all_companies()
+    {
+        // Create admin user
+        $adminUser = User::factory()->create([
+            'company_id' => 1,
+            'role' => 4 // Admin role
+        ]);
+        
+        Auth::login($adminUser);
+
+        // Create strain for different company
+        $otherCompany = 999;
+        $strain = Strain::factory()->create([
+            'ownercompany' => $otherCompany,
+            'is_deleted' => false
+        ]);
+
+        $foundStrain = $this->strainService->getStrainById($strain->id);
+
+        $this->assertNotNull($foundStrain);
+        $this->assertEquals($strain->id, $foundStrain->id);
+    }
+
+    public function test_restricted_user_cannot_update_strain_from_different_company()
+    {
+        // Create strain for different company
+        $otherUser = User::factory()->create(['company_id' => 999]);
+        $strain = Strain::factory()->create([
+            'ownercompany' => $otherUser->company_id,
+            'is_deleted' => false
+        ]);
+
+        $data = [
+            'name' => 'Updated Strain',
+            'specie_id' => $this->specie->id
+        ];
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Unauthorized access to update strain from different company');
+
+        $this->strainService->updateStrain($strain, $data, $this->user);
+    }
+
+    public function test_restricted_user_cannot_delete_strain_from_different_company()
+    {
+        // Create strain for different company
+        $otherUser = User::factory()->create(['company_id' => 999]);
+        $strain = Strain::factory()->create([
+            'ownercompany' => $otherUser->company_id,
+            'is_deleted' => false
+        ]);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Unauthorized access to delete strain from different company');
+
+        $this->strainService->deleteStrain($strain, $this->user);
+    }
+
+    public function test_admin_user_can_update_strain_from_any_company()
+    {
+        // Create admin user
+        $adminUser = User::factory()->create([
+            'company_id' => 1,
+            'role' => 4 // Admin role
+        ]);
+
+        // Create strain for different company
+        $otherUser = User::factory()->create(['company_id' => 999]);
+        $strain = Strain::factory()->create([
+            'ownercompany' => $otherUser->company_id,
+            'is_deleted' => false
+        ]);
+
+        $data = [
+            'name' => 'Updated Strain',
+            'specie_id' => $this->specie->id
+        ];
+
+        // Temporarily authenticate as admin user
+        Auth::login($adminUser);
+
+        $updatedStrain = $this->strainService->updateStrain($strain, $data, $adminUser);
+
+        $this->assertEquals('Updated Strain', $updatedStrain->name);
+        $this->assertEquals($this->specie->id, $updatedStrain->specie_id);
+    }
+
+    public function test_admin_user_can_delete_strain_from_any_company()
+    {
+        // Create admin user
+        $adminUser = User::factory()->create([
+            'company_id' => 1,
+            'role' => 4 // Admin role
+        ]);
+
+        // Create strain for different company
+        $otherUser = User::factory()->create(['company_id' => 999]);
+        $strain = Strain::factory()->create([
+            'ownercompany' => $otherUser->company_id,
+            'is_deleted' => false
+        ]);
+
+        // Temporarily authenticate as admin user
+        Auth::login($adminUser);
+
+        $result = $this->strainService->deleteStrain($strain, $adminUser);
+
+        $this->assertTrue($result);
+        $this->assertEquals(1, $strain->fresh()->is_deleted);
     }
 } 

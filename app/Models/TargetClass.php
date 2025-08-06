@@ -13,11 +13,11 @@ class TargetClass extends Model implements AuditableContract
     use HasFactory, Auditable;
 
     protected $fillable =[
-        'name', 'createdby', 'ownercompany', 'lastupdatedBy', 'created_at', 'updated_at', 'deleted_at'
+        'name', 'description', 'createdby', 'ownercompany', 'lastupdatedby', 'is_deleted', 'created_at', 'updated_at', 'deleted_at'
     ];
 
     protected $hidden = [
-        'is_deleted',
+        // Removed is_deleted from hidden to allow proper testing
         
     ];
 

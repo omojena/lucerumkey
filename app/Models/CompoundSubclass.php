@@ -13,9 +13,9 @@ class CompoundSubclass extends Model implements AuditableContract
     use HasFactory, Auditable;
 
      protected $fillable =[
-        'name', 'uid',
+        'name', 'description', 'compoundclass_id', 'uid',
         'createdby', 'ownercompany',
-        'lastupdatedBy', 
+        'lastupdatedby', 'is_deleted',
         'created_at',
         'updated_at',
         'deleted_at'
@@ -23,7 +23,7 @@ class CompoundSubclass extends Model implements AuditableContract
     ];
 
     protected $hidden = [
-        'is_deleted',
+        // Removed is_deleted from hidden to allow proper testing
     ];
 
     public function Users(){
@@ -36,6 +36,10 @@ class CompoundSubclass extends Model implements AuditableContract
 
     public function Compounds(){
         return $this->hasMany(Compound::class,'compoundsubclass_id');
+    }
+
+    public function compoundClass() {
+        return $this->belongsTo(CompoundClass::class, 'compoundclass_id');
     }
 
     public function transformAudit(array $data): array
