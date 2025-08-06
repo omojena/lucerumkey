@@ -17,7 +17,12 @@ class CompanyFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'companyname' => $this->faker->unique()->company,
+            'countryoforigin' => $this->faker->country,
+            'registeringcode' => $this->faker->unique()->regexify('[A-Z]{2}[0-9]{6}'),
+            'createdby' => 1,
+            'lastupdatedby' => 1,
+            'is_deleted' => false,
         ];
     }
 }

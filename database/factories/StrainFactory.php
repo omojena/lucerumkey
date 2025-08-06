@@ -17,7 +17,12 @@ class StrainFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name' => $this->faker->unique()->word . ' ' . $this->faker->word,
+            'specie_id' => null,
+            'createdby' => 1,
+            'lastupdatedby' => 1,
+            'ownercompany' => 1,
+            'is_deleted' => false,
         ];
     }
 }

@@ -13,17 +13,21 @@ class Strain extends Model implements AuditableContract
     use HasFactory, Auditable;
 
     protected $fillable =[
-        'name', 'createdby', 'ownercompany', 'lastupdatedby', 'created_at', 'updated_at' , 'deleted_at'
+        'name', 'specie_id', 'createdby', 'ownercompany', 'lastupdatedby', 'is_deleted', 'created_at', 'updated_at' , 'deleted_at'
     ];
 
     protected $hidden = [
-        'is_deleted',
+        // Removed is_deleted from hidden to allow proper testing
         
     ];
 
     /**Relations */
     public function Subject() {
         return $this->hasMany(Subject::class,'strain_id');
+    }
+
+    public function specie() {
+        return $this->belongsTo(Specie::class,'specie_id');
     }
 
     public function Users(){

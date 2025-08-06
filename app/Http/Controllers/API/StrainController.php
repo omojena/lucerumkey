@@ -5,26 +5,29 @@ namespace App\Http\Controllers\API;
 /**
  * @OA\PathItem(path="/api/v1/strains")
  */
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\API\BaseApiController;
+use App\Http\Requests\StoreStrainRequest;
+use App\Http\Requests\UpdateStrainRequest;
 use App\Http\Resources\StrainResource;
 use App\Models\Strain;
-use App\Models\Subject;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Database\QueryException;
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
+use App\Services\StrainService;
 use App\Traits\PaginationTrait;
-use App\Events\GenInfCrudEvent;
-use Illuminate\Support\Facades\Log;
+use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
 
-class StrainController extends Controller
+class StrainController extends BaseApiController
 {
     use PaginationTrait;
+
+    protected StrainService $strainService;
+
+    public function __construct(StrainService $strainService)
+    {
+        $this->strainService = $strainService;
+    }
     
     /**
      * @OA\Get(
@@ -73,19 +76,33 @@ class StrainController extends Controller
      *     )
      * )
      */
-    public function index(Request $request) {
-        $paginationParams = $this->validatePaginationParams($request);
-        
-        	$strain = Strain::Where('is_deleted',false)->paginate($paginationParams['per_page']);
+    public function index(Request $request): JsonResponse
+    {
+        try {
+            $paginationParams = $this->validatePaginationParams($request);
+            $strains = $this->strainService->getAllStrains($paginationParams['per_page']);
             
-            if($strain->isEmpty()){
-                // El registro está vacío, muestra un mensaje
-                return response()->json([
-                    "success" => false,
-                    'messages' => 'This model is empty'
-                ]);
+            if ($strains->isEmpty()) {
+                return $this->noContentResponse('No strains available');
             }
-            return StrainResource::collection($strain);        
+            
+            $response = [
+                'success' => true,
+                'data' => StrainResource::collection($strains),
+                'message' => 'Strains retrieved successfully',
+                'current_page' => $strains->currentPage(),
+                'per_page' => $strains->perPage(),
+                'total' => $strains->total(),
+                'last_page' => $strains->lastPage(),
+                'from' => $strains->firstItem(),
+                'to' => $strains->lastItem(),
+            ];
+            
+            return $this->successResponse($response, 'Strains retrieved successfully');
+            
+        } catch (Exception $e) {
+            return $this->errorResponse('Error retrieving strains: ' . $e->getMessage(), 500);
+        }
     }
 
     /**
@@ -136,48 +153,19 @@ class StrainController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreStrainRequest $request): JsonResponse
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'name'      => 'required|string|max:255|min:1|unique:strains,name',
-                'specieid'  => ['nullable','integer',Rule::exists('species', 'id')],
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            } else {
-                $strain = new Strain();
-                $strain->name           = $request->name;
-                $strain->specie_id      = $request->specieid;
-                $strain->createdby      = Auth::user()->id;
-                $strain->lastupdatedby  = Auth::user()->id;
-                $strain->save();
-        
-                // Broadcast WebSocket event
-                try {
-                    broadcast(new GenInfCrudEvent('CREATE', $strain));
-                } catch (\Exception $e) {
-                    Log::error('WebSocket broadcasting error: ' . $e->getMessage());
-                }
-        
-                return response()->json([
-                    "success" => true,
-                    "strain" => $strain->id,
-                    "message"   => "Created successfully"
-                ], Response::HTTP_CREATED);
-            }
-
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], 500);
+            $user = Auth::user();
+            $strain = $this->strainService->createStrain($request->validated(), $user);
+            
+            return $this->successResponse([
+                'strain' => $strain->id,
+                'data' => new StrainResource($strain)
+            ], 'Strain created successfully', 201);
+            
+        } catch (Exception $e) {
+            return $this->errorResponse('Error creating strain: ' . $e->getMessage(), 500);
         }
     }
 
@@ -218,34 +206,21 @@ class StrainController extends Controller
      *     )
      * )
      */
-    public function show(Strain $strain)
+    public function show(Strain $strain): JsonResponse
     {
         try {
-            $strain = Strain::Where('is_deleted',false)->Where('id',$strain->id)->paginate($paginationParams['per_page']);    
-            if ($strain->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
+            $strainData = $this->strainService->getStrainById($strain->id);
+            
+            if (!$strainData) {
+                return $this->errorResponse('Strain not found', 404);
             }
             
-            return StrainResource::collection(collect($strain));
-
-        } catch (\Throwable $th) {
-            throw $th;
+            return $this->successResponse(new StrainResource($strainData), 'Strain retrieved successfully');
             
-        } catch (ModelNotFoundException $e){
-            DB::rollBack();
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], 500);
+        } catch (ModelNotFoundException $e) {
+            return $this->errorResponse('Strain not found', 404);
+        } catch (Exception $e) {
+            return $this->errorResponse('Error retrieving strain: ' . $e->getMessage(), 500);
         }
     }
 
@@ -304,67 +279,21 @@ class StrainController extends Controller
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateStrainRequest $request, Strain $strain): JsonResponse
     {
         try {
-            $strain = Strain::findorfail($request->strain);
-            $validator = Validator::make($request->all(), [
-                'specieid' => ['nullable','integer',Rule::exists('species', 'id')],
-                'name'      => 'required|string|max:255|min:1|unique:strains,name' . $strain->id,
-                /*'name'     => ['required','string','min:3','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                    no se puede repetir ese nombre*/
-                                /*  function ($attribute, $value, $fail) use ($request) {
-                                        $existing = Strain::where('name', $value)
-                                                        ->where('id', '!=', $request->strain)
-                                                        ->where('is_deleted', false)
-                                                        ->first();                                        
-                                        if ($existing) {
-                                            $fail('The name has already been taken.');
-                                        }
-                                    },
-                                ],  */  
-            ]);
+            $user = Auth::user();
+            $updatedStrain = $this->strainService->updateStrain($strain, $request->validated(), $user);
             
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            } else {
-                $strain->name           = $request->name;
-                $strain->specie_id      = $request->specieid;
-                $strain->lastupdatedby  = Auth::user()->id;
-                $strain->save();
-
-                // Broadcast WebSocket event
-                try {
-                    broadcast(new GenInfCrudEvent('UPDATE', $strain));
-                } catch (\Exception $e) {
-                    Log::error('WebSocket broadcasting error: ' . $e->getMessage());
-                }
-
-                return response()->json([
-                    "success" => true,
-                    "strain" => $strain->id,
-                    "message"   => "Update successfully"
-                ], Response::HTTP_OK); 
-            } 
+            return $this->successResponse([
+                'strain' => $updatedStrain->id,
+                'data' => new StrainResource($updatedStrain)
+            ], 'Strain updated successfully');
             
-        } catch (\Throwable $th) {
-            throw $th;
-
-        }catch (\Exception $e) {
-            return response()->json([
-                'error' => 'An error occurred while updating the strain',
-            ], 500);
-
-        } catch(ModelNotFoundException $e){
-            DB::rollBack();
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
+        } catch (ModelNotFoundException $e) {
+            return $this->errorResponse('Strain not found', 404);
+        } catch (Exception $e) {
+            return $this->errorResponse('Error updating strain: ' . $e->getMessage(), 500);
         }
     }
 
@@ -408,48 +337,20 @@ class StrainController extends Controller
      *     )
      * )
      */
-    public function destroy(Request $request)
+    public function destroy(Strain $strain): JsonResponse
     {
         try {
-            DB::beginTransaction();
-            $strain = Strain::Where('is_deleted', false)->findorfail($request->strain);
+            $user = Auth::user();
+            $this->strainService->deleteStrain($strain, $user);
             
-            // Broadcast WebSocket event before deletion
-            try {
-                broadcast(new GenInfCrudEvent('DELETE', $strain));
-            } catch (\Exception $e) {
-                Log::error('WebSocket broadcasting error: ' . $e->getMessage());
-            }
+            return $this->successResponse([
+                'strain' => $strain->id
+            ], 'Strain deleted successfully');
             
-            $strain->delete();
-
-            DB::commit();
-            return response()->json([
-                "success" => true,
-                "strain" => $strain->id,
-                "message"   => "Deleted successfully"
-            ], Response::HTTP_OK);
-
         } catch (ModelNotFoundException $e) {
-            DB::rollBack();
-            return response()->json([
-                "success" => false,
-                "message" => "Strain not found."
-            ], Response::HTTP_NOT_FOUND);
-            
-        } catch (QueryException $e) {
-            DB::rollBack();
-            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
-                return response()->json([
-                    "success" => false,
-                    "message" => "Cannot delete Strain because it is referenced by other records."
-                ], Response::HTTP_CONFLICT);
-            }    
-            // Manejar otros errores de consulta
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred:". $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->errorResponse('Strain not found', 404);
+        } catch (Exception $e) {
+            return $this->errorResponse('Error deleting strain: ' . $e->getMessage(), 500);
         }
     }
 }
