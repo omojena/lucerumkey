@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use App\Traits\PaginationTrait;
 
-class ReportsController extends BaseApiController
+class ReportsController extends \App\Http\Controllers\API\BaseApiController
 {
     use PaginationTrait;
 
