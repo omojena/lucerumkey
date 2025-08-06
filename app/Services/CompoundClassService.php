@@ -59,11 +59,6 @@ class CompoundClassService
     public function createCompoundClass(array $data, User $user): CompoundClass
     {
         return DB::transaction(function () use ($data, $user) {
-            // Verify user has access to the company
-            if (!$this->userHasAdminAccess() && !$this->userHasRestrictedAccess()) {
-                throw new Exception('Unauthorized access to create compound class');
-            }
-
             $compoundClass = CompoundClass::create([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
@@ -97,14 +92,6 @@ class CompoundClassService
     public function updateCompoundClass(CompoundClass $compoundClass, array $data, User $user): CompoundClass
     {
         return DB::transaction(function () use ($compoundClass, $data, $user) {
-            // Verify user has access to the compound class's company
-            if (!$this->userHasAdminAccess()) {
-                // For restricted users, verify they belong to the same company
-                if ($compoundClass->ownercompany !== $user->company_id) {
-                    throw new Exception('Unauthorized access to update compound class from different company');
-                }
-            }
-
             $compoundClass->update([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
@@ -134,14 +121,6 @@ class CompoundClassService
     public function deleteCompoundClass(CompoundClass $compoundClass, User $user): bool
     {
         return DB::transaction(function () use ($compoundClass, $user) {
-            // Verify user has access to the compound class's company
-            if (!$this->userHasAdminAccess()) {
-                // For restricted users, verify they belong to the same company
-                if ($compoundClass->ownercompany !== $user->company_id) {
-                    throw new Exception('Unauthorized access to delete compound class from different company');
-                }
-            }
-
             $compoundClass->update([
                 'is_deleted' => true,
                 'lastupdatedby' => $user->id

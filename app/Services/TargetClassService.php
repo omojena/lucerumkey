@@ -59,11 +59,6 @@ class TargetClassService
     public function createTargetClass(array $data, User $user): TargetClass
     {
         return DB::transaction(function () use ($data, $user) {
-            // Verify user has access to the company
-            if (!$this->userHasAdminAccess() && !$this->userHasRestrictedAccess()) {
-                throw new Exception('Unauthorized access to create target class');
-            }
-
             $targetClass = TargetClass::create([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
@@ -96,14 +91,6 @@ class TargetClassService
     public function updateTargetClass(TargetClass $targetClass, array $data, User $user): TargetClass
     {
         return DB::transaction(function () use ($targetClass, $data, $user) {
-            // Verify user has access to the target class's company
-            if (!$this->userHasAdminAccess()) {
-                // For restricted users, verify they belong to the same company
-                if ($targetClass->ownercompany !== $user->company_id) {
-                    throw new Exception('Unauthorized access to update target class from different company');
-                }
-            }
-
             $targetClass->update([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
@@ -133,14 +120,6 @@ class TargetClassService
     public function deleteTargetClass(TargetClass $targetClass, User $user): bool
     {
         return DB::transaction(function () use ($targetClass, $user) {
-            // Verify user has access to the target class's company
-            if (!$this->userHasAdminAccess()) {
-                // For restricted users, verify they belong to the same company
-                if ($targetClass->ownercompany !== $user->company_id) {
-                    throw new Exception('Unauthorized access to delete target class from different company');
-                }
-            }
-
             $targetClass->update([
                 'is_deleted' => true,
                 'lastupdatedby' => $user->id

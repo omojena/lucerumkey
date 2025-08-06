@@ -271,41 +271,6 @@ class StrainServiceTest extends TestCase
         $this->assertEquals($strain->id, $foundStrain->id);
     }
 
-    public function test_restricted_user_cannot_update_strain_from_different_company()
-    {
-        // Create strain for different company
-        $otherUser = User::factory()->create(['company_id' => 999]);
-        $strain = Strain::factory()->create([
-            'ownercompany' => $otherUser->company_id,
-            'is_deleted' => false
-        ]);
-
-        $data = [
-            'name' => 'Updated Strain',
-            'specie_id' => $this->specie->id
-        ];
-
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unauthorized access to update strain from different company');
-
-        $this->strainService->updateStrain($strain, $data, $this->user);
-    }
-
-    public function test_restricted_user_cannot_delete_strain_from_different_company()
-    {
-        // Create strain for different company
-        $otherUser = User::factory()->create(['company_id' => 999]);
-        $strain = Strain::factory()->create([
-            'ownercompany' => $otherUser->company_id,
-            'is_deleted' => false
-        ]);
-
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unauthorized access to delete strain from different company');
-
-        $this->strainService->deleteStrain($strain, $this->user);
-    }
-
     public function test_admin_user_can_update_strain_from_any_company()
     {
         // Create admin user

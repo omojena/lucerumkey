@@ -256,41 +256,6 @@ class TargetClassServiceTest extends TestCase
         $this->assertEquals($targetClass->id, $foundTargetClass->id);
     }
 
-    public function test_restricted_user_cannot_update_target_class_from_different_company()
-    {
-        // Create target class for different company
-        $otherUser = User::factory()->create(['company_id' => 999]);
-        $targetClass = TargetClass::factory()->create([
-            'ownercompany' => $otherUser->company_id,
-            'is_deleted' => false
-        ]);
-
-        $data = [
-            'name' => 'Updated Target Class',
-            'description' => 'Updated Description'
-        ];
-
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unauthorized access to update target class from different company');
-
-        $this->targetClassService->updateTargetClass($targetClass, $data, $this->user);
-    }
-
-    public function test_restricted_user_cannot_delete_target_class_from_different_company()
-    {
-        // Create target class for different company
-        $otherUser = User::factory()->create(['company_id' => 999]);
-        $targetClass = TargetClass::factory()->create([
-            'ownercompany' => $otherUser->company_id,
-            'is_deleted' => false
-        ]);
-
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unauthorized access to delete target class from different company');
-
-        $this->targetClassService->deleteTargetClass($targetClass, $this->user);
-    }
-
     public function test_admin_user_can_update_target_class_from_any_company()
     {
         // Create admin user

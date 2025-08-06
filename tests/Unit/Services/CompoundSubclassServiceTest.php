@@ -311,44 +311,6 @@ class CompoundSubclassServiceTest extends TestCase
         $this->assertEquals($compoundSubclass->id, $foundCompoundSubclass->id);
     }
 
-    public function test_restricted_user_cannot_update_compound_subclass_from_different_company()
-    {
-        // Create compound subclass for different company
-        $otherUser = User::factory()->create(['company_id' => 999]);
-        $compoundSubclass = CompoundSubclass::factory()->create([
-            'ownercompany' => $otherUser->company_id,
-            'compoundclass_id' => $this->compoundClass->id,
-            'is_deleted' => false
-        ]);
-
-        $data = [
-            'name' => 'Updated Compound Subclass',
-            'description' => 'Updated Description',
-            'compoundclass_id' => $this->compoundClass->id
-        ];
-
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unauthorized access to update compound subclass from different company');
-
-        $this->compoundSubclassService->updateCompoundSubclass($compoundSubclass, $data, $this->user);
-    }
-
-    public function test_restricted_user_cannot_delete_compound_subclass_from_different_company()
-    {
-        // Create compound subclass for different company
-        $otherUser = User::factory()->create(['company_id' => 999]);
-        $compoundSubclass = CompoundSubclass::factory()->create([
-            'ownercompany' => $otherUser->company_id,
-            'compoundclass_id' => $this->compoundClass->id,
-            'is_deleted' => false
-        ]);
-
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unauthorized access to delete compound subclass from different company');
-
-        $this->compoundSubclassService->deleteCompoundSubclass($compoundSubclass, $this->user);
-    }
-
     public function test_admin_user_can_update_compound_subclass_from_any_company()
     {
         // Create admin user

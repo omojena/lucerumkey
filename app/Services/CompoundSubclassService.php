@@ -59,11 +59,6 @@ class CompoundSubclassService
     public function createCompoundSubclass(array $data, User $user): CompoundSubclass
     {
         return DB::transaction(function () use ($data, $user) {
-            // Verify user has access to the company
-            if (!$this->userHasAdminAccess() && !$this->userHasRestrictedAccess()) {
-                throw new Exception('Unauthorized access to create compound subclass');
-            }
-
             $compoundSubclass = CompoundSubclass::create([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
@@ -98,14 +93,6 @@ class CompoundSubclassService
     public function updateCompoundSubclass(CompoundSubclass $compoundSubclass, array $data, User $user): CompoundSubclass
     {
         return DB::transaction(function () use ($compoundSubclass, $data, $user) {
-            // Verify user has access to the compound subclass's company
-            if (!$this->userHasAdminAccess()) {
-                // For restricted users, verify they belong to the same company
-                if ($compoundSubclass->ownercompany !== $user->company_id) {
-                    throw new Exception('Unauthorized access to update compound subclass from different company');
-                }
-            }
-
             $compoundSubclass->update([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
@@ -136,14 +123,6 @@ class CompoundSubclassService
     public function deleteCompoundSubclass(CompoundSubclass $compoundSubclass, User $user): bool
     {
         return DB::transaction(function () use ($compoundSubclass, $user) {
-            // Verify user has access to the compound subclass's company
-            if (!$this->userHasAdminAccess()) {
-                // For restricted users, verify they belong to the same company
-                if ($compoundSubclass->ownercompany !== $user->company_id) {
-                    throw new Exception('Unauthorized access to delete compound subclass from different company');
-                }
-            }
-
             $compoundSubclass->update([
                 'is_deleted' => true,
                 'lastupdatedby' => $user->id

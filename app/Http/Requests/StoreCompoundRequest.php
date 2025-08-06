@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class StoreCompoundRequest extends FormRequest
 {
@@ -30,13 +31,25 @@ class StoreCompoundRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:255|min:3|unique:compounds,name',
+            'name' => [
+                'required', 'string', 'max:255', 'min:3',
+                Rule::unique('compounds')->where(function ($query) {
+                    return $query->where('ownercompany', auth()->user()->company_id)
+                                ->where('is_deleted', false);
+                })
+            ],
             'description' => 'required|string|max:1000|min:3',
             'compound_class_id' => 'required|exists:compound_classes,id',
             'compound_subclass_id' => 'nullable|exists:compound_subclasses,id',
             'molecular_weight' => 'nullable|numeric|min:0',
             'molecular_formula' => 'nullable|string|max:100',
-            'cas_number' => 'nullable|string|max:50|unique:compounds,cas_number',
+            'cas_number' => [
+                'nullable', 'string', 'max:50',
+                Rule::unique('compounds')->where(function ($query) {
+                    return $query->where('ownercompany', auth()->user()->company_id)
+                                ->where('is_deleted', false);
+                })
+            ],
         ];
     }
 

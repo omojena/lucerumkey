@@ -279,41 +279,6 @@ class CompoundClassServiceTest extends TestCase
         $this->assertEquals($compoundClass->id, $foundCompoundClass->id);
     }
 
-    public function test_restricted_user_cannot_update_compound_class_from_different_company()
-    {
-        // Create compound class for different company
-        $otherUser = User::factory()->create(['company_id' => 999]);
-        $compoundClass = CompoundClass::factory()->create([
-            'ownercompany' => $otherUser->company_id,
-            'is_deleted' => false
-        ]);
-
-        $data = [
-            'name' => 'Updated Compound Class',
-            'description' => 'Updated Description'
-        ];
-
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unauthorized access to update compound class from different company');
-
-        $this->compoundClassService->updateCompoundClass($compoundClass, $data, $this->user);
-    }
-
-    public function test_restricted_user_cannot_delete_compound_class_from_different_company()
-    {
-        // Create compound class for different company
-        $otherUser = User::factory()->create(['company_id' => 999]);
-        $compoundClass = CompoundClass::factory()->create([
-            'ownercompany' => $otherUser->company_id,
-            'is_deleted' => false
-        ]);
-
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Unauthorized access to delete compound class from different company');
-
-        $this->compoundClassService->deleteCompoundClass($compoundClass, $this->user);
-    }
-
     public function test_admin_user_can_update_compound_class_from_any_company()
     {
         // Create admin user

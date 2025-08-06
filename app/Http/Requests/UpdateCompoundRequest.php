@@ -30,15 +30,17 @@ class UpdateCompoundRequest extends FormRequest
      */
     public function rules(): array
     {
-        $compoundId = $this->route('compound');
-        
         return [
             'name' => [
                 'required',
                 'string',
                 'max:255',
                 'min:3',
-                Rule::unique('compounds', 'name')->ignore($compoundId)
+                Rule::unique('compounds')->where(function ($query) {
+                    return $query->where('ownercompany', auth()->user()->company_id)
+                                ->where('is_deleted', false)
+                                ->where('id', '!=', $this->route('compound'));
+                })
             ],
             'description' => 'required|string|max:1000|min:3',
             'compound_class_id' => 'required|exists:compound_classes,id',
@@ -49,7 +51,11 @@ class UpdateCompoundRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:50',
-                Rule::unique('compounds', 'cas_number')->ignore($compoundId)
+                Rule::unique('compounds')->where(function ($query) {
+                    return $query->where('ownercompany', auth()->user()->company_id)
+                                ->where('is_deleted', false)
+                                ->where('id', '!=', $this->route('compound'));
+                })
             ],
         ];
     }
