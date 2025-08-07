@@ -18,6 +18,10 @@ class DataTypeSeeder extends Seeder
                 'name'          => "ECG",
                 'createdby'     => 1,
                 'lastupdatedby' => 1,
+            ],[
+                'name'          => "Cardiovascular",
+                'createdby'     => 1,
+                'lastupdatedby' => 1
             ]                      
         ]);
     }

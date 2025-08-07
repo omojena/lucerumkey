@@ -25,7 +25,7 @@ class EmailSeeder extends Seeder
             [
                 'user_id' => 7,
                 'email' => 'monica.metea@pceconsult.com'
-            ]             
+            ]            
         ]);
     }
 }

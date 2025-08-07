@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('study_petitions', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique();
+            $table->string('name');
             $table->enum('status',['Pendant','Processing','Completed','Rejected'])->default('Draft');
             $table->boolean('valid');
             $table->foreignId('createdby')->default(3)

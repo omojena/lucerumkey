@@ -33,9 +33,21 @@ class UserSeeder extends Seeder
             $user_delete,
             $user_list
         ]);
-
-
-        $admin = User::create([
+        $company_role->givePermissionTo([
+            $user_get, 
+            $user_create,
+            $user_update,
+            $user_delete,
+            $user_list
+        ]);
+        $user_role->givePermissionTo([
+            $user_get, 
+            $user_create,
+            $user_update,
+            $user_list
+        ]);
+        
+        $sys_admin_role = User::create([
             'name'      => 'John',
             'username'  => 'SysAdmin',
             'firstname' => 'Smiths',
@@ -47,15 +59,8 @@ class UserSeeder extends Seeder
             'password'  => bcrypt(12345678),                
         ]);
         
-        $admin->assignRole($sys_admin_role);
-        $admin->givePermissionTo([
-            $user_get, 
-            $user_create,
-            $user_update,
-            $user_delete,
-            $user_list
-        ]);
-        $admin2 = User::create([
+        
+        $user_role = User::create([
             'name'      => 'Admin2',
             'username'  => 'CompanyAdmin',
             'firstname' => 'Admin2',
@@ -66,25 +71,52 @@ class UserSeeder extends Seeder
             'role'      => 1,
             'password'  => bcrypt(12345678),                
         ]);
-        $admin2 = User::create([
-            'name'      => 'Admin2',
-            'username'  => 'CompanyAdmin2',
-            'firstname' => 'Admin2',
-            'lastname'  => 'Admin2',
-            'uid'       =>  'admin',
-            'company_id'  => 1,
-            'verified'  => true,
-            'role'      => 2,
+
+        $company_role = User::insert([
+            [
+                'name'      => 'Admin2',
+                'username'  => 'CompanyAdmin2',
+                'firstname' => 'Admin2',
+                'lastname'  => 'Admin2',
+                'uid'       =>  'admin',
+                'company_id'  => 1,
+                'verified'  => true,
+                'role'      => 2,
+                'password'  => bcrypt(12345678),                
+            ],[
+                'name'          => 'Monica',
+                'username'      => 'MonicaLuc',
+                'firstname'     => 'Metea',
+                'lastname'      => 'Metea',
+                'uid'           =>  'SysAdmin',
+                'company_id'    => 1,
+                'verified'      => true,
+                'role'          => 2,
+                'password'  => bcrypt(12345678),  
+            ],
+            [
+            'name'          => 'Monica',
+            'username'      => 'MonicaPCEC',
+            'firstname'     => 'Metea',
+            'lastname'      => 'Metea',
+            'uid'           =>  'SysAdmin',
+            'company_id'    => 2,
+            'verified'      => true,
+            'role'          => 2,
             'password'  => bcrypt(12345678),                
+            ],[
+            'name'          => 'Monica',
+            'username'      => 'MonicaPCECTest',
+            'firstname'     => 'Metea',
+            'lastname'      => 'Metea',
+            'uid'           =>  'SysAdmin',
+            'company_id'    => 2,
+            'verified'      => true,
+            'role'          => 2,
+            'password'  => bcrypt(12345678),                
+            ],
         ]);
-        $admin2->assignRole($sys_admin_role);
-        $admin2->givePermissionTo([
-            $user_get, 
-            $user_create,
-            $user_update,
-            $user_delete,
-            $user_list
-        ]);
+        
 
         $quality = User::create([
             'name'      => 'Andres',
@@ -110,46 +142,5 @@ class UserSeeder extends Seeder
             'password'  => bcrypt(12345678),                
         ]);
         
-        $monica = User::create([
-            'name'          => 'Monica',
-            'username'      => 'MonicaLuc',
-            'firstname'     => 'Metea',
-            'lastname'      => 'Metea',
-            'uid'           =>  'SysAdmin',
-            'company_id'    => 1,
-            'verified'      => true,
-            'role'          => 2,
-            'password'  => bcrypt(12345678),                
-        ]);
-
-        $monica->assignRole($sys_admin_role);
-        $monica->givePermissionTo([
-            $user_get, 
-            $user_create,
-            $user_update,
-            $user_delete,
-            $user_list
-        ]);
-
-        $monica2 = User::create([
-            'name'          => 'Monica',
-            'username'      => 'MonicaPCEC',
-            'firstname'     => 'Metea',
-            'lastname'      => 'Metea',
-            'uid'           =>  'SysAdmin',
-            'company_id'    => 2,
-            'verified'      => true,
-            'role'          => 2,
-            'password'  => bcrypt(12345678),                
-        ]);
-
-        $monica2->assignRole($sys_admin_role);
-        $monica2->givePermissionTo([
-            $user_get, 
-            $user_create,
-            $user_update,
-            $user_delete,
-            $user_list
-        ]);
     }
 }

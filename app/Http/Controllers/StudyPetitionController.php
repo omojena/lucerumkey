@@ -52,7 +52,7 @@ class StudyPetitionController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'status'            => ['nullable','in:"Pendant","Processing","Completed","Rejected","Draft"'],
-                'valid'             =>  'required|boolean|min:1|max:255',
+                'valid'             =>  'required|boolean',
                 'name'              => ['required','string','min:1','max:255',
                                         /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
                                         no se puede repetir ese nombre*/

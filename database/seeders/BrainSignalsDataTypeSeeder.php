@@ -20,7 +20,7 @@ class BrainSignalsDataTypeSeeder extends Seeder
                 'createdby'     => 1, 
                 'lastupdatedby' => 1,
             ],[
-                'name'          => "EEG/MEG Multiple leads",
+                'name'          => "EEG/MEG Multichannels",
                 'study_type_id' => "[2]",
                 'createdby'     => 1,
                 'lastupdatedby' => 1,

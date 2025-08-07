@@ -231,96 +231,24 @@ class UserController extends Controller
             $email->createdby   = Auth::user()->id;
             $email->save();
         }
-        if(Auth::user()->role == 2)
-        {
-            $user = User::where('is_deleted',false)->where('companyid',Auth::user()->company_id)->findorfail($request->user);
-                if($user->role == 4){
-                    return response()->json([
-                        "success" => false,
-                        "message" => 'Not have permission to modify this user',   
-                    ], 401);
-                }else{
-                    $user->name             = $request->get('name');
-                    $user->username         = $request->get('username');
-                    $user->firstname        = $request->get('firstname');
-                    $user->lastname         = $request->get('lastname');
-                    $user->password         = $request->has('password') ? $request->password : $user->password;
-                    $user->uid              = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
-                    $user->role             = $request->get('role');
-                    $user->verified         = $request->has('verified') ? $request->get('verified') : true;
-                    $user->company_id       = Auth::user()->company_id;
-                    $user->lastupdatedby    = Auth::user()->id;
-                    $user->save();
-
-                    $email->user_id     = $user->id;
-                    $email->email       = $request->get('email');
-                    $email->verified    = $request->has('verified') ? $request->verified  : false;
-                    $email->confirmed   = $request->has('confirmed') ? $request->confirmed : false;
-                    $email->createdby   = Auth::user()->id;
-                    $email->save();
-
-                    return response()->json([
-                        "success" => true,
-                        "message" => "This user updated successfully",
-                        "id" => $user->id,
-                        
-                    ], 200);
-                }
-            
-        }elseif(Auth::user()->role == 1 || Auth::user()->role == 3)
-        {
-            $user = User::where('is_deleted',false)->findorfail(Auth::user()->id);
-
-                if($user->role == 4 || $user->role == 2 ){
-                    return response()->json([
-                        "success" => false,
-                        "message" => 'Not have permission to modify this user',   
-                    ], 401);
-                }else{
-                    $user->name             = $request->get('name');
-                    $user->username         = $request->get('username');
-                    $user->firstname        = $request->get('firstname');
-                    $user->lastname         = $request->get('lastname');
-                    $user->password         = $request->has('password') ? $request->password : $user->password;
-                    $user->uid              = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
-                    $user->role             = $request->get('role');
-                    $user->verified         = $request->has('verified') ? $request->get('verified') : true;
-                    $user->company_id       = Auth::user()->company_id;
-                    $user->lastupdatedby    = Auth::user()->id;
-                    $user->save();
-                  
-                    $email->user_id     = $user->id;
-                    $email->email       = $request->get('email');
-                    $email->verified    = $request->has('verified') ? $request->verified  : false;
-                    $email->confirmed   = $request->has('confirmed') ? $request->confirmed : false;
-                    $email->createdby   = Auth::user()->id;
-                    $email->save();
-
-                    return response()->json([
-                        "success" => true,
-                        "message" => "This user updated successfully",
-                        "id" => $user->id,
-                        
-                    ], 200);
-                }
-            
-        }else
-        { 
-            $user = User::where('is_deleted',false)->where('company_id', Auth::user()->company_id)->find($request->user);
         
-            $user->name         = $request->get('name');
-            $user->username     = $request->get('username');
-            $user->firstname    = $request->get('firstname');
-            $user->lastname     = $request->get('lastname');
-            $user->password     = $request->has('password') ? $request->password : $user->password;
-            $user->uid          = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
-            $user->role         = $request->get('role');
-            $user->verified     = $request->has('verified') ? $request->get('verified') : true;
-            $user->company_id   = $request->has('companyid') ? $request->get('companyid') : null;
+        if(Auth::user()->role == 2 || Auth::user()->role == 3){
+            $user = User::where('is_deleted',false)->where('company_id',Auth::user()->company_id)->findorfail($request->user);
+        }elseif(Auth::user()->role == 1){
+            $user = User::where('is_deleted',false)->findorfail(Auth::user()->id);
+        }
+            $user->name             = $request->get('name') ? $request->name : $user->name;
+            $user->username         = $request->get('username') ? $request->username : $user->username;
+            $user->firstname        = $request->get('firstname') ? $request->firstname : $user->firstname;
+            $user->lastname         = $request->get('lastname') ? $request->lastname : $user->lastname;
+            $user->password         = $request->has('password') ? $request->password : $user->password;
+            $user->uid              = Hash::make($request->get('name').$request->get('firstname').$request->get('lastname'));
+            $user->role             = $request->get('role') ? $request->role : $user->role;
+            $user->verified         = $request->has('verified') ? $request->get('verified') : true;
+            $user->company_id       = Auth::user()->company_id ;
             $user->lastupdatedby    = Auth::user()->id;
             $user->save();
 
-            
             $email->user_id     = $user->id;
             $email->email       = $request->get('email');
             $email->verified    = $request->has('verified') ? $request->verified  : false;
@@ -332,8 +260,8 @@ class UserController extends Controller
                 "success" => true,
                 "message" => "This user updated successfully",
                 "id" => $user->id,
+                
             ], 200);
-        }
     }
 
     /**
