@@ -94,19 +94,8 @@ class AnalysisRequestController extends BaseApiController
                 return $this->noContentResponse('No analysis requests available');
             }
             
-            $response = [
-                'success' => true,
-                'data' => AnalysisequestResource::collection($analysisRequests),
-                'message' => 'Analysis requests retrieved successfully',
-                'current_page' => $analysisRequests->currentPage(),
-                'per_page' => $analysisRequests->perPage(),
-                'total' => $analysisRequests->total(),
-                'last_page' => $analysisRequests->lastPage(),
-                'from' => $analysisRequests->firstItem(),
-                'to' => $analysisRequests->lastItem(),
-            ];
-            
-            return response()->json($response, 200);
+            $payload = AnalysisequestResource::collection($analysisRequests)->response()->getData(true);
+            return $this->successResponse($payload, 'Analysis requests retrieved successfully');
         } catch (Exception $e) {
             Log::error('Error fetching analysis requests: ' . $e->getMessage());
             return $this->serverErrorResponse('Error retrieving analysis requests');
@@ -237,7 +226,7 @@ class AnalysisRequestController extends BaseApiController
                 return $this->notFoundResponse('Analysis request not found');
             }
             
-            return new AnalysisequestResource($analysisRequest);
+            return $this->successResponse(new AnalysisequestResource($analysisRequest));
         } catch (Exception $e) {
             Log::error('Error fetching analysis request: ' . $e->getMessage());
             return $this->serverErrorResponse('Error retrieving analysis request');
@@ -444,19 +433,8 @@ class AnalysisRequestController extends BaseApiController
                 return $this->noContentResponse('No analysis requests found for this study');
             }
             
-            $response = [
-                'success' => true,
-                'data' => AnalysisequestResource::collection($analysisRequests),
-                'message' => 'Analysis requests retrieved successfully',
-                'current_page' => $analysisRequests->currentPage(),
-                'per_page' => $analysisRequests->perPage(),
-                'total' => $analysisRequests->total(),
-                'last_page' => $analysisRequests->lastPage(),
-                'from' => $analysisRequests->firstItem(),
-                'to' => $analysisRequests->lastItem(),
-            ];
-            
-            return response()->json($response, 200);
+            $payload = AnalysisequestResource::collection($analysisRequests)->response()->getData(true);
+            return $this->successResponse($payload, 'Analysis requests retrieved successfully');
         } catch (Exception $e) {
             Log::error('Error fetching analysis requests by study ID: ' . $e->getMessage());
             return $this->serverErrorResponse('Error retrieving analysis requests');
