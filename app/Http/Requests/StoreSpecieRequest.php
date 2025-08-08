@@ -29,8 +29,16 @@ class StoreSpecieRequest extends FormRequest
      */
     public function rules(): array
     {
+        $user = Auth::user();
+        
         return [
-            'name' => 'required|string|max:255|min:3|unique:species,name',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                'min:3',
+                'unique:species,name,NULL,id,ownercompany,' . $user->company_id . ',is_deleted,0'
+            ],
             'description' => 'required|string|max:255|min:3',
         ];
     }
@@ -52,6 +60,19 @@ class StoreSpecieRequest extends FormRequest
             'description.string' => 'The species description must be a string.',
             'description.max' => 'The species description cannot exceed 255 characters.',
             'description.min' => 'The species description must be at least 3 characters.',
+        ];
+    }
+
+    /**
+     * Get custom attributes for validator errors.
+     *
+     * @return array
+     */
+    public function attributes(): array
+    {
+        return [
+            'name' => 'species name',
+            'description' => 'species description',
         ];
     }
 }

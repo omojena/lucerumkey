@@ -31,6 +31,7 @@ class UpdateSpecieRequest extends FormRequest
     public function rules(): array
     {
         $specieId = $this->route('specie');
+        $user = Auth::user();
         
         return [
             'name' => [
@@ -38,7 +39,7 @@ class UpdateSpecieRequest extends FormRequest
                 'string',
                 'max:255',
                 'min:3',
-                Rule::unique('species', 'name')->ignore($specieId)
+                'unique:species,name,' . $specieId . ',id,ownercompany,' . $user->company_id . ',is_deleted,0'
             ],
             'description' => 'required|string|max:255|min:3',
         ];
@@ -61,6 +62,19 @@ class UpdateSpecieRequest extends FormRequest
             'description.string' => 'The species description must be a string.',
             'description.max' => 'The species description cannot exceed 255 characters.',
             'description.min' => 'The species description must be at least 3 characters.',
+        ];
+    }
+
+    /**
+     * Get custom attributes for validator errors.
+     *
+     * @return array
+     */
+    public function attributes(): array
+    {
+        return [
+            'name' => 'species name',
+            'description' => 'species description',
         ];
     }
 }

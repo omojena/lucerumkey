@@ -9,15 +9,15 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class StudyTypeFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [
-            //
+            'name' => $this->faker->unique()->words(2, true),
+            'target_activity' => json_encode([]),
+            'ownercompany' => null,
+            'createdby' => 1,
+            'lastupdatedby' => 1,
+            'is_deleted' => false,
         ];
     }
 }

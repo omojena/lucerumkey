@@ -6,26 +6,26 @@ namespace App\Http\Controllers\API;
  * @OA\PathItem(path="/api/v1/companies")
  */
 
-use App\Events\CompanyCrudEvent;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\API\BaseApiController;
+use App\Http\Requests\StoreCompanyRequest;
+use App\Http\Requests\UpdateCompanyRequest;
 use App\Http\Resources\CompanyResource;
-use App\Models\Company;
-use App\Models\Log;
+use App\Services\CompanyService;
 use App\Traits\PaginationTrait;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-//use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
 
-class CompanyController extends Controller
+class CompanyController extends BaseApiController
 {
     use PaginationTrait;
     
+    protected $companyService;
+
+    public function __construct(CompanyService $companyService)
+    {
+        $this->companyService = $companyService;
+    }
+
     /**
      * @OA\Get(
      *     path="/api/v1/companies",
@@ -49,27 +49,21 @@ class CompanyController extends Controller
      *     ),
      *     @OA\Response(
      *         response=200,
-     *         description="Companies list retrieved successfully",
+     *         description="Successful operation",
      *         @OA\JsonContent(
      *             type="object",
      *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Company")),
-     *             @OA\Property(property="current_page", type="integer"),
-     *             @OA\Property(property="per_page", type="integer"),
-     *             @OA\Property(property="total", type="integer")
+     *             @OA\Property(property="links", type="object"),
+     *             @OA\Property(property="meta", type="object")
      *         )
      *     ),
      *     @OA\Response(
      *         response=204,
-     *         description="No companies available",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="This user does not have an associated company.")
-     *         )
+     *         description="No content - User has no associated company"
      *     ),
      *     @OA\Response(
      *         response=401,
-     *         description="Unauthorized",
-     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         description="Unauthorized"
      *     )
      * )
      */
@@ -77,25 +71,13 @@ class CompanyController extends Controller
     {
         $paginationParams = $this->validatePaginationParams($request);
         
-        if(Auth::user()->role == 4)
-        {
-            $company = Company::Where('is_deleted',false)
-                ->paginate($paginationParams['per_page']);
-            //Log::info('Este es un mensaje de información');
-        }elseif (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-            $company = Company::Where('is_deleted',false)
-                ->where('id',Auth::user()->company_id)
-                ->paginate($paginationParams['per_page']);
+        $companies = $this->companyService->getAllCompanies($paginationParams);
+        
+        if ($companies->isEmpty()) {
+            return $this->noContentResponse('This user does not have an associated company.');
         }
-            //Log::info('Este es un mensaje de información');
-        if($company->isEmpty()){
-            return response()->json([
-                "success" => false,
-                'message' => 'This user does not have an associated company.'
-            ], Response::HTTP_NO_CONTENT);
-        }else{            
-            return CompanyResource::collection($company); 
-        }                   
+        
+        return $this->successResponse(CompanyResource::collection($companies));
     }
 
     /**
@@ -126,22 +108,30 @@ class CompanyController extends Controller
      *             @OA\Property(
      *                 property="address",
      *                 type="string",
-     *                 maxLength=255,
-     *                 description="Company address (must be unique)",
-     *                 example="123 Main St, City, State"
+     *                 maxLength=500,
+     *                 description="Company address",
+     *                 example="123 Business St, City, State 12345"
      *             ),
      *             @OA\Property(
      *                 property="registeringcode",
      *                 type="string",
-     *                 description="Company registration code (must be unique)",
+     *                 maxLength=255,
+     *                 description="Registering code (must be unique)",
      *                 example="REG123456"
+     *             ),
+     *             @OA\Property(
+     *                 property="codecreationdate",
+     *                 type="string",
+     *                 format="date",
+     *                 description="Code creation date",
+     *                 example="2023-01-01"
      *             ),
      *             @OA\Property(
      *                 property="expirydate",
      *                 type="string",
      *                 format="date",
-     *                 description="Expiry date (optional)",
-     *                 example="2025-12-31"
+     *                 description="Expiry date (must be after code creation date)",
+     *                 example="2024-01-01"
      *             )
      *         )
      *     ),
@@ -149,69 +139,41 @@ class CompanyController extends Controller
      *         response=201,
      *         description="Company created successfully",
      *         @OA\JsonContent(
+     *             type="object",
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string", example="Company insert correctly"),
-     *             @OA\Property(property="id", type="integer", example=1)
+     *             @OA\Property(property="message", type="string", example="Company created successfully"),
+     *             @OA\Property(property="data", ref="#/components/schemas/Company")
      *         )
      *     ),
      *     @OA\Response(
      *         response=422,
-     *         description="Validation errors",
-     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         description="Validation error"
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized"
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreCompanyRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-        'companyname'       => 'required|max:255,|string|unique:companies,companyname',
-        'countryoforigin'   => 'required|max:255,|string',
-        'address'           => 'required|max:255,|string|unique:companies,address',
-        'registeringcode'   => 'required|unique:companies,registeringcode',
-        'codecreationdate'  => 'nullable',
-        'expirydate'        => 'nullable',
-        'createdby'         => 'nullable',
-    ]);
-
-    if ($validator->fails()) {
-        return response()->json([
-            'error' => 'Validation error',
-            'messages' => $validator->errors(),
-        ], 422); // Código de estado 422: Entidad no procesable
-    }
-    
-        $company = new Company();
-        $company->companyname       = $request->get('companyname');
-        $company->uid               = Hash::make($request->get('companyname'));
-        $company->countryoforigin   = $request->get('countryoforigin');
-        $company->address           = $request->get('address');
-        $company->registeringcode   = Hash::make($request->get('registeringcode'));
-        $company->codecreationdate  = Carbon::now();
-        $company->expirydate        = $request->get('expirydate');
-        $company->createdby         = Auth::user()->id;
-        $company->lastupdatedby     = Auth::user()->id;
-        $company->save();
-
-        $message = "Company insert correctly";
-        //event(new CompanyCrudEvent($message));       
-
-        return response()->json([
-            "success" => true,
-            'message' => "Company insert correctly",
-            'id' => $company->id
-        ], Response::HTTP_CREATED);
+        $company = $this->companyService->createCompany($request->validated());
         
+        return $this->createdResponse(
+            new CompanyResource($company),
+            'Company created successfully'
+        );
     }
 
     /**
      * @OA\Get(
-     *     path="/api/v1/companies/{company}",
+     *     path="/api/v1/companies/{id}",
      *     summary="Get a specific company",
-     *     description="Returns the details of a specific company by ID",
+     *     description="Returns a specific company by ID. Users can only access their associated company unless they are admin.",
      *     tags={"Companies"},
      *     security={{"Bearer": {}}},
      *     @OA\Parameter(
-     *         name="company",
+     *         name="id",
      *         in="path",
      *         description="Company ID",
      *         required=true,
@@ -219,49 +181,41 @@ class CompanyController extends Controller
      *     ),
      *     @OA\Response(
      *         response=200,
-     *         description="Company retrieved successfully",
+     *         description="Successful operation",
      *         @OA\JsonContent(
      *             type="object",
-     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Company"))
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", ref="#/components/schemas/Company")
      *         )
      *     ),
      *     @OA\Response(
      *         response=404,
-     *         description="Company not found",
-     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         description="Company not found"
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized"
      *     )
      * )
      */
-    public function show(Request $request)
+    public function show(int $id)
     {
-        if(Auth::user()->role == 4)
-        {
-            $company = Company::Where('is_deleted',false)->where('id',$request->company)->get();
-            //Log::info('Este es un mensaje de información');
-        }elseif (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-            $company = Company::Where('is_deleted',false)->where('id',Auth::user()->company_id)->get();
-        }
-        if($company->isEmpty()){
-            return response()->json([
-                "success" => false,
-                'message' => 'This user does not have an associated company.'
-            ], Response::HTTP_OK);
-        }else{
-            return CompanyResource::collection($company);
-        }   
+        $company = $this->companyService->getCompanyById($id);
+        
+        return $this->successResponse(new CompanyResource($company));
     }
-    
+
     /**
      * @OA\Put(
-     *     path="/api/v1/companies/{company}",
+     *     path="/api/v1/companies/{id}",
      *     summary="Update a company",
      *     description="Updates an existing company with validation for unique fields",
      *     tags={"Companies"},
      *     security={{"Bearer": {}}},
      *     @OA\Parameter(
-     *         name="company",
+     *         name="id",
      *         in="path",
-     *         description="ID of the company to update",
+     *         description="Company ID",
      *         required=true,
      *         @OA\Schema(type="integer")
      *     ),
@@ -274,7 +228,7 @@ class CompanyController extends Controller
      *                 type="string",
      *                 maxLength=255,
      *                 description="Company name (must be unique)",
-     *                 example="Acme Corporation"
+     *                 example="Acme Corporation Updated"
      *             ),
      *             @OA\Property(
      *                 property="countryoforigin",
@@ -286,22 +240,30 @@ class CompanyController extends Controller
      *             @OA\Property(
      *                 property="address",
      *                 type="string",
-     *                 maxLength=255,
-     *                 description="Company address (must be unique)",
-     *                 example="123 Main St, City, State"
+     *                 maxLength=500,
+     *                 description="Company address",
+     *                 example="456 Business Ave, City, State 12345"
      *             ),
      *             @OA\Property(
      *                 property="registeringcode",
      *                 type="string",
-     *                 description="Company registration code (must be unique)",
+     *                 maxLength=255,
+     *                 description="Registering code (must be unique)",
      *                 example="REG123456"
+     *             ),
+     *             @OA\Property(
+     *                 property="codecreationdate",
+     *                 type="string",
+     *                 format="date",
+     *                 description="Code creation date",
+     *                 example="2023-01-01"
      *             ),
      *             @OA\Property(
      *                 property="expirydate",
      *                 type="string",
      *                 format="date",
-     *                 description="Expiry date (optional)",
-     *                 example="2025-12-31"
+     *                 description="Expiry date (must be after code creation date)",
+     *                 example="2024-01-01"
      *             )
      *         )
      *     ),
@@ -309,75 +271,47 @@ class CompanyController extends Controller
      *         response=200,
      *         description="Company updated successfully",
      *         @OA\JsonContent(
+     *             type="object",
      *             @OA\Property(property="success", type="boolean", example=true),
      *             @OA\Property(property="message", type="string", example="Company updated successfully"),
-     *             @OA\Property(property="id", type="integer", example=1)
+     *             @OA\Property(property="data", ref="#/components/schemas/Company")
      *         )
      *     ),
      *     @OA\Response(
-     *         response=422,
-     *         description="Validation errors",
-     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         response=404,
+     *         description="Company not found"
      *     ),
      *     @OA\Response(
-     *         response=404,
-     *         description="Company not found",
-     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         response=422,
+     *         description="Validation error"
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized"
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateCompanyRequest $request, int $id)
     {
-        try {
-            $company = Company::findorfail($request->company);
-            $validator = Validator::make($request->all(), [
-                'companyname'       => 'required|max:255,|string|unique:companies,companyname,'.$company->id,
-                'countryoforigin'   => 'required|max:255,|string',
-                'address'           => 'required|max:255,|string|unique:companies,address,'.$company->id,
-                'registeringcode'   => 'required|unique:companies,registeringcode,'.$company->id,
-                'codecreationdate'  => 'nullable',
-                'expirydate'        => 'nullable',
-                'createdby'         => 'nullable',
-            ]);
-
-        if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-        }else{
-            $company->companyname       = $request->get('companyname');
-            $company->uid               = Hash::make($request->get('companyname'));
-            $company->countryoforigin   = $request->get('countryoforigin');
-            $company->address           = $request->get('address');
-            $company->registeringcode   = Hash::make($request->get('registeringcode'));
-            $company->codecreationdate  = Carbon::now();
-            $company->expirydate        = $request->get('expirydate');
-            $company->lastupdatedby     = Auth::user()->id;
-            $company->save();
-
-                return response()->json([
-                "success" => true,
-                'message' => "Company update correctly",
-                'id' => $company->id
-                ], Response::HTTP_OK);
-        }
-        } catch (\Throwable $th) {
-            throw $th;
-        }        
+        $company = $this->companyService->updateCompany($id, $request->validated());
+        
+        return $this->successResponse(
+            new CompanyResource($company),
+            'Company updated successfully'
+        );
     }
 
     /**
      * @OA\Delete(
-     *     path="/api/v1/companies/{company}",
+     *     path="/api/v1/companies/{id}",
      *     summary="Delete a company",
-     *     description="Deletes a company (soft delete)",
+     *     description="Soft deletes a company (marks as deleted but keeps in database)",
      *     tags={"Companies"},
      *     security={{"Bearer": {}}},
      *     @OA\Parameter(
-     *         name="company",
+     *         name="id",
      *         in="path",
-     *         description="ID of the company to delete",
+     *         description="Company ID",
      *         required=true,
      *         @OA\Schema(type="integer")
      *     ),
@@ -385,35 +319,26 @@ class CompanyController extends Controller
      *         response=200,
      *         description="Company deleted successfully",
      *         @OA\JsonContent(
+     *             type="object",
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string", example="Company deleted successfully"),
-     *             @OA\Property(property="id", type="integer", example=1)
+     *             @OA\Property(property="message", type="string", example="Company deleted successfully")
      *         )
      *     ),
      *     @OA\Response(
      *         response=404,
-     *         description="Company not found",
-     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         description="Company not found"
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized"
      *     )
      * )
      */
-    public function destroy(Request $request)
+    public function destroy(int $id)
     {
-        try{
-            DB::beginTransaction();
-            $company = Company::Where('is_deleted', false)->findorfail($request->company);
-            $company->delete();
-            
-            DB::commit();
-            return response()->json([
-                "success" => true,
-                "message" => "Deleted correctly"
-            ], Response::HTTP_OK);
-        } catch (\Throwable $th)
-        {
-            DB::rollBack();
-            throw $th;
-        }        
+        $this->companyService->deleteCompany($id);
+        
+        return $this->successResponse([], 'Company deleted successfully');
     }
 
     /**
@@ -430,42 +355,38 @@ class CompanyController extends Controller
      *         required=false,
      *         @OA\Schema(type="string")
      *     ),
+     *     @OA\Parameter(
+     *         name="country",
+     *         in="query",
+     *         description="Filter by country of origin",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
      *     @OA\Response(
      *         response=200,
-     *         description="Filtered companies retrieved successfully",
+     *         description="Successful operation",
      *         @OA\JsonContent(
      *             type="object",
+     *             @OA\Property(property="success", type="boolean", example=true),
      *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Company"))
      *         )
      *     ),
      *     @OA\Response(
      *         response=401,
-     *         description="Unauthorized",
-     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         description="Unauthorized"
      *     )
      * )
      */
-    public function filterCompany(Request $request){
-        $company = Company::query();
-
-        if ($request->filled('companyname')) {
-            $company->where('companyname',$request->companyname);
-        }
-        if ($request->filled('country')) {
-            $company->where('countryoforigin',$request->country);
-        }
-        if ($request->filled('address')) {
-            $company->where('address',$request->address);
-        }
-        if ($request->filled('registeringcode')) {
-            $company->where('registeringcode',$request->registeringcode);
-        }
-        if ($request->filled('codecreationdate')) {
-            $company->where('codecreationdate',$request->codecreationdate);
+    public function filterCompany(Request $request)
+    {
+        $companies = collect();
+        
+        if ($request->has('search')) {
+            $companies = $this->companyService->searchByName($request->search);
+        } elseif ($request->has('country')) {
+            $companies = $this->companyService->getByCountry($request->country);
         }
         
-        $resuls = $company->get();
-
-        return  CompanyResource::collection($resuls);
+        return $this->successResponse(CompanyResource::collection($companies));
     }
 }

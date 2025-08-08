@@ -132,4 +132,151 @@ class SpecieServiceTest extends TestCase
 
         $this->assertFalse($this->specieService->nameExists('Test Specie', $specie->id));
     }
+
+    public function test_can_get_all_species()
+    {
+        // Create multiple species for the user's company
+        Specie::factory()->count(3)->create([
+            'ownercompany' => $this->user->company_id,
+            'is_deleted' => false
+        ]);
+
+        // Create species for different company
+        Specie::factory()->create([
+            'ownercompany' => 999,
+            'is_deleted' => false
+        ]);
+
+        $species = $this->specieService->getAllSpecies(10);
+
+        $this->assertEquals(3, $species->count());
+        $this->assertEquals(3, $species->total());
+    }
+
+    public function test_company_filter_applied_correctly()
+    {
+        // Create species for different company
+        $otherUser = User::factory()->create(['company_id' => 999]);
+        $specie = Specie::factory()->create([
+            'ownercompany' => $otherUser->company_id,
+            'is_deleted' => false
+        ]);
+
+        $foundSpecie = $this->specieService->getSpecieById($specie->id);
+
+        $this->assertNull($foundSpecie);
+    }
+
+    public function test_admin_user_can_access_all_companies()
+    {
+        // Create admin user
+        $adminUser = User::factory()->create([
+            'company_id' => 1,
+            'role' => 4 // Admin role
+        ]);
+        
+        Auth::login($adminUser);
+
+        // Create species for different company
+        $otherCompany = 999;
+        $specie = Specie::factory()->create([
+            'ownercompany' => $otherCompany,
+            'is_deleted' => false
+        ]);
+
+        $foundSpecie = $this->specieService->getSpecieById($specie->id);
+
+        $this->assertNotNull($foundSpecie);
+        $this->assertEquals($specie->id, $foundSpecie->id);
+    }
+
+    public function test_admin_user_can_update_specie_from_any_company()
+    {
+        // Create admin user
+        $adminUser = User::factory()->create([
+            'company_id' => 1,
+            'role' => 4 // Admin role
+        ]);
+
+        // Create species for different company
+        $otherUser = User::factory()->create(['company_id' => 999]);
+        $specie = Specie::factory()->create([
+            'ownercompany' => $otherUser->company_id,
+            'is_deleted' => false
+        ]);
+
+        $data = [
+            'name' => 'Updated Specie',
+            'description' => 'Updated Description'
+        ];
+
+        // Temporarily authenticate as admin user
+        Auth::login($adminUser);
+
+        $updatedSpecie = $this->specieService->updateSpecie($specie, $data, $adminUser);
+
+        $this->assertEquals('Updated Specie', $updatedSpecie->name);
+        $this->assertEquals('Updated Description', $updatedSpecie->description);
+    }
+
+    public function test_admin_user_can_delete_specie_from_any_company()
+    {
+        // Create admin user
+        $adminUser = User::factory()->create([
+            'company_id' => 1,
+            'role' => 4 // Admin role
+        ]);
+
+        // Create species for different company
+        $otherUser = User::factory()->create(['company_id' => 999]);
+        $specie = Specie::factory()->create([
+            'ownercompany' => $otherUser->company_id,
+            'is_deleted' => false
+        ]);
+
+        // Temporarily authenticate as admin user
+        Auth::login($adminUser);
+
+        $result = $this->specieService->deleteSpecie($specie, $adminUser);
+
+        $this->assertTrue($result);
+        $this->assertEquals(1, $specie->fresh()->is_deleted);
+    }
+
+    public function test_can_get_species_by_company()
+    {
+        // Create species for user's company
+        Specie::factory()->count(2)->create([
+            'ownercompany' => $this->user->company_id,
+            'is_deleted' => false
+        ]);
+
+        // Create species for different company
+        Specie::factory()->create([
+            'ownercompany' => 999,
+            'is_deleted' => false
+        ]);
+
+        $species = $this->specieService->getByCompany($this->user->company_id);
+
+        $this->assertEquals(2, $species->count());
+    }
+
+    public function test_can_get_species_by_company_including_deleted()
+    {
+        // Create active and deleted species
+        Specie::factory()->create([
+            'ownercompany' => $this->user->company_id,
+            'is_deleted' => false
+        ]);
+        
+        Specie::factory()->create([
+            'ownercompany' => $this->user->company_id,
+            'is_deleted' => true
+        ]);
+
+        $species = $this->specieService->getByCompany($this->user->company_id, true);
+
+        $this->assertEquals(2, $species->count());
+    }
 } 
