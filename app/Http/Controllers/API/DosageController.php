@@ -21,16 +21,26 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
+use App\Services\DosageService;
+use App\Http\Requests\StoreDosageRequest;
+use App\Http\Requests\UpdateDosageRequest;
 
 /**
  * @OA\PathItem(
  *     path="/api/v1/dosages"
  * )
  */
-class DosageController extends Controller
+class DosageController extends BaseApiController
 {
     use PaginationTrait;
     
+    protected DosageService $dosageService;
+
+    public function __construct(DosageService $dosageService)
+    {
+        $this->dosageService = $dosageService;
+    }
+
     /**
      * @OA\Get(
      *     path="/api/v1/dosages",
@@ -81,30 +91,12 @@ class DosageController extends Controller
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
-        
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('DoseRoute','Study')->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $dosage = Dosage::Where('is_deleted',false)->with('DoseRoute','Study')->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED); 
-            } 
-        
+        $dosage = $this->dosageService->getAllDosages($paginationParams['per_page']);
         if ($dosage->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'messages' => 'This model is associated with a company'
-            ], Response::HTTP_NO_CONTENT);
-        } 
-            // El registro no está vacío, devolver los recursos
-            return DosageResources::collection($dosage);
+            return $this->noContentResponse('This model is associated with a company');
+        }
+        $payload = DosageResources::collection($dosage)->response()->getData(true);
+        return $this->successResponse($payload);
     }
 
     
@@ -179,62 +171,14 @@ class DosageController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreDosageRequest $request)
     {
         try{
-            $validator = Validator::make($request->all(), [
-                'studyid'       => ['required','integer',Rule::exists('studies', 'id')],
-                'routeid'       => ['required','integer',Rule::exists('dose_routes', 'id')],
-                'compoundid'    => ['required','integer',Rule::exists('compounds', 'id')],
-                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
-                'level'         => 'required|integer|min:0',
-                'levelunit'     => 'nullable',
-                'name'          => ['required','string','min:1','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('dosages')->where(function ($query) use ($request) {
-                                        return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                                    }),
-                                ],    
-            ]);
-        
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }else{
-                $dosage = new Dosage();
-                $dosage->name           = $request->name;
-                $dosage->study_id       = $request->studyid;
-                $dosage->route_id       = $request->routeid;
-                $dosage->compound_id    = $request->compoundid;
-                $dosage->level          = $request->level;
-                $dosage->levelunit_id   = $request->levelunit;
-                $dosage->createdby      = Auth::user()->id;
-                $dosage->ownercompany   = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $dosage->lastupdatedby  = Auth::user()->id;
-                $dosage->save();
-                /*Logs enviado en la db*/
-                $this->logs($request->studyid, 'post', "se inserto un dosage", 'routa');
-    
-                return response()->json([
-                    "success" => true,
-                    "dosage" => $dosage->id,
-                    "message"   => "Created successfully"
-                ], Response::HTTP_CREATED);
-            }
-
+            $dosage = $this->dosageService->createDosage($request->validated());
+            return $this->createdResponse(['id' => $dosage->id], 'Created successfully');
         } catch(\Exception $e){
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
-        } catch (\Throwable $th){
-            throw $th;
+            return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         }
-        
     }
 
     /**
@@ -280,37 +224,11 @@ class DosageController extends Controller
     public function show(Request $request)
     {
         try {
-            	// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                            ->Where('id',$request->dosage)->with('DoseRoute','Study')->paginate($paginationParams['per_page']);    
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $dosage = Dosage::Where('is_deleted',false)->Where('id',$request->dosage)->with('DoseRoute','Study')->paginate($paginationParams['per_page']);    
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }         
-            if ($dosage->isEmpty()) {
-                // El registro está vacío, muestra un mensaje
-                return response()->json([
-                    "success" => false,
-                    'messages' => 'This model is associated with a company'
-                ], Response::HTTP_NO_CONTENT);
-            } 
-            return DosageResources::collection(collect($dosage));
-
-        } catch (\Throwable $th) {
-            throw $th;
+            $model = $this->dosageService->getDosageById((int) $request->dosage);
+            return $this->successResponse(DosageResources::collection(collect([$model])));
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-        }   
+            return $this->notFoundResponse('This model not found');
+        }
     }
 
     
@@ -402,111 +320,35 @@ class DosageController extends Controller
      *     )
      * )
      */
-    public function update(Request $request, CompoundService $compoundService)
+    public function update(UpdateDosageRequest $request, CompoundService $compoundService)
     {
         try{
-            $dosage = Dosage::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($request->dosage);
-            $study = Study::find($request->studyid);
+            $dosage = $this->dosageService->updateDosage((int) $request->dosage, $request->validated());
 
-            $validator = Validator::make($request->all(), [
-                'studyid'       => ['required','integer',Rule::exists('studies', 'id')],
-                'routeid'       => ['required','integer',Rule::exists('dose_routes', 'id')],
-                'compoundid'    => ['required','integer',Rule::exists('compounds', 'id')],
-                'level'         => 'nullable',
-                'levelunit'     => 'nullable',
-                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
-                'name'          => ['required','string','min:1','max:255',
-                                    /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                    no se puede repetir ese nombre*/
-                                    Rule::unique('dosages')->where(function ($query) use ($request) {
-                                        return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                                    })->ignore($dosage->id),
-                                    ],
-                                    /*function ($attribute, $value, $fail) use ($request) {
-                                        $existing = Dosage::where('name', $value)
-                                                        ->where('id', '!=', $request->dosage)
-                                                        ->where('is_deleted', false)
-                                                        ->first();                    
-                                        if ($existing) {
-                                            $fail('The name has already been taken.');
-                                        }
-                                    },
-                                ],*/    
-            ]);
-        
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
+            try {
+                $dosageid = ExperimentalCondition::where('is_deleted', false)
+                            ->where('ownercompany', Auth::user()->company_id)                                
+                            ->pluck('dosage_id');
+
+                if ($dosageid->isNotEmpty()) {
+                    $list_name = $compoundService->getCompoundsByDosage($dosageid, $dosage->study_id);                
+                    broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $dosage, $list_name))->toOthers();
+                }   
+                
+            } catch (BroadcastException $e) {
+                return $this->errorResponse('The event could not be notified via WebSocket. Please verify that the server is online.', 500);
             }
-            if ($study->ownercompany != Auth::user()->company_id) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "This user does not have an associated company."
-                ], Response::HTTP_BAD_REQUEST);
 
-            }elseif($study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){
-                $dosage->name           = $request->name;            
-                $dosage->study_id       = $request->studyid;
-                $study->version++;            
-                $dosage->route_id       = $request->routeid;
-                $dosage->compound_id    = $request->compoundid;
-                $dosage->level          = $request->level;
-                $dosage->levelunit_id   = $request->levelunit;
-                $dosage->lastupdatedby  = Auth::user()->id;
-                $dosage->ownercompany   = $request->has('ownercompany') ? $request->ownercompany : $dosage->ownercompany;
-                $study->save();
-                $dosage->save();
-
-                try {
-                    $dosageid = ExperimentalCondition::where('is_deleted', false)
-                                ->where('ownercompany', Auth::user()->company_id)                                
-                                ->pluck('dosage_id');
-
-                    if ($dosageid->isNotEmpty()) {
-                        $list_name = $compoundService->getCompoundsByDosage($dosageid, $dosage->study_id);                
-                        broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $dosage, $list_name))->toOthers();
-                    }   
-                    
-                } catch (BroadcastException $e) {
-                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
-                        'error'   => $e->getMessage(),
-                    ], 500);
-                }
-
-                /*Logs enviado en la db*/
-                $this->logs($request->studyid, 'update', "se actualizo un dosage", 'routa');
-
-                return response()->json([
-                    "success" => true,
-                    "dosage" => $dosage->id,
-                    "message"   => "Update successfully",
-                    "dosageid"    => $dosageid
-                ] , Response::HTTP_OK);
-            }else{
-                return response()->json([
-                    "success" => false,
-                    "message" => "This study not locked by this user."
-                ], Response::HTTP_BAD_REQUEST);
-            }
-        } catch(\Exception $e){
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
+            return $this->successResponse(['id' => $dosage->id], 'Update successfully');
+        } catch (\DomainException $e) {
+            return $this->errorResponse($e->getMessage(), Response::HTTP_BAD_REQUEST);
+        } catch (\RuntimeException $e) {
+            return $this->errorResponse($e->getMessage(), Response::HTTP_BAD_REQUEST);
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
-        } catch (\Throwable $th){
-            return $th;
-        }        
+            return $this->notFoundResponse('This model not found');
+        } catch(\Exception $e){
+            return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
+        }
     }
 
     /**
@@ -542,28 +384,12 @@ class DosageController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $dosage = Dosage::Where('is_deleted', false)->findorfail($request->dosage);
-            $dosage->delete();
-
-            return response()->json([
-                "success" => true,
-                "dosage" => $dosage->id,
-                "message"   => "Deleted successfully"
-            ] , Response::HTTP_OK);    
-
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e){
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
+            $this->dosageService->deleteDosage((int) $request->dosage);
+            return $this->successResponse([], 'Deleted successfully');
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
+            return $this->notFoundResponse('This model not found');
+        } catch (\Exception $e){
+            return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         }
         
     }

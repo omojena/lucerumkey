@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,8 +18,12 @@ class LevelUnitFactory extends Factory
      */
     public function definition(): array
     {
+        $user = User::factory()->create();
         return [
-            //
+            'name' => $this->faker->unique()->word(),
+            'createdby' => $user->id,
+            'lastupdatedby' => $user->id,
+            'is_deleted' => false,
         ];
     }
 }

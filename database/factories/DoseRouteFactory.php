@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,8 +18,14 @@ class DoseRouteFactory extends Factory
      */
     public function definition(): array
     {
+        $company = Company::factory()->create();
+        $user = User::factory()->create(['company_id' => $company->id]);
         return [
-            //
+            'name' => $this->faker->unique()->word(),
+            'createdby' => $user->id,
+            'lastupdatedby' => $user->id,
+            'ownercompany' => $company->id,
+            'is_deleted' => false,
         ];
     }
 }

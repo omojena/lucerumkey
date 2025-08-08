@@ -2,6 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
+use App\Models\CompoundClass;
+use App\Models\CompoundSubclass;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,17 +20,33 @@ class CompoundFactory extends Factory
      */
     public function definition(): array
     {
+        $company = Company::factory()->create();
+        $user = User::factory()->create(['company_id' => $company->id]);
+        $class = CompoundClass::factory()->create([
+            'ownercompany' => $company->id,
+            'createdby' => $user->id,
+            'lastupdatedby' => $user->id,
+            'is_deleted' => false,
+        ]);
+        $subclass = CompoundSubclass::factory()->create([
+            'compoundclass_id' => $class->id,
+            'ownercompany' => $company->id,
+            'createdby' => $user->id,
+            'lastupdatedby' => $user->id,
+            'is_deleted' => false,
+        ]);
+
         return [
             'name' => $this->faker->unique()->words(2, true) . ' ' . $this->faker->word,
             'description' => $this->faker->sentence,
-            'compoundclass_id' => 1,
-            'compoundsubclass_id' => 1,
+            'compoundclass_id' => $class->id,
+            'compoundsubclass_id' => $subclass->id,
             'casregistrynumber' => $this->faker->unique()->numerify('###-##-#'),
             'abusepotential' => false,
-            'ownercompany' => 1,
+            'ownercompany' => $company->id,
             'is_deleted' => false,
-            'createdby' => 1,
-            'lastupdatedby' => 1,
+            'createdby' => $user->id,
+            'lastupdatedby' => $user->id,
         ];
     }
 }

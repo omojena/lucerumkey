@@ -2,127 +2,142 @@
 
 namespace Tests\Feature;
 
+use App\Models\Company;
 use App\Models\StudyDesign;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class StudyDesignTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, WithFaker;
 
-    /**
-     * Prueba el método index() del controlador.
-     */
-    public function testIndex()
+    protected User $user;
+    protected Company $company;
+
+    protected function setUp(): void
     {
-        StudyDesign::factory()->create();
-
-        $response = $this->get('/api/studydesign');
-
-        $response->assertStatus(200);
-        $response->assertJsonStructure([
-            'data' => [
-                '*' => [
-                    'id',
-                    'name',
-                    'createdby',
-                    'ownercompany',
-                    'lastupdatedby',
-                    'created_at',
-                    'updated_at',
-                ]
-            ]
+        parent::setUp();
+        $this->company = Company::factory()->create();
+        $this->user = User::factory()->create([
+            'company_id' => $this->company->id,
+            'role' => 1,
         ]);
+        $this->actingAs($this->user);
+        $this->withoutMiddleware([\App\Http\Middleware\JwtMiddleware::class]);
     }
 
-    /**
-     * Prueba el método store() del controlador.
-     */
-    public function testStore()
+    public function test_can_list_study_designs(): void
     {
-        $user = Auth::loginUsingId(1);
+        StudyDesign::factory()->count(3)->create([
+            'ownercompany' => $this->company->id,
+            'createdby' => $this->user->id,
+            'lastupdatedby' => $this->user->id,
+            'is_deleted' => false,
+        ]);
 
-        $data = [
-            'name' => 'Test Study Design',
-            'ownercompany' => 'ACME Inc.',
+        $response = $this->getJson('/api/v1/studydesign');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'data', 'links', 'meta' => ['current_page','per_page','total','last_page']
+                ],
+            ]);
+    }
+
+    public function test_returns_no_content_when_no_study_designs(): void
+    {
+        $response = $this->getJson('/api/v1/studydesign');
+        $response->assertStatus(204);
+    }
+
+    public function test_can_create_study_design(): void
+    {
+        $payload = [
+            'name' => 'Design '.uniqid(),
         ];
 
-        $response = $this->post('/api/studydesign', $data);
+        $response = $this->postJson('/api/v1/studydesign', $payload);
 
-        $response->assertStatus(201);
-        $response->assertJson([
-            'success' => true,
-            'Study Design' => $response['Study Design'],
-            'msg' => 'Study Design created correctly',
-        ]);
-        $this->assertDatabaseHas('study_designs', $data);
-    }
+        $response->assertStatus(201)
+            ->assertJson([
+                'success' => true,
+            ]);
 
-    /**
-     * Prueba el método show() del controlador.
-     */
-    public function testShow()
-    {
-        $design = StudyDesign::factory()->create();
-
-        $response = $this->get('/api/studydesign/' . $design->id);
-
-        $response->assertStatus(200);
-        $response->assertJson([
-            'data' => [
-                'id' => $design->id,
-                'name' => $design->name,
-                'createdby' => $design->createdby,
-                'ownercompany' => $design->ownercompany,
-                'lastupdatedby' => $design->lastupdatedby,
-                'created_at' => $design->created_at->toISOString(),
-                'updated_at' => $design->updated_at->toISOString(),
-            ]
+        $this->assertDatabaseHas('study_designs', [
+            'name' => $payload['name'],
         ]);
     }
 
-    /**
-     * Prueba el método update() del controlador.
-     */
-    public function testUpdate()
+    public function test_can_show_study_design(): void
     {
-        $user = Auth::loginUsingId(1);
+        $design = StudyDesign::factory()->create([
+            'ownercompany' => $this->company->id,
+            'createdby' => $this->user->id,
+            'lastupdatedby' => $this->user->id,
+            'is_deleted' => false,
+        ]);
 
-        $design = StudyDesign::factory()->create();
+        $response = $this->getJson('/api/v1/studydesign/'.$design->id);
 
-        $data = [
-            'name' => 'Updated Study Design',
-            'ownercompany' => 'XYZ Corp.',
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ]);
+    }
+
+    public function test_can_update_study_design(): void
+    {
+        $design = StudyDesign::factory()->create([
+            'ownercompany' => $this->company->id,
+            'createdby' => $this->user->id,
+            'lastupdatedby' => $this->user->id,
+            'is_deleted' => false,
+        ]);
+
+        $payload = [
+            'name' => 'Updated '.$design->name,
         ];
 
-        $response = $this->put('/api/studydesign/' . $design->id, $data);
+        $response = $this->putJson('/api/v1/studydesign/'.$design->id, $payload);
 
-        $response->assertStatus(201);
-        $response->assertJson([
-            'success' => true,
-            'Study Design' => $response['Study Design'],
-            'msg' => 'Study Design Updated correctly',
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ]);
+
+        $this->assertDatabaseHas('study_designs', [
+            'id' => $design->id,
+            'name' => $payload['name'],
         ]);
-        $this->assertDatabaseHas('study_designs', $data);
     }
 
-    /**
-     * Prueba el método destroy() del controlador.
-     */
-    public function testDestroy()
+    public function test_can_delete_study_design(): void
     {
-        $design = StudyDesign::factory()->create();
-
-        $response = $this->delete('/api/studydesign/' . $design->id);
-
-        $response->assertStatus(200);
-        $response->assertJson([
-            'success' => true,
-            'Study Design' => $design->id,
-            'msg' => 'Deleted successfully',
+        $design = StudyDesign::factory()->create([
+            'ownercompany' => $this->company->id,
+            'createdby' => $this->user->id,
+            'lastupdatedby' => $this->user->id,
+            'is_deleted' => false,
         ]);
-        $this->assertSoftDeleted('study_designs', ['id' => $design->id]);
+
+        $response = $this->putJson('/api/v1/studydesign_delete/'.$design->id);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ]);
+
+        $this->assertEquals(1, (int) $design->fresh()->is_deleted);
+    }
+
+    public function test_validation_fails_without_name_on_create(): void
+    {
+        $response = $this->postJson('/api/v1/studydesign', []);
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
     }
 }

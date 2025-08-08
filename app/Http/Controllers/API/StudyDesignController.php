@@ -15,16 +15,24 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
+use App\Services\StudyDesignService;
 
 /**
  * @OA\PathItem(
  *     path="/api/v1/study-designs"
  * )
  */
-class StudyDesignController extends Controller
+class StudyDesignController extends BaseApiController
 {
     use PaginationTrait;
     
+    protected StudyDesignService $studyDesignService;
+
+    public function __construct(StudyDesignService $studyDesignService)
+    {
+        $this->studyDesignService = $studyDesignService;
+    }
+
     /**
      * @OA\Get(
      *     path="/api/v1/study-designs",
@@ -75,29 +83,13 @@ class StudyDesignController extends Controller
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
-        
-        // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $design = StudyDesign::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $design = StudyDesign::Where('is_deleted',false)->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }            
-            if ($design->isEmpty()){
-                return response()->json([
-                    'success' => false,
-                    'message' => 'This model is empty'
-                ], Response::HTTP_OK);
-            }
-            return StudyDesignResource::collection($design);
-        
-        
+        $design = $this->studyDesignService->getAllStudyDesigns($paginationParams['per_page']);
+
+        if ($design->isEmpty()){
+            return $this->noContentResponse('This model is empty');
+        }
+        $payload = StudyDesignResource::collection($design)->response()->getData(true);
+        return $this->successResponse($payload);
     }
 
     /**
@@ -141,40 +133,13 @@ class StudyDesignController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreStudyDesignRequest $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'name'          => 'required|string|max:255|min:3|unique:study_designs,name',
-                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-            ]);
-            
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            } else {
-                $design = new StudyDesign();
-                $design->name             = $request->name;
-                $design->createdby        = Auth::user()->id;
-                $design->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $design->lastupdatedby    = Auth::user()->id;
-                $design->save();
-    
-                return response()->json([
-                    "success" => true,
-                    "Study Design" => $design->id,
-                    "msg" => "Study Design created correctly"
-                ], Response::HTTP_CREATED);
-            }
-        } catch (\Throwable $th) {
-            throw $th;
+            $design = $this->studyDesignService->createStudyDesign($request->validated());
+            return $this->createdResponse(['id' => $design->id], 'Study Design created correctly');
         } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('An error occurred while creating the Study Design');
         }
     }
 
@@ -212,37 +177,13 @@ class StudyDesignController extends Controller
      *     )
      * )
      */
-    public function show(Request $request)
+    public function show(StudyDesign $studydesign)
     {
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $design = StudyDesign::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($request->studydesign)->first();    
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $design = StudyDesign::Where('is_deleted',false)->findorfail($request->studydesign)->first();    
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }             
-            return StudyDesignResource::collection(collect([$design]));
-            
-        } catch (\Throwable $th) {
-            throw $th;
-
+            $model = $this->studyDesignService->getStudyDesignById($studydesign->id);
+            return $this->successResponse(StudyDesignResource::collection(collect([$model])));
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->notFoundResponse('This model not found');
         }
     }
 
@@ -299,46 +240,16 @@ class StudyDesignController extends Controller
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateStudyDesignRequest $request)
     {
         try {
-            $design = StudyDesign::findorfail($request->studydesign);
-            $validator = Validator::make($request->all(), [
-                'name'          => 'required|string|max:255|min:3|unique:study_designs,name,'. $design->id,
-                'ownercompany'    => ['nullable','integer',Rule::exists('companies', 'id')],
-            ]);
-        
-        if ($validator->fails()) {
-            return response()->json([
-                'error' => 'Validation error',
-                'messages' => $validator->errors(),
-            ], 422); // Código de estado 422: Entidad no procesable
-        } else {
-            $design->name             = $request->name;
-            $design->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $design->lastupdatedby    = Auth::user()->id;
-            $design->save();
-
-            return response()->json([
-                "success" => true,
-                "Study Design" => $design->id,
-                "message" => "Study Design Updated correctly"
-            ], Response::HTTP_OK);
-        }
-
-        } catch (\Throwable $th) {
-            throw $th;
+            $design = $this->studyDesignService->updateStudyDesign((int) $request->studydesign, $request->validated());
+            return $this->successResponse(['id' => $design->id], 'Update successfully');
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
+            return $this->notFoundResponse('This model not found');
         } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }        
+            return $this->serverErrorResponse('An error occurred while updating the Study Design');
+        }
     }
 
     /**
@@ -374,31 +285,12 @@ class StudyDesignController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $design = StudyDesign::Where('is_deleted', false)->findorfail($request->studydesign);
-            $design->is_deleted = true;
-            $design->deleted_at = Carbon::now();
-            $design->save();
-
-            // Actualizar los registros Study relacionados
-            $this->deleteStudyCascade('design_id', $design->id);
-
-            return response()->json([
-                "success" => true,
-                "Study Design" => $design->id,
-                "message"   => "Deleted successfully"
-            ], Response::HTTP_OK);    
-        } catch (\Throwable $th) {
-            throw $th;
+            $this->studyDesignService->deleteStudyDesign((int) $request->studydesign);
+            return $this->successResponse([], 'Deleted successfully');
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
+            return $this->notFoundResponse('This model not found');
         } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred: '. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('An error occurred');
         }          
     }
 }

@@ -3,26 +3,29 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateStudyTypeRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $id = $this->route('studytype');
         return [
-            //
+            'name' => ['required','string','min:3','max:255', Rule::unique('study_types','name')->where(fn($q)=>$q->where('is_deleted', false))->ignore($id)],
+            'target_activity' => ['nullable','string'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'The name is required.',
+            'name.unique' => 'The name has already been taken.',
         ];
     }
 }
