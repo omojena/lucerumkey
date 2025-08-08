@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAnalysisRequest extends FormRequest
 {
@@ -11,7 +12,7 @@ class StoreAnalysisRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +23,32 @@ class StoreAnalysisRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'requestid' => [
+                'required',
+                'integer',
+                Rule::exists('analysis_requests', 'id'),
+                Rule::unique('analyses', 'request_id')->where(function ($query) {
+                    return $query->where('is_deleted', false);
+                }),
+            ],
+            'state' => ['required', Rule::in(['Draft', 'In Progress', 'Completed', 'Invalid'])],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'ownercompany' => ['nullable', 'integer', Rule::exists('companies', 'id')],
+        ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     */
+    public function messages(): array
+    {
+        return [
+            'requestid.required' => 'The analysis request ID is required.',
+            'requestid.integer' => 'The analysis request ID must be an integer.',
+            'requestid.exists' => 'The selected analysis request ID does not exist.',
+            'requestid.unique' => 'An analysis for this request ID already exists.',
+            'state.required' => 'The analysis state is required.',
+            'state.in' => 'The selected state is invalid.',
         ];
     }
 }

@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
+use App\Services\AnalysisService;
+
 /**
  * Class AnalysisController
  * @package App\Http\Controllers
@@ -32,283 +34,155 @@ use App\Traits\PaginationTrait;
  * )
  */
 
-class AnalysisController extends Controller
+class AnalysisController extends BaseApiController
 {
     use PaginationTrait;
+
+    protected AnalysisService $analysisService;
+
+    public function __construct(AnalysisService $analysisService)
+    {
+        $this->analysisService = $analysisService;
+    }
+
     /**
      * @OA\Get(
      *     path="/api/v1/analysis",
-     *     summary="Obtener todos los análisis",
+     *     summary="Get all analyses",
      *     tags={"Analysis"},
      *     security={{"Bearer": {}}},
      *     @OA\Response(
      *         response=200,
-     *         description="Mostrar todos los análisis"
+     *         description="List all analyses"
      *     ),
      *     @OA\Response(
      *         response=401,
-     *         description="No autorizado"
+     *         description="Unauthorized"
      *     )
      * )
      */
 
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
-        
-        // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
+
+        try {
+            $analysis = $this->analysisService->getAllAnalyses($paginationParams['per_page']);
+
+            if ($analysis->isEmpty()) {
+                return $this->noContentResponse('This model is empty');
             }
-        if($analysis->isEmpty()){
-            return Response()->json([
-                "success" => false,
-                "message" => "This model is empty"
-            ], Response::HTTP_NO_CONTENT);
-        }else{
-            return AnalysisResource::collection($analysis);
+
+            $payload = AnalysisResource::collection($analysis)->response()->getData(true);
+            return $this->successResponse($payload);
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('Failed to retrieve analyses');
         }
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreAnalysisRequest $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'requestid'    => ['required','integer','unique:analyses,request_id',Rule::exists('analysis_requests', 'id')],
-                'state'        => 'required|in:"Draft","In Progress","Completed","Invalid"',
-                'ownercompany' => ['nullable','integer',Rule::exists('companies', 'id')],    
-            ]);
+            $analysis = $this->analysisService->createAnalysis($request->validated());
 
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }        
-            $analysis = new Analysis();
-            $analysis->request_id       = $request->requestid;
-            $analysis->notes            = $request->notes;
-            $analysis->state            = $request->has('state') ? $request->state : 'Draft';
-            $analysis->createdby        = Auth::user()->id;
-            $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-            $analysis->lastupdatedby    = Auth::user()->id;
-            $analysis->save();
-    
-            return Response()->json([
-                "success" => true,
-                "Analysisid" => $analysis->id,
-                "message" => "Analysis created correctly"
-            ], Response::HTTP_CREATED);
-
-        } catch (\Throwable $th) {
-            throw $th;
-
+            return $this->createdResponse(
+                [
+                    'id' => $analysis->id,
+                ],
+                'Analysis created correctly'
+            );
         } catch (\Exception $e){
-            return Response()->json([
-                "success" => false,
-                "message" => "An error occurred while created Analysis: " . $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('An error occurred while creating Analysis: ' . $e->getMessage());
         }
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Request $request)
+    public function show(int $analysi)
     {
         try {
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->findorfail($request->analysi);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->findorfail($request->analysi);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }
-            if (!$analysis) {
-                return Response()->json([
-                    "success" => false,
-                    "message" => "This model not associated with this user"
-                ], Response::HTTP_OK);
-            }else{
-                return AnalysisResource::collection(collect([$analysis])); 
-            }            
-        } catch (\Throwable $th) {
-            throw $th;
+            $analysis = $this->analysisService->getAnalysisById($analysi);
 
+            return $this->successResponse(AnalysisResource::collection(collect([$analysis])));
         } catch (ModelNotFoundException $e){
-            return Response()->json([
-                "success" => false,
-                "message" => "Model not found."
-            ], Response::HTTP_NOT_FOUND);
-        }       
+            return $this->notFoundResponse('Model not found.');
+        }
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request)
+    public function update(UpdateAnalysisRequest $request, int $analysi)
     {
         try {
-            $analysis = Analysis::findorfail($request->analysi);
-            $validator = Validator::make($request->all(), [
-                'requestid' => [
-                                'required',
-                                'integer',
-                                'unique:analyses,request_id' . $analysis->id,
-                                Rule::exists('analysis_requests', 'id')
-                            ],
-                'state'         => 'required|in:"Draft","In Progress","Completed","Invalid"',
-                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],
-            ]);
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }else {
-                $analysis->request_id       = $request->requestid;
-                $analysis->notes            = $request->notes;
-                $analysis->state            = $request->has('state') ? $request->state : 'Draft';
-                $analysis->createdby        = Auth::user()->id;
-                $analysis->ownercompany     = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $analysis->lastupdatedby    = Auth::user()->id;
-                $analysis->save();
-        
-                return Response()->json([
-                    "success" => true,
-                    "Analysisid" => $analysis->id,
-                    "message" => "Analysis updated correctly"
-                ], Response::HTTP_OK);
-            }
-        } catch (\Throwable $th) {
-            throw $th;
+            $analysis = $this->analysisService->updateAnalysis($analysi, $request->validated());
 
+            return $this->successResponse(
+                [
+                    'id' => $analysis->id,
+                ],
+                'Analysis updated correctly'
+            );
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "Model not found"
-            ], Response::HTTP_NOT_FOUND);
-            
+            return $this->notFoundResponse('Model not found');
         } catch (\Exception $e){
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred while update Analysis: " . $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('An error occurred while update Analysis: ' . $e->getMessage());
         }
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Request $request)
+    public function destroy(int $analysi)
     {
         try {
-            $analysis = Analysis::Where('is_deleted', false)->findorfail($request->analysi);
-            $analysis->is_deleted        = true;
-            $analysis->deleted_at = Carbon::now();
-            $analysis->save();
+            $this->analysisService->deleteAnalysis($analysi);
 
-            return response()->json([
-                "success" => true,
-                "Analysisid" => $analysis->id,
-                "message"   => "Deleted successfully"
-            ], Response::HTTP_OK);
-
-        } catch (\Throwable $th) {
-            throw $th;
-
+            return $this->successResponse([], 'Deleted successfully');
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "Model not found"
-            ], Response::HTTP_NOT_FOUND);
-
+            return $this->notFoundResponse('Model not found');
         } catch (\Exception $e){
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred while update Analysis: " . $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }        
+            return $this->serverErrorResponse('An error occurred while delete Analysis: ' . $e->getMessage());
+        }
     }
     /**
      * get analysis by study id 
      */
-    public function getBy_StudyId(Request $request){   
-        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = Analysis::where('is_deleted', false)
-                            ->where('ownercompany', Auth::user()->company_id)
-                            ->whereIn('request_id', function($query) {
-                                    $query->select('id')
-                                    ->from('analysis_requests')  // Asegúrate de que el nombre de la tabla sea correcto
-                                    ->where('is_deleted', false)
-                                    ->where('ownercompany', Auth::user()->company_id)   
-                                    ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
-                            })->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = Analysis::where('is_deleted', false)
-                            ->whereIn('request_id', function($query) {
-                                    $query->select('id')
-                                    ->from('analysis_requests')  // Asegúrate de que el nombre de la tabla sea correcto
-                                    ->where('is_deleted', false)
-                                    ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
-                            })->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }  
-        
-        
-        if ($analysis->isEmpty()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Not found records'
-            ], Response::HTTP_NOT_FOUND);
-        } else {            
-            return AnalysisResource::collection($analysis);
-        } 
+    public function getBy_StudyId(Request $request, int $studyid){   
+        $paginationParams = $this->validatePaginationParams($request);
+        try {
+            $analysis = $this->analysisService->getByStudyId($studyid, $paginationParams['per_page']);
+
+            if ($analysis->isEmpty()) {
+                return $this->notFoundResponse('Not found records');
+            }
+
+            $payload = AnalysisResource::collection($analysis)->response()->getData(true);
+            return $this->successResponse($payload);
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('Failed to get analyses by study');
+        }
     }
 
     /**
      * Get analysis by analysisrequest id
      */
-    public function getByAnalysisRequest(Request $request){
+    public function getByAnalysisRequest(Request $request, int $requestid){
+        $paginationParams = $this->validatePaginationParams($request);
         try {
-                $analysis = Analysis::Where('is_deleted',false)->where('request_id',$request->requestid)->paginate($paginationParams['per_page']);
-                if ($analysis->isEmpty()) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Not found records'
-                    ], Response::HTTP_NOT_FOUND);
-                } else {            
-                    return AnalysisResource::collection($analysis);
-                } 
-        } catch (\Throwable $th) {
-            throw $th;
-        }catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found"
-            ], Response::HTTP_NOT_FOUND);
-        }   
+            $analysis = $this->analysisService->getByAnalysisRequest($requestid, $paginationParams['per_page']);
+
+            if ($analysis->isEmpty()) {
+                return $this->notFoundResponse('Not found records');
+            }
+
+            $payload = AnalysisResource::collection($analysis)->response()->getData(true);
+            return $this->successResponse($payload);
+        } catch (ModelNotFoundException $e){
+            return $this->notFoundResponse('This model not found');
+        }
     }
 }

@@ -40,11 +40,12 @@ class Analysis extends Model implements AuditableContract
         'lastupdatedby',
         'created_at',
         'updated_at',
-        'deleted_at'
+        'deleted_at',
+        'is_deleted',
     ];
 
     protected $hidden = [
-        'is_deleted',
+        // keep empty to allow testing visibility of is_deleted if needed
     ];
 
     public function Users(){
