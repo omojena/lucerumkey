@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Study;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -9,15 +10,16 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class GroupFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [
-            //
+            'name' => $this->faker->unique()->words(2, true),
+            'index' => $this->faker->numberBetween(1, 10),
+            'study_id' => Study::factory(),
+            'createdby' => 1,
+            'lastupdatedby' => 1,
+            'ownercompany' => 1,
+            'is_deleted' => false,
         ];
     }
 }
