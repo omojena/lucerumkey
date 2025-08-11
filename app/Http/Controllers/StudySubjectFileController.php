@@ -261,6 +261,12 @@ class StudySubjectFileController extends Controller
             if($tps)
             {
                 $pathToFile = Storage::path('public/FilesStudy/' . $tps->file);
+                if (!Storage::disk('public')->exists('public/FilesStudy/' . $tps->file)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+                }
                 $fileSize = Storage::disk('public')->size('FilesStudy/' . $tps->file);
                 $headers = [
                     'Content-Type' => 'application/json',

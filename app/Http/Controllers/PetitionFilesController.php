@@ -162,9 +162,17 @@ class PetitionFilesController extends Controller
     public function destroy(Request $request)
     {
         try{
-            $petitionFiles = PetitionFiles::where('is_deleted',false)->where('ownercompany',Auth()->user()->company_id)
+            
+            $petitionFiles = PetitionFiles::byUserRole()
                                     ->where('id',$request->study_petitions_file)
-                                    ->firstOrFail();
+                                    ->firstOrFail();             
+            
+            if (!Storage::disk('public')->exists($petitionFiles->filepath)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+                }
             Storage::delete('public/' . $petitionFiles->filepath);
             $petitionFiles->is_deleted = true;
             $petitionFiles->save();
@@ -261,12 +269,30 @@ class PetitionFilesController extends Controller
     public function DownloadFilePetition($study_petitions_file)
     {
         try {
-            $tps = PetitionFiles::where('is_deleted',false)->where('ownercompany',Auth()->user()->company_id)->
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $tps = PetitionFiles::where('is_deleted',false)->where('ownercompany',Auth()->user()->company_id)->
                                 Where('id',$study_petitions_file)->firstOrFail();
-                        
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $tps = PetitionFiles::where('is_deleted',false)->
+                                Where('id',$study_petitions_file)->firstOrFail();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            }
+            
             if($tps)
             {                
                 $pathToFile = Storage::path('public/'.$tps->filepath);
+                if (!Storage::disk('public')->exists($tps->filepath)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+                }
                 $fileSize = Storage::disk('public')->size($tps->filepath);
                 // Obtener el tipo MIME basado en la extensión
                 $mimeType = Storage::mimeType('public/'.$tps->filepath);
@@ -283,7 +309,7 @@ class PetitionFilesController extends Controller
         } catch(ModelNotFoundException $e){
             return response()->json([
                 'success' => false,
-                'message' => 'MarkerFile not found.'
+                'message' => 'Petitios Files not found.'
             ], Response::HTTP_NOT_FOUND);
             
         } catch (\Throwable $th) {

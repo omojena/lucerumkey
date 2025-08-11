@@ -29,19 +29,8 @@ class CompoundController extends Controller
      */
     public function index()
     {
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('EfectonSleep')->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $compound = Compound::Where('is_deleted',false)->with('EfectonSleep')->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+        	
+            $compound = Compound::With('EfectonSleep')->get();
             if ($compound->isEmpty()) 
             {
                 return response()->json([
@@ -148,20 +137,8 @@ class CompoundController extends Controller
     public function show(Compound $compound)
     {
         try {
-            		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $compound = Compound::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
-                                ->Where('id',$compound->id)->with('EfectonSleep')->get(); 
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $compound = Compound::Where('is_deleted',false)->Where('id',$compound->id)->with('EfectonSleep')->get(); 
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+                $compound = Compound::Where('id',$compound->id)->with('EfectonSleep')->get(); 
+            
             if ($compound->isEmpty()) 
             {
                 return response()->json([
@@ -288,7 +265,7 @@ class CompoundController extends Controller
     {
         try {
             DB::beginTransaction();
-            $compound = Compound::Where('is_deleted', false)->findorfail($request->compound);
+            $compound = Compound::findorfail($request->compound);
             $dosage = Dosage::Where('is_deleted', false)->where('compound_id',$request->compound)->get();
             if($dosage->isNotEmpty()){
                 return response()->json([

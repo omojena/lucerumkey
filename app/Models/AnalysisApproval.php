@@ -31,6 +31,8 @@ class AnalysisApproval extends Model implements AuditableContract
         'is_deleted',
     ];
 
+    
+
     public function Users(){
         return $this->belongsTo(User::class,'createdby');
     }

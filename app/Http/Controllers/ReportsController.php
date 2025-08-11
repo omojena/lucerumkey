@@ -234,13 +234,19 @@ class ReportsController extends Controller
                 return response()->json([
                     'error' => 'Validation error:',
                     'messages' => $validator->errors(),
-                ], 422);
+                ], 422); 
             } 
             $tps = Reports::Where('id', $report_id)->first();
                         
             if($tps)
             {
                 $pathToFile = Storage::path('public/Reports/' . $tps->file);
+                if (!Storage::disk('public')->exists($tps->pathToFile)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+                }
                 $fileSize = Storage::disk('public')->size('Reports/' . $tps->file);
                 $headers = [
                     'Content-Type' => 'application/json',

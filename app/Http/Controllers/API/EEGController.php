@@ -430,6 +430,12 @@ class EEGController extends Controller
         {
             //$pathToFile = Storage::path('public/FilesEEG/study'.$tps->study_id . $tps->file);
             $pathToFile = Storage::path('public/'.$tps->filepath);
+            if (!Storage::disk('public')->exists($tps->pathToFile)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+                }
             $fileSize = Storage::disk('public')->size($tps->filepath);
             $headers = [
                 'Content-Type' => 'application/json',

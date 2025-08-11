@@ -5,13 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
-use App\Traits\AuditTrait;
+use App\Traits\ByUserRoleScope;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
 class Compound extends Model implements AuditableContract
 {
     use HasFactory, Auditable;
+    use ByUserRoleScope;
 
     protected $fillable = [
         'uid','effectonsleep_id', 'compoundclass_id', 'compoundsubclass_id', 'target_id','targetselectivity', 'name', 

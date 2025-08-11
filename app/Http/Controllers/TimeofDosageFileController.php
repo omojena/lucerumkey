@@ -25,27 +25,17 @@ class TimeofDosageFileController extends Controller
     public function index()
     {
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $TimeofDosageFile = TimeofDosageFile::Where('is_deleted',false)->Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $TimeofDosageFile = TimeofDosageFile::Where('is_deleted',false)->Where('is_deleted',false)->with('Study')->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+            
+            $TimeofDosageFile = TimeofDosageFile::with('Study')->get();
             
             if ($TimeofDosageFile->isEmpty()) {
                 return response()->json([
                     "success" => false,
                     "message" => "This model is empty"
-                ], Response::HTTP_OK);                
+                ], Response::HTTP_NO_CONTENT);                
             }
             return TimeofDosageFileResource::collection($TimeofDosageFile);
+            
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -99,20 +89,9 @@ class TimeofDosageFileController extends Controller
      */
     public function show(Request $request)
     {
-        try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $studyConfig = TimeofDosageFile::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->with('Study')->findorfail($request->time_of_dosage_file);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $studyConfig = TimeofDosageFile::Where('is_deleted',false)->with('Study')->findorfail($request->time_of_dosage_file);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+        try {            
+                $studyConfig = TimeofDosageFile::With('Study')->findorfail($request->time_of_dosage_file);
+            
             
             // El registro no está vacío, devolver los recursos
             return TimeofDosageFileResource::collection(collect([$studyConfig]));
@@ -172,7 +151,7 @@ class TimeofDosageFileController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $TimeofDosageFile = TimeofDosageFile::findorfail($request->time_of_dosage_file);
+            $TimeofDosageFile = TimeofDosageFile::byUserRole()->findorfail($request->time_of_dosage_file);
             Storage::delete('public/' . $TimeofDosageFile->path); 
             $TimeofDosageFile->delete();
 
@@ -272,6 +251,12 @@ class TimeofDosageFileController extends Controller
             {
                 
             $pathToFile = Storage::path('public/'.$tps->path);
+            if (!Storage::disk('public')->exists($tps->path)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+                }
             $fileSize = Storage::disk('public')->size($tps->path);
                 $headers = [
                     'Content-Type' => 'application/json',

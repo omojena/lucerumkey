@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
@@ -15,6 +16,20 @@ class PetitionFiles extends Model implements AuditableContract
         'study_petition_id', 'filepath', 'file','filesize','filetype', 'createdby', 'ownercompany', 
         'lastupdatedby', 'created_at', 'updated_at', 'deleted_at'
     ];
+
+    public function scopeByUserRole($query)
+    {
+        $user = Auth::user();
+
+        if (in_array($user->role, [1, 2, 3])) {
+            return $query->where('is_deleted', false)
+                        ->where('ownercompany', $user->company_id);
+        } elseif ($user->role == 4) {
+            return $query->where('is_deleted', false);
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
 
     protected $hidden = [
         'is_deleted',

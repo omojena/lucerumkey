@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
-use App\Traits\AuditTrait;
+use App\Traits\ByUserRoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
 class TimeofDosageFile extends Model implements AuditableContract
 {
-    use HasFactory, Auditable; 
+    use HasFactory, Auditable;
+    use ByUserRoleScope; 
 
     protected $fillable =[
         'study_id', 'file', 'path', 'createdby', 'ownercompany', 'lastupdatedby','filesize',
@@ -21,6 +23,8 @@ class TimeofDosageFile extends Model implements AuditableContract
         'is_deleted',
         
     ];
+
+    
 
     /**Relations */
     public function Study() {
