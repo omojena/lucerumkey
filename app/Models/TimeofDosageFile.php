@@ -11,8 +11,8 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
 class TimeofDosageFile extends Model implements AuditableContract
 {
-    use HasFactory, Auditable;
-    use ByUserRoleScope; 
+    use HasFactory, Auditable, ByUserRoleScope;
+    
 
     protected $fillable =[
         'study_id', 'file', 'path', 'createdby', 'ownercompany', 'lastupdatedby','filesize',

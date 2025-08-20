@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Resources\MarkerFilesResource;
 use App\Models\EEG;
 use App\Models\MarkerFiles;
+use App\Services\FileDownloadService;
+use App\Services\FileUploadService;
+use App\Services\RenameFileService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -18,22 +21,7 @@ class MarkerFilesController extends Controller
 {
     public function GetMarkerFileById(Request $request){
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $markerfile = MarkerFiles::Where('is_deleted',false)->where('id',$request->id)
-                                        ->where('ownercompany',Auth()->user()->company_id)
-                                        ->firstOrFail();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $markerfile = MarkerFiles::Where('is_deleted',false)->where('id',$request->id)                                        
-                                        ->firstOrFail();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+                $markerfile = MarkerFiles::Where('id',$request->id)->firstOrFail();
                 return MarkerFilesResource::collection([$markerfile]);
         } catch (ModelNotFoundException $e){
             return response()->json([
@@ -56,24 +44,8 @@ class MarkerFilesController extends Controller
     public function GetMarkerFileEeg(Request $request)
     {
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $markerfile = MarkerFiles::Where('is_deleted',false)->
-                                        where('eeg_id',$request->eegId)->where('ownercompany',Auth()->user()->company_id)
-                                        ->firstOrFail();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $markerfile = MarkerFiles::Where('is_deleted',false)->
-                                        where('eeg_id',$request->eegId)
-                                        ->firstOrFail();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            $resource = new MarkerFilesResource($markerfile);
+                $markerfile = MarkerFiles::Where('eeg_id',$request->eegId)->firstOrFail();
+                $resource = new MarkerFilesResource($markerfile);
             return $resource->GetMarkertbyEeg();
                     
         } catch (\Throwable $th) {
@@ -98,7 +70,12 @@ class MarkerFilesController extends Controller
             $markerfile = MarkerFiles::where('is_deleted',false)->where('ownercompany',Auth()->user()->company_id)
                                     ->where('id',$request->id)
                                     ->firstOrFail();
-            Storage::delete('public/' . $markerfile->filepath);
+            if (!Storage::disk('s3')->exists($markerfile->filepath)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+            }
             $markerfile->delete();
 
             return response()->json([
@@ -128,8 +105,14 @@ class MarkerFilesController extends Controller
             $markerfile = MarkerFiles::where('is_deleted',false)->where('ownercompany',Auth()->user()->company_id)
                                     ->where('eeg_id',$request->eegId)
                                     ->firstOrFail();
-            Storage::delete('public/' . $markerfile->filepath);
-            $markerfile->delete();
+            if (!Storage::disk('s3')->exists($markerfile->filepath)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+            }
+            $markerfile->is_deleted = True;
+            $markerfile->save();
             
             return response()->json([
                 "success" => true,
@@ -154,10 +137,10 @@ class MarkerFilesController extends Controller
     /**
      * UploadMarkerFile
      */
-    public function UploadMarkerFile(Request $request)
+    public function UploadMarkerFile(Request $request, FileUploadService $fileUploadService)
     {
         try {
-            $validator = Validator::make($request->all(), [
+            $validator = Validator::make($request->all(), [ 
                 'eegid' => ['required','integer',Rule::exists('e_e_g_s','id')],
                 'file'  => 'required|file', 
             ]);
@@ -175,52 +158,39 @@ class MarkerFilesController extends Controller
                 if (is_null($studyid)) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'No se encontró study_id para el EEG proporcionado.'
+                        'message' => 'No study_id was found for the provided EEG.'
                     ], 404);
                 }
             $existingFile = MarkerFiles::where('eeg_id', $request->eegid)->where('file', $request->file('file')->getClientOriginalName())->first();            
-            if ($existingFile) {
-                // El registro existe
-                // Borra el archivo existente
-                Storage::delete('public/' . $existingFile->filepath);
-                $existingFile->delete();
-                // Actualiza los datos del registro existente
-                $existingFile->eeg_id        = $request->eegid;
-                $existingFile->study_id        = $studyid;
-                $existingFile->file          = $request->file('file')->getClientOriginalName();
-                $existingFile->filetype      = $request->file('file')->getClientOriginalExtension();
-                $existingFile->filesize      = $request->file('file')->getSize();
-                $newFilePath                 = $request->file('file')->storeAs('MarkerFiles/eeg'. $request->eegid, $existingFile->file, 'public');
-                $existingFile->filepath      = $newFilePath;
-                $existingFile->createdby     = Auth()->user()->id;
-                $existingFile->ownercompany  = Auth()->user()->company_id;
-                $existingFile->save();
-                
+            $id_table = MarkerFiles::max('id') + 1;
+            //Subida de fichero y guardar registro */                
+            $result = $fileUploadService->uploadFile($request, 'MarkerFiles', $request->eegid, $id_table);
+            
+            if (!$result['success']) {
                 return response()->json([
-                    'success' => true,
-                    'data'      => MarkerFilesResource::collection(collect([$existingFile])), 
-                    "message" => "the existing file has been modified and saved successfully"
-                ]);
-            } else {
-                // El registro no existe, crea uno nuevo */
-                $newFile = new MarkerFiles();
-                $newFile->eeg_id        = $request->eegid;
-                $newFile->study_id        = $studyid;
-                $newFile->file          = $request->file('file')->getClientOriginalName();
-                $newFile->filetype      = $request->file('file')->getClientOriginalExtension();
-                $newFile->filesize      = $request->file('file')->getSize();
-                $newFilePath            = $request->file('file')->storeAs('MarkerFiles/eeg'. $request->eegid, $newFile->file, 'public');
-                $newFile->filepath      = $newFilePath;
-                $newFile->createdby     = Auth()->user()->id;
-                $newFile->ownercompany  = Auth()->user()->company_id;
-                $newFile->save();
-                                
-                return response()->json([
-                    "success"   => true,
-                    'data'      => MarkerFilesResource::collection(collect([$newFile])), 
-                    "message"   => "File uploaded successfully"
-                ], Response::HTTP_CREATED);    
+                    'success' => false,
+                    'message' => $result['message']
+                ], $result['status']);
             }
+            // El registro no existe, crea uno nuevo */
+            $newFile = new MarkerFiles();
+            $newFile->eeg_id        = $request->eegid;
+            $newFile->study_id      = $studyid;
+            $newFile->file          = $result['filename'];
+            $newFile->filetype      = $result['extension'];
+            $newFile->filesize      = $result['size'];
+            $newFile->filepath      = $result['path'];
+            $newFile->createdby     = Auth()->user()->id;
+            $newFile->ownercompany  = Auth()->user()->company_id;
+            $newFile->save();
+                            
+            return response()->json([
+                "success"   => true,
+                'data'      => MarkerFilesResource::collection(collect([$newFile])), 
+                'url'       => $result['url'],
+                "message"   => "File uploaded successfully"
+            ], Response::HTTP_CREATED);    
+            
         } catch (QueryException $e){
             if ($e->getCode() === '23505') { 
                 return response()->json([
@@ -241,7 +211,7 @@ class MarkerFilesController extends Controller
     /**
      * Download Marker File by Marker File ID
      */
-    public function DownloadFileMarker($id)
+    public function DownloadFileMarker($id, FileDownloadService $s3Service)
     {
         try {
             $validator = Validator::make(['id' => $id], [
@@ -259,19 +229,12 @@ class MarkerFilesController extends Controller
                         
             if($tps)
             {                
-                $pathToFile = Storage::path('public/'.$tps->filepath);
-                $fileSize = Storage::disk('public')->size($tps->filepath);
-                // Obtener el tipo MIME basado en la extensión
-                $mimeType = Storage::mimeType('public/'.$tps->filepath);
-                $headers = [
-                    'Content-Type'  => $mimeType,
-                    'file_name'     => 'attachment; filename="' . $tps->file . '"',
-                    'id_file'       => $tps->id,
-                    'file_size'     => $fileSize * 8,                
-                ];                
-                return response()->download($pathToFile, $tps->file,$headers);
-                
+                return response()->json([
+                    'success' => false,
+                    'message' => 'MarkerFiles not found.'
+                ], 404);
             }
+            return $s3Service->downloadFile($tps->filepath,$tps->file);
 
         } catch(ModelNotFoundException $e){
             return response()->json([

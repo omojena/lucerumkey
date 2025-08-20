@@ -36,20 +36,8 @@ class AnalysisRequestController extends Controller
      */
     public function index()
     { 
-        // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = AnalysisRequest::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                            ->with('Study')->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = AnalysisRequest::where('is_deleted', false)->with('Study')->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+        $analysis = AnalysisRequest::With('Study')->get();
+         
             if ($analysis->isEmpty()) 
             {
                 return response()->json([
@@ -146,20 +134,8 @@ class AnalysisRequestController extends Controller
     public function show(AnalysisRequest $analysisrequest)
     {
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = AnalysisRequest::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                                    ->where('id', $analysisrequest->id)->first();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = AnalysisRequest::where('is_deleted', false)->where('id', $analysisrequest->id)->first();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+                $analysis = AnalysisRequest::Where('id', $analysisrequest->id)->first();
+            
             if ($analysis->isEmpty()) 
             {
                 return response()->json([
@@ -317,34 +293,23 @@ class AnalysisRequestController extends Controller
      */
     public function getBy_StudyId(Request $request){
 
-        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = AnalysisRequest::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id',$request->studyid)
-                    ->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = AnalysisRequest::Where('is_deleted',false)
-                    ->where('study_id',$request->studyid)
-                    ->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }        
+       try {
+            $analysis = AnalysisRequest::Where('study_id',$request->studyid)->get();
 
-        if ($analysis->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'mensaje' => 'Not found records',
-            ], Response::HTTP_NO_CONTENT);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return AnalysisequestResource::collection($analysis);
-        } 
+            if ($analysis->isEmpty()) {
+                // El registro está vacío, muestra un mensaje
+                return response()->json([
+                    "success" => false,
+                    'mensaje' => 'Not found records',
+                ], Response::HTTP_NO_CONTENT);
+            } else {
+                // El registro no está vacío, devolver los recursos
+                return AnalysisequestResource::collection($analysis);
+            } 
+       } catch (\Throwable $th) {
+        //throw $th;
+       }
+        
     }
 
     /**

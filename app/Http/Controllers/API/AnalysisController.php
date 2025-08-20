@@ -52,19 +52,8 @@ class AnalysisController extends Controller
 
     public function index()
     {
-        // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }
+        $analysis = Analysis::get();
+        
         if($analysis->isEmpty()){
             return Response()->json([
                 "success" => false,
@@ -125,18 +114,7 @@ class AnalysisController extends Controller
     public function show(Request $request)
     {
         try {
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->findorfail($request->analysi);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = Analysis::Where('is_deleted',false)->findorfail($request->analysi);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }
+            $analysis = Analysis::findorfail($request->analysi);
             if (!$analysis) {
                 return Response()->json([
                     "success" => false,
@@ -247,39 +225,20 @@ class AnalysisController extends Controller
      * get analysis by study id 
      */
     public function getBy_StudyId(Request $request){   
-        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $analysis = Analysis::where('is_deleted', false)
-                            ->where('ownercompany', Auth::user()->company_id)
-                            ->whereIn('request_id', function($query) {
+        
+        
+                $analysis = Analysis::whereIn('request_id', function($query) {
                                     $query->select('id')
                                     ->from('analysis_requests')  // Asegúrate de que el nombre de la tabla sea correcto
                                     ->where('is_deleted', false)
                                     ->where('ownercompany', Auth::user()->company_id)   
                                     ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
                             })->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $analysis = Analysis::where('is_deleted', false)
-                            ->whereIn('request_id', function($query) {
-                                    $query->select('id')
-                                    ->from('analysis_requests')  // Asegúrate de que el nombre de la tabla sea correcto
-                                    ->where('is_deleted', false)
-                                    ->where('study_id', request()->studyid);  // Usando request() para obtener el valor directamente
-                            })->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            }  
-        
-        
         if ($analysis->isEmpty()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Not found records'
-            ], Response::HTTP_NOT_FOUND);
+            ], Response::HTTP_NO_CONTENT);
         } else {            
             return AnalysisResource::collection($analysis);
         } 
@@ -290,7 +249,7 @@ class AnalysisController extends Controller
      */
     public function getByAnalysisRequest(Request $request){
         try {
-                $analysis = Analysis::Where('is_deleted',false)->where('request_id',$request->requestid)->get();
+                $analysis = Analysis::Where('request_id',$request->requestid)->get();
                 if ($analysis->isEmpty()) {
                     return response()->json([
                         'success' => false,

@@ -7,6 +7,9 @@ use App\Http\Requests\StoreReportsRequest;
 use App\Http\Requests\UpdateReportsRequest;
 use App\Http\Resources\ReportsResource;
 use App\Models\Study;
+use App\Services\FileDownloadService;
+use App\Services\FileUploadService;
+use App\Services\RenameFileService;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -18,26 +21,14 @@ use Illuminate\Validation\Rule;
 
 class ReportsController extends Controller
 {
+   
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
-                        ->with('Study')->get();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $reports = Reports::Where('is_deleted',false)->with('Study')->get();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+            $reports = Reports::With('Study')->get();
                         
             if ($reports->isEmpty()) {
                 return response()->json([
@@ -98,20 +89,10 @@ class ReportsController extends Controller
     public function show(Request $request)
     {
         try {
-            // Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $reports = Reports::Where('is_deleted',false)->Where('ownercompany',Auth()->user()->company_id)
-                                ->where('id',$request->report)->with('Study')->first();
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $reports = Reports::Where('is_deleted',false)->where('id',$request->report)->with('Study')->first();
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+            $reports = Reports::Where('id',$request->report)->with('Study')->get();
+            if($reports->isEmpty()){
+                return response()->json([],Response::HTTP_NO_CONTENT);
+            }
             return ReportsResource::collection($reports);
         } catch (\Throwable $th) {
             throw $th;
@@ -130,8 +111,13 @@ class ReportsController extends Controller
      * Remove the specified resource from storage.
      */
     public function destroy(Request $request){
-        $reports = Reports::Where('is_deleted', false)->findorfail($request->report);
-        Storage::delete('public/' . $reports->filepath);
+        $reports = Reports::findorfail($request->report);
+        if (!Storage::disk('s3')->exists($reports->filepath)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+            }
         $reports->is_deleted = True;
         $reports->save();
 
@@ -143,7 +129,7 @@ class ReportsController extends Controller
     public function Hardelete(Request $request)
     {
         $reports = Reports::findorfail($request->report);
-        Storage::delete('public/' . $reports->filepath);
+        
         $reports->delete();
 
         return response()->json([
@@ -152,7 +138,7 @@ class ReportsController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function upLoad_file_report(Request $request)
+    public function upLoad_file_report(Request $request, FileUploadService $fileUploadService)
     {
         try {
             $validator = Validator::make($request->all(), [
@@ -168,48 +154,38 @@ class ReportsController extends Controller
             }           
 
             $existingFile = Reports::where('study_id', $request->study)->first();
+            if ($existingFile) {
+                $fakeRequest = new Request(['report' => $existingFile->id]);
+                $this->destroy($fakeRequest);
+            }
             $study = Study::find($request->study);
-
-            /*if ($existingFile) {
-                // El registro existe
-                // Borra el archivo existente
-                //Storage::delete('public/' . $existingFile->path);
-                //$existingFile->delete();
-                
-                // Actualiza los datos del registro existente
-                $existingFile->study_id         = $request->study;    
-                $existingFile->file             = $request->file('file')->getClientOriginalName();
-                $newFilePath                    = $request->file('file')->storeAs('Reports', $existingFile->file, 'public');
-                $existingFile->filepath             = $newFilePath;
-                $fullFilePath                   = storage_path('app/public/' . $newFilePath);
-                $existingFile->lastupdatedby    = Auth()->user()->id;
-                $existingFile->save();
-                
-                return response()->json([
-                    'success' => true,
-                    "message" => "the existing file has been modified and saved successfully"
-                ]);
-            } else {*/
-                // El registro no existe, crea uno nuevo */
+            $id_table = Reports::max('id') + 1;
+            //Subida de fichero y guardar registro */                
+            $result = $fileUploadService->uploadFile($request, 'Results', $request->study,$id_table);
+                if (!$result['success']) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $result['message']
+                    ], $result['status']);
+                }
                 $newFile = new Reports();
-                $newFile->study_id      = $request->study;
-                $newFile->file          = $request->file('file')->getClientOriginalName();
-                $newFilePath            = $request->file('file')->storeAs('Reports', $newFile->file, 'public');
-                $newFile->filepath      = $newFilePath;
-                $newFile->filesize     = Storage::disk('public')->size($newFile->filepath);    	
-                $newFile->createdby     = Auth()->user()->id;
-                $fullFilePath           = storage_path('app/public/' . $newFilePath);
+                $newFile->study_id          = $request->study;
+                $newFile->file              = $result['filename'];
+                $newFile->filepath          = $result['path'];
+                $newFile->filesize          = $result['size'];    	
+                $newFile->createdby         = Auth()->user()->id;
+                $newFile->lastupdatedby     = Auth()->user()->id;
+                $newFile->ownercompany      = Auth()->user()->company_id;
                 $newFile->save();
-                
-                
+
                 return response()->json([
                     "success" => true,
-                    "id" => $newFile->id,
-                    'path' => $newFile->filepath, 
-                    'uploaded_date' => $newFile->created_at,
+                    "id"      => $newFile->id,
+                    "path"    => $newFile->filepath, 
+                    'url'     => $result['url'],
                     "message" => "File uploaded successfully"
-                ]);
-            //}            
+                ]);   
+                
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {
@@ -223,7 +199,7 @@ class ReportsController extends Controller
     /**
      * Download Dicoms
      */
-    public function download_file_report($report_id)
+    public function download_file_report($report_id, FileDownloadService $s3Service)
     {
         try {
             $validator = Validator::make(['report_id' => $report_id], [
@@ -236,26 +212,16 @@ class ReportsController extends Controller
                     'messages' => $validator->errors(),
                 ], 422); 
             } 
-            $tps = Reports::Where('id', $report_id)->first();
-                        
-            if($tps)
-            {
-                $pathToFile = Storage::path('public/Reports/' . $tps->file);
-                if (!Storage::disk('public')->exists($tps->pathToFile)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The file does not exist or is not accessible.'
-                    ], 404);
-                }
-                $fileSize = Storage::disk('public')->size('Reports/' . $tps->file);
-                $headers = [
-                    'Content-Type' => 'application/json',
-                    'file_name' => 'attachment; filename="' . $tps->file . '"',
-                    'file_size' => $fileSize,                
-                ];
-                
-                return response()->download($pathToFile, $tps->file,$headers);
-            }
+            $report = Reports::Where('id', $report_id)->first();
+             
+            if (!$report) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Report not found.'
+                ], 404);
+            }            
+            // Llamar al servicio para descargar
+            return $s3Service->downloadFile($report->filepath,$report->file);
 
         } catch (\Throwable $th) {
             throw $th;

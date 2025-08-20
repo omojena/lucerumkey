@@ -7,6 +7,8 @@ use App\Http\Requests\StoreECGFilesRequest;
 use App\Http\Requests\UpdateECGFilesRequest;
 use App\Http\Resources\ECGFilesResource;
 use App\Models\Study;
+use App\Services\FileDownloadService;
+use App\Services\FileUploadService;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -166,18 +168,16 @@ class ECGFilesController extends Controller
             $validator = Validator::make($request->all(),[
                 'ecg' => ['required','integer']
             ]);
-
             $ecg = ECGFiles::findorfail($request->ecg);
+            $ecg->is_deleted = true;
+            $ecg->save();
             
             if ($validator->fails()) {
                 return response()->json([
                     'error' => 'Validation error',
                     'messages' => $validator->errors(),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY); 
-            } else {
-                Storage::delete('public/' . $ecg->path); 
-                $ecg->delete();
-            }
+            } 
         } catch (\Throwable $th) {
             throw $th;
         } catch (Exception $e){
@@ -190,7 +190,7 @@ class ECGFilesController extends Controller
     /**
      * Upload file 
      */
-    public function upLoad_file_ECG(Request $request)
+    public function upLoad_file_ECG(Request $request, FileUploadService $fileUploadService)
     {
         try {
             $validator = Validator::make($request->all(), [
@@ -206,55 +206,39 @@ class ECGFilesController extends Controller
             }           
 
             $existingFile = ECGFiles::where('study_id', $request->studyid)->first();
-            $study = Study::find($request->studyid);
-            
             if ($existingFile) {
-                // Borra el archivo existente
-                Storage::delete('public/' . $existingFile->filepath);
-                $existingFile->delete();                
-                // Actualiza los datos del registro existente
-                $existingFile->study_id         = $request->studyid;    
-                $existingFile->file             = $request->file('file')->getClientOriginalName();
-                $newFilePath                    = $request->file('file')->storeAs('ECGFiles/study'. $request->studyid, $existingFile->file, 'public');
-                $existingFile->filepath         = $newFilePath;
-                $existingFile->filesize         = Storage::disk('public')->size($existingFile->filepath);
-                $existingFile->createdby        = Auth()->user()->id;
-                $existingFile->ownercompany     = $study->ownercompany;
-                $existingFile->lastupdatedby    = Auth()->user()->id;
-                $existingFile->save();
-
-                 // Se le pasa aqui la url completa donde se guarda el fichero subido */
-                $study->study_ecg_file        = $request->get('studyid');
-                $study->save();      
-
+                $fakeRequest = new Request(['ecg' => $existingFile->id]);
+                $this->destroy($fakeRequest);
+            }
+            $study = Study::find($request->studyid);
+            $id_table = ECGFiles::max('id') + 1;
+            
+            $result = $fileUploadService->uploadFile($request, 'ECGFiles', $request->studyid,$id_table);
+            if (!$result['success']) {
                 return response()->json([
-                    'success'   => true,
-                    "idfile"    => $existingFile->id,
-                    "message"   => "the existing file has been modified and saved successfully"
-                ], Response::HTTP_OK);
-            } else {
+                    'success' => false,
+                    'message' => $result['message']
+                ], $result['status']);
+            }        
                 // El registro no existe, crea uno nuevo */
                 $newFile = new ECGFiles();
                 $newFile->study_id      = $request->studyid;
-                $newFile->file          = $request->file('file')->getClientOriginalName();
-                $newFilePath            = $request->file('file')->storeAs('ECGFiles/study'. $request->studyid , $newFile->file, 'public');
-                $newFile->filepath      = $newFilePath;
-                $newFile->filesize      = Storage::disk('public')->size($newFile->filepath);
+                $newFile->file          = $result['filename'];
+                $newFile->filepath      = $result['path'];
+                $newFile->filesize      = $result['size'];
                 $newFile->createdby     = Auth()->user()->id;
                 $newFile->ownercompany  = $study->ownercompany;
-                $fullFilePath           = storage_path('app/public/' . $newFilePath);
                 $newFile->save();
-
-                $study->study_ecg_file        = $request->get('studyid');
+                $study->study_ecg_file  = $request->get('studyid');
                 $study->save();  
                                 
                 return response()->json([
                     'success'   => true,
-                    'path'      => $newFile->file, 
+                    'path'      => $newFile->filepath, 
                     "idfile"    => $newFile->id,
                     "message"   => "ECG File uploaded successfully"
                 ], Response::HTTP_OK);
-            }            
+                        
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {
@@ -267,52 +251,30 @@ class ECGFilesController extends Controller
     /**
      * Download
      */
-    public function download_file_ECG($studyid)
+    public function download_file_ECG($studyid, FileDownloadService $s3Service)
     {
         try {
             $tps = ECGFiles::where('study_id', $studyid)->first();
             
-            if ($tps) {
-                // Construir la ruta completa del archivo
-                $pathToFile = Storage::path('public/' . $tps->filepath);
-        
-                // Verificar si el archivo existe
-                if (!Storage::disk('public')->exists($tps->filepath)) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => 'El archivo no existe.'
-                    ], Response::HTTP_NOT_FOUND);
-                }
-        
-                // Obtener el tamaño del archivo
-                $fileSize = Storage::disk('public')->size($tps->filepath);
-        
-                // Preparar los encabezados para la respuesta
-                $headers = [
-                    'Content-Type' => 'application/json',
-                    'Content-Disposition' => 'attachment; filename="' . $tps->file . '"',
-                    'id_file' => $tps->id,
-                    'file_size' => $fileSize , // Tamaño en bits
-                ];
-        
-                // Retornar la descarga del archivo
-                return response()->download($pathToFile, $tps->file, $headers);
-            } else {
+            if(!$tps)
+            {
                 return response()->json([
-                    'success' => false,
-                    'error' => 'No se encontró el archivo asociado a este estudio.'
-                ], Response::HTTP_NOT_FOUND);
+                        'success' => false,
+                        'message' => 'ECG Files not found.'
+                    ], 404);
             }
+            // Llamar al servicio para descargar
+            return $s3Service->downloadFile($tps->filepath,$tps->file);
             
-        } catch (\Throwable $th) {
+            } catch (\Throwable $th) {
             return response()->json([
                 'success' => false,
-                'error' => 'Ocurrió un error inesperado: ' . $th->getMessage()
+                'error' => 'An error occurred while upload the file: ' . $th->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'error' => 'Ocurrió un error: ' . $e->getMessage()
+                'error' => 'An error occurred while upload the file: ' . $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     } 

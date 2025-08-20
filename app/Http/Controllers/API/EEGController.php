@@ -8,6 +8,9 @@ use App\Models\EEG;
 use App\Models\MarkerFiles;
 use App\Models\Study;
 use App\Models\TimeofDosageFile;
+use App\Services\FileDownloadService;
+use App\Services\FileUploadService;
+use App\Services\RenameFileService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -233,16 +236,21 @@ class EEGController extends Controller
     {
         try {
             $eeg = EEG::Where('is_deleted', false)->findOrFail($request->eeg);
-                    Storage::delete('public/' . $eeg->filepath);
-                    $eeg->is_deleted = true;
-                    $eeg->deleted_at = Carbon::now();
-                    $eeg->save();
+                    if (!Storage::disk('s3')->exists($eeg->filepath)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+            }
+            
+            $eeg->is_deleted = true;
+            $eeg->deleted_at = Carbon::now();
+            $eeg->save();
 
             $markerfiles = MarkerFiles::Where('is_deleted', false)->where('ownercompany',Auth()->user()->company_id)->Where('eeg_id',$request->eeg)->first();
             if ($markerfiles !== null) {
                 $markerfiles->delete();
-            } 
-            
+            }            
 
             return response()->json([
                 "success" => true,
@@ -267,7 +275,7 @@ class EEGController extends Controller
     }
     public function getBy_StudyId(Request $request)
     {
-         if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+        if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
                 // Si el usuario es un usuario normal, se aplica filtro de empresa
                 $eeg = EEG::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)
                             ->where('study_id',$request->studyid)
@@ -372,14 +380,14 @@ class EEGController extends Controller
     }
     /** Subida de ficheros asociados a los study para los eeg */
 
-    public function upLoad_file_eegId(Request $request)
+    public function upLoad_file_eegId(Request $request,FileUploadService $fileUploadService) 
     {
         $validator = Validator::make($request->all(), [
             'eegid'   => ['required','integer',Rule::exists('e_e_g_s', 'id')],
             'file'      => 'required|file', 
         ]);
-        $fileName = $request->file('file')->getClientOriginalName();
-        $existingFile = EEG::where('id', $request->eegid)->first();
+
+        $existingFile = EEG::where('id', $request->eegid)->first(); 
         $eeg = EEG::findOrFail($request->eegid);
         
         if ($validator->fails()) {
@@ -388,7 +396,7 @@ class EEGController extends Controller
                 'messages' => $validator->errors(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }    
-        if ($existingFile) {
+        /*if ($existingFile) {
             // Si existe un archivo, lo eliminamos
             Storage::delete('public/' . $existingFile->filepath);
             $marker = MarkerFiles::where('is_deleted',false)->where('ownercompany',Auth::user()->company_id)->where('eeg_id',$request->eegid)->first();
@@ -406,10 +414,18 @@ class EEGController extends Controller
                 'path'      => $eeg->filepath,
                 "message"   => "file upload successfully"
             ]);
-        }else{
-            $eeg->file = $fileName;
-            $eeg->filepath = $request->file('file')->storeAs('FilesEEG/study'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');
-            $eeg->filesize = Storage::disk('public')->size($eeg->filepath);        
+        }else{*/
+        $id_table = EEG::max('id') + 1;
+        $result = $fileUploadService->uploadFile($request, 'EEG', $request->eegid,$id_table);
+            if (!$result['success']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['message']
+                ], $result['status']);
+            }              
+            $eeg->file      = $result['filename'];
+            $eeg->filepath  = $result['path'];
+            $eeg->filesize  = $result['size'];        
             $eeg->save();
                 
             return response()->json([
@@ -417,33 +433,24 @@ class EEGController extends Controller
                 'path'      => $eeg->filepath,
                 "message"   => "file upload successfully"
             ]);
-        }  
+        //}  
     }
     /**
      * Download eegId
      */
-    public function download_file_eegId($eegid)
+    public function download_file_eegId($eegid, FileDownloadService $s3Service)
     {
         $tps = EEG::where('id', $eegid)->first();
-
-        if($tps)
-        {
-            //$pathToFile = Storage::path('public/FilesEEG/study'.$tps->study_id . $tps->file);
-            $pathToFile = Storage::path('public/'.$tps->filepath);
-            if (!Storage::disk('public')->exists($tps->pathToFile)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The file does not exist or is not accessible.'
-                    ], 404);
-                }
-            $fileSize = Storage::disk('public')->size($tps->filepath);
-            $headers = [
-                'Content-Type' => 'application/json',
-                'file_name' => 'attachment; filename="' . $tps->file . '"',
-                'file_size' => $fileSize,                
-            ];   
-            return response()->download($pathToFile, $tps->file,$headers);
-        }
+        if(!$tps)
+            {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'EEG file not found.'
+                ], 404);
+            }
+             // Llamar al servicio para descargar
+            return $s3Service->downloadFile($tps->filepath,$tps->file);
     } 
     
 }
+

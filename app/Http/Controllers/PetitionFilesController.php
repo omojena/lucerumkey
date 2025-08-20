@@ -3,9 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\PetitionFiles;
-use App\Http\Requests\StorePetitionFilesRequest;
-use App\Http\Requests\UpdatePetitionFilesRequest;
 use App\Http\Resources\PetitionFilesResource;
+use App\Services\FileDownloadService;
+use App\Services\FileUploadService;
+use App\Services\RenameFileService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -162,18 +163,16 @@ class PetitionFilesController extends Controller
     public function destroy(Request $request)
     {
         try{
-            
             $petitionFiles = PetitionFiles::byUserRole()
                                     ->where('id',$request->study_petitions_file)
                                     ->firstOrFail();             
             
-            if (!Storage::disk('public')->exists($petitionFiles->filepath)) {
+            if (!Storage::disk('s3')->exists($petitionFiles->filepath)) {
                     return response()->json([
                         'success' => false,
                         'message' => 'The file does not exist or is not accessible.'
                     ], 404);
-                }
-            Storage::delete('public/' . $petitionFiles->filepath);
+            }
             $petitionFiles->is_deleted = true;
             $petitionFiles->save();
             
@@ -197,8 +196,8 @@ class PetitionFilesController extends Controller
         }
     }
 
-    public function upLoad_file_petition(Request $request)
-    {
+    public function upLoad_file_petition(Request $request, FileUploadService $fileUploadService)
+    { 
         try {
             $validator = Validator::make($request->all(), [
                 'studypetitionid' => ['required','integer',Rule::exists('study_petitions','id')],
@@ -211,51 +210,36 @@ class PetitionFilesController extends Controller
                     'messages' => $validator->errors(),
                 ], 422);
             }           
-
             $existingFile = PetitionFiles::where('study_petition_id', $request->studypetitionid)->first();
+            $id_table = PetitionFiles::max('id') + 1;
+            //Subida de fichero y guardar registro */                
+            $result = $fileUploadService->uploadFile($request, 'PetitionFiles', $request->studypetitionid,$id_table);
+            if (!$result['success']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['message']
+                ], $result['status']);
+            }
+            // Guardar en base de datos
+            $newFile = new PetitionFiles();
+            $newFile->study_petition_id = $request->studypetitionid;
+            $newFile->file              = $result['filename'];
+            $newFile->filetype          = $result['extension'];
+            $newFile->filepath          = $result['path'];
+            $newFile->filesize          = $result['size'];    	
+            $newFile->createdby         = Auth()->user()->id;
+            $newFile->lastupdatedby     = Auth()->user()->id;
+            $newFile->ownercompany      = Auth()->user()->company_id;
+            $newFile->save();
 
-            /*if ($existingFile) {
-                // El registro existe
-                // Borra el archivo existente
-                //Storage::delete('public/' . $existingFile->path);
-                //$existingFile->delete();
-                
-                // Actualiza los datos del registro existente
-                $existingFile->study_id         = $request->study;    
-                $existingFile->file             = $request->file('file')->getClientOriginalName();
-                $newFilePath                    = $request->file('file')->storeAs('Reports', $existingFile->file, 'public');
-                $existingFile->filepath         = $newFilePath;
-                $fullFilePath                   = storage_path('app/public/' . $newFilePath);
-                $existingFile->lastupdatedby    = Auth()->user()->id;
-                $existingFile->save();
-                
-                return response()->json([
-                    'success' => true,
-                    "message" => "the existing file has been modified and saved successfully"
-                ]);
-            } else {*/
-                // El registro no existe, crea uno nuevo */
-                $newFile = new PetitionFiles();
-                $newFile->study_petition_id = $request->studypetitionid;
-                $newFile->file              = $request->file('file')->getClientOriginalName();
-                $newFile->filetype          = $request->file('file')->getClientOriginalExtension();
-                $newFilePath                = $request->file('file')->storeAs('PetitionFiles', $newFile->file, 'public');
-                $newFile->filepath          = $newFilePath;
-                $newFile->filesize          = Storage::disk('public')->size($newFile->filepath);    	
-                $newFile->createdby         = Auth()->user()->id;
-                $newFile->lastupdatedby     = Auth()->user()->id;
-                $newFile->ownercompany      = Auth()->user()->company_id;
-                $fullFilePath               = storage_path('app/public/' . $newFilePath);
-                $newFile->save();
-                
-                
-                return response()->json([
-                    "success" => true,
-                    "id" => $newFile->id,
-                    'path' => $newFile->filepath, 
-                    "message" => "File uploaded successfully"
-                ]);
-            //}            
+            return response()->json([
+                "success" => true,
+                "id"      => $newFile->id,
+                "path"    => $newFile->filepath, 
+                "url"     => $result['url'],
+                "message" => "File uploaded successfully"
+            ]);
+                    
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {
@@ -266,7 +250,7 @@ class PetitionFilesController extends Controller
         }  
     }
 
-    public function DownloadFilePetition($study_petitions_file)
+    public function DownloadFilePetition($study_petitions_file,FileDownloadService $s3Service)
     {
         try {
             if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
@@ -284,29 +268,16 @@ class PetitionFilesController extends Controller
                 ], Response::HTTP_UNAUTHORIZED);
             }
             
-            if($tps)
-            {                
-                $pathToFile = Storage::path('public/'.$tps->filepath);
-                if (!Storage::disk('public')->exists($tps->filepath)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The file does not exist or is not accessible.'
-                    ], 404);
-                }
-                $fileSize = Storage::disk('public')->size($tps->filepath);
-                // Obtener el tipo MIME basado en la extensión
-                $mimeType = Storage::mimeType('public/'.$tps->filepath);
-                $headers = [
-                    'Content-Type'  => $mimeType,
-                    'file_name'     => 'attachment; filename="' . $tps->file . '"',
-                    'id_file'       => $tps->id,
-                    'file_size'     => $fileSize * 8,                
-                ];                
-                return response()->download($pathToFile, $tps->file,$headers);
-                
-            }
-
-        } catch(ModelNotFoundException $e){
+            if (!$tps) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Petition Files not found.'
+                ], 404);
+            }            
+            // Llamar al servicio para descargar
+            return $s3Service->downloadFile($tps->filepath,$tps->file);
+        }
+         catch(ModelNotFoundException $e){
             return response()->json([
                 'success' => false,
                 'message' => 'Petitios Files not found.'

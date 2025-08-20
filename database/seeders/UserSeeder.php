@@ -56,7 +56,7 @@ class UserSeeder extends Seeder
             'company_id'  => 1,
             'verified'  => true,
             'role'  => 4,
-            'password'  => bcrypt(12345678),                
+            'password'  => bcrypt('Key2025*'),                
         ]);
         
         
@@ -114,7 +114,17 @@ class UserSeeder extends Seeder
             'verified'      => true,
             'role'          => 2,
             'password'  => bcrypt(12345678),                
-            ],
+            ],[
+            'name'          => 'JazzPharma',
+            'username'      => 'JazzPharmaAdmin',
+            'firstname'     => 'JazzPharma',
+            'lastname'      => 'JazzPharma',
+            'uid'           =>  'CompanyAdmin',
+            'company_id'    => 2,
+            'verified'      => true,
+            'role'          => 2,
+            'password'      => bcrypt('A7k#r9!Z'),
+            ]
         ]);
         
 

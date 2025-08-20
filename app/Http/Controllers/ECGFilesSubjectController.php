@@ -10,6 +10,9 @@ use App\Models\EEG;
 use App\Models\MarkerFiles;
 use App\Models\Study;
 use App\Models\TimeofDosageFile;
+use App\Services\FileDownloadService;
+use App\Services\FileUploadService;
+use App\Services\RenameFileService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -233,6 +236,12 @@ class ECGFilesSubjectController extends Controller
     {
         try {
             $eeg = ECGFilesSubject::findOrFail($request->ecgid);
+            if (!Storage::disk('s3')->exists($eeg->filepath)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+            }
             $eeg->is_deleted = true;
             $eeg->save();
     
@@ -290,91 +299,72 @@ class ECGFilesSubjectController extends Controller
     
     /** Subida de ficheros asociados a los study para los eeg */
 
-    public function upLoad_file_eegId(Request $request)
+    public function upLoad_file_eegId(Request $request, FileUploadService $fileUploadService)
     {
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [ 
             'ecgid'   => ['required','integer',Rule::exists('e_c_g_files_subjects', 'id')],
             'file'      => 'required|file', 
         ]);
-        $fileName       = $request->file('file')->getClientOriginalName();
-        $existingFile   = ECGFilesSubject::where('id', $request->ecgid)->first();
-        $eeg            = ECGFilesSubject::findOrFail($request->ecgid);
+        $existingFile = ECGFilesSubject::where('id', $request->ecgid)->first();
+        if ($existingFile) {
+                $fakeRequest = new Request(['ecgid' => $existingFile->id]);
+                $this->destroy($fakeRequest);
+            }
+        $eeg = ECGFilesSubject::findOrFail($request->ecgid);
         
         if ($validator->fails()) {
             return response()->json([
                 'error' => 'Validation error:',
                 'messages' => $validator->errors(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }    
-        if ($existingFile) {
-            // Si existe un archivo, lo eliminamos
-            Storage::delete('public/' . $existingFile->filepath);
-            //$existingFile->delete();
-            $existingFile->file         = $fileName;
-            $existingFile->filepath     = $request->file('file')->storeAs('FilesEEG2/eeg'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');
-            $existingFile->filesize     = Storage::disk('public')->size($existingFile->filepath);    
-            $existingFile->save();
+        }
 
+        //Subida de fichero y guardar registro */ 
+        $id_table = ECGFilesSubject::max('id') + 1;                           
+        $result = $fileUploadService->uploadFile($request, 'ECGFilesSubject', $request->eegid, $id_table);
+        if (!$result['success']) {
             return response()->json([
-                "success"   => true,
-                'path'      => $existingFile->filepath,
-                "message"   => "file upload successfully"
-            ]);
-        }else{
-            $ecgfile = new ECGFilesSubject();
-            $ecgfile->name          = "null";
-            $ecgfile->subject_id    = $eeg->subject_id;
-            $ecgfile->study_id      = $eeg->study_id;
-            $ecgfile->filesize      = Storage::disk('public')->size($ecgfile->filepath);
-            $ecgfile->file          = $fileName;
-            $ecgfile->filepath      = $request->file('file')->storeAs('FilesEEG2/eeg'.$eeg->study_id .'/eeg'. $eeg->id, $fileName, 'public');    
-            $ecgfile->save();
-    
-            return response()->json([
-                "success"   => true,
-                'path'      => $ecgfile->filepath,
-                "message"   => "file Upload successfully"
-            ]);
-        }  
+                'success' => false,
+                'message' => $result['message']
+            ], $result['status']);
+        }
+        $ecgfile = new ECGFilesSubject();
+        $ecgfile->name          = "null";
+        $ecgfile->subject_id    = $eeg->subject_id;
+        $ecgfile->study_id      = $eeg->study_id;
+        $ecgfile->filesize      = $result['size'];
+        $ecgfile->file          = $result['filename'];
+        $ecgfile->filepath      = $result['path'];    
+        $ecgfile->save();
+
+        return response()->json([
+            "success"   => true,
+            'path'      => $ecgfile->filepath,
+            'url'       => $result['url'],
+            "message"   => "file Upload successfully"
+        ]);
     }
     /**
      * Download eegId
      */
-    public function download_file_eegId($ecgid)
+    public function download_file_eegId($ecgid, FileDownloadService $s3Service)
     {
         try {
             $tps = ECGFilesSubject::where('id', $ecgid)->first();
 
-            if ($tps) {
-                // Construir la ruta completa del archivo
-                $pathToFile = Storage::path('public/' . $tps->filepath);
-        
-                // Verificar si el archivo existe
-                if (!Storage::disk('public')->exists($tps->filepath)) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => 'The file does not exist.'
-                    ], Response::HTTP_NOT_FOUND);
-                }
-        
-                // Obtener el tamaño del archivo
-                $fileSize = Storage::disk('public')->size($tps->filepath);
-        
-                // Preparar los encabezados para la respuesta
-                $headers = [
-                    'Content-Type' => 'application/json',
-                    'Content-Disposition' => 'attachment; filename="' . $tps->file . '"',
-                    'id_file' => $tps->id,
-                    'file_size' => $fileSize, // Tamaño en bits
-                ];
-        
-                // Retornar la descarga del archivo
-                return response()->download($pathToFile, $tps->file, $headers);
+            if (!$tps) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Report not found.'
+                ], 404);
             } else {
                 return response()->json([
                     'success' => false,
                     'error' => 'The file associated with this study was not found.'
                 ], Response::HTTP_NOT_FOUND);
+            
+                // Llamar al servicio para descargar
+                return $s3Service->downloadFile($report->filepath,$report->file);
             } 
         } catch (\Throwable $th) {
             return response()->json([

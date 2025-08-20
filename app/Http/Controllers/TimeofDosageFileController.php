@@ -7,6 +7,9 @@ use App\Http\Requests\StoreTimeofDosageFileRequest;
 use App\Http\Requests\UpdateTimeofDosageFileRequest;
 use App\Http\Resources\TimeofDosageFileResource;
 use App\Models\Study;
+use App\Services\FileDownloadService;
+use App\Services\FileUploadService;
+use App\Services\RenameFileService;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -151,9 +154,17 @@ class TimeofDosageFileController extends Controller
     public function destroy(Request $request)
     {
         try {
-            $TimeofDosageFile = TimeofDosageFile::byUserRole()->findorfail($request->time_of_dosage_file);
-            Storage::delete('public/' . $TimeofDosageFile->path); 
-            $TimeofDosageFile->delete();
+            $TimeofDosageFile = TimeofDosageFile::findorfail($request->time_of_dosage_file);
+            
+            if (!Storage::disk('s3')->exists($TimeofDosageFile->path)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+            }
+            $TimeofDosageFile->is_deleted = true;
+            $TimeofDosageFile->save();
+
 
             return response()->json([
                 "success" => true,
@@ -172,14 +183,14 @@ class TimeofDosageFileController extends Controller
     /**
      * Upload file by study associated
      */
-    public function upLoad_file_Dosage(Request $request)
+    public function upLoad_file_Dosage(Request $request,FileUploadService $fileUploadService)
     {
         try {
             $validator = Validator::make($request->all(), [
                 'studyid'   => ['required','integer',Rule::exists('studies', 'id')],
                 'file'      => 'required|file', 
-            ]);
-            
+            ]); 
+             
             if ($validator->fails()) {
                 return response()->json([
                     'error' => 'Validation error:',
@@ -187,48 +198,38 @@ class TimeofDosageFileController extends Controller
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);
             }           
 
-            $existingFile = TimeofDosageFile::where('study_id', $request->studyid)->first();
-            
+            $existingFile = TimeofDosageFile::where('study_id', $request->studyid)->first();  
             if ($existingFile) {
-                // Borra el archivo existente
-                Storage::delete('public/' . $existingFile->path);
-                $existingFile->delete();                
-                // Actualiza los datos del registro existente
-                $existingFile->study_id         = $request->studyid;    
-                $existingFile->file             = $request->file('file')->getClientOriginalName();
-                $newFilePath                    = $request->file('file')->storeAs('TimeofDosage/'. $request->studyid, $existingFile->file, 'public');
-                $existingFile->path             = $newFilePath;
-                $existingFile->filesize         = Storage::disk('public')->size($existingFile->path);    	
-                $existingFile->createdby        = Auth()->user()->id;
-                $existingFile->ownercompany     = Auth()->user()->company_id;
-                $existingFile->lastupdatedby    = Auth()->user()->id;
-                $existingFile->save();
-
+                $fakeRequest = new Request(['time_of_dosage_file' => $existingFile->id]);
+                $this->destroy($fakeRequest);
+            }
+            
+            /**Subida de fichero */
+            $id_table = TimeofDosageFile::max('id') + 1;
+            $result = $fileUploadService->uploadFile($request, 'TimeOfDosageFile', $request->studyid,$id_table);
+            if (!$result['success']) {
                 return response()->json([
-                    'success'   => true,
-                    "idfile"    => $existingFile->id,
-                    "message"   => "the existing file has been modified and saved successfully"
-                ], Response::HTTP_OK);
-            } else {
-                // El registro no existe, crea uno nuevo */
-                $newFile = new TimeofDosageFile();
-                $newFile->study_id      = $request->studyid;
-                $newFile->file          = $request->file('file')->getClientOriginalName();
-                $newFilePath            = $request->file('file')->storeAs('TimeofDosage/'. $request->studyid, $newFile->file, 'public');
-                $newFile->path          = $newFilePath;
-                $newFile->filesize      = Storage::disk('public')->size($newFile->path);    	
-                $newFile->createdby     = Auth()->user()->id;
-                $newFile->ownercompany  = Auth()->user()->company_id;
-                $fullFilePath           = storage_path('app/public/' . $newFilePath);
-                $newFile->save();
-                                
-                return response()->json([
-                    'success'   => true,
-                    'path'      => $newFile->file, 
-                    "idfile"    => $newFile->id,
-                    "message"   => "Time of Dosage File uploaded successfully"
-                ], Response::HTTP_OK);
+                    'success' => false,
+                    'message' => $result['message']
+                ], $result['status']);
             }            
+            // El registro no existe, crea uno nuevo */
+            $newFile = new TimeofDosageFile();
+            $newFile->study_id      = $request->studyid;
+            $newFile->file          = $result['filename'];
+            $newFile->path          = $result['path'];
+            $newFile->filesize      = $result['size'];    	
+            $newFile->createdby     = Auth()->user()->id;
+            $newFile->ownercompany  = Auth()->user()->company_id;
+            $newFile->save();
+                            
+            return response()->json([
+                'success'   => true,
+                'path'      => $newFile->path, 
+                "idfile"    => $newFile->id,
+                "message"   => "Time of Dosage File uploaded successfully"
+            ], Response::HTTP_OK);
+                        
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {
@@ -242,30 +243,20 @@ class TimeofDosageFileController extends Controller
     /**
      * Download Dicoms by study associated
      */
-    public function download_file_study($studyid)
+    public function download_file_study($studyid, FileDownloadService $s3Service)
     {
         try {
             $tps = TimeofDosageFile::where('study_id', $studyid)->first();
-                        
-            if($tps)
+
+            if(!$tps)
             {
-                
-            $pathToFile = Storage::path('public/'.$tps->path);
-            if (!Storage::disk('public')->exists($tps->path)) {
-                    return response()->json([
+                return response()->json([
                         'success' => false,
-                        'message' => 'The file does not exist or is not accessible.'
+                        'message' => 'Time of Dosage found.'
                     ], 404);
-                }
-            $fileSize = Storage::disk('public')->size($tps->path);
-                $headers = [
-                    'Content-Type' => 'application/json',
-                    'file_name' => 'attachment; filename="' . $tps->file . '"',
-                    'id_file' => $tps->id,
-                    'file_size' => $fileSize * 8,                
-                ];                
-                return response()->download($pathToFile, $tps->file,$headers);
             }
+             // Llamar al servicio para descargar
+            return $s3Service->downloadFile($tps->path,$tps->file);
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {

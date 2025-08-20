@@ -10,6 +10,9 @@ use App\Http\Resources\ResultFilesResource;
 use App\Models\Analysis;
 use App\Models\AnalysisRequest;
 use App\Models\Study;
+use App\Services\FileDownloadService;
+use App\Services\FileUploadService;
+use App\Services\RenameFileService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -213,11 +216,14 @@ class ResultFilesController extends Controller
     {
         try {
             $resultFiles = ResultFiles::Where('is_deleted', false)->findOrFail($request->resultfile);
-            //$resultFiles->is_deleted = true;
-            //$resultFiles->deleted_at = Carbon::now();
-            Storage::delete('public/' . $resultFiles->filepath); 
-            
-            $resultFiles->delete();
+            $resultFiles->is_deleted = true;
+            $resultFiles->deleted_at = Carbon::now();
+            if (!Storage::disk('s3')->exists($resultFiles->filepath)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The file does not exist or is not accessible.'
+                    ], 404);
+            }
 
             return response()->json([
                 "success" => true,
@@ -270,7 +276,7 @@ class ResultFilesController extends Controller
     /**
      * Upload file by study associated
      */
-    public function upLoad_file_Result(Request $request)
+    public function upLoad_file_Result(Request $request, FileUploadService $fileUploadService)
     { 
         try {
             $validator = Validator::make($request->all(), [
@@ -279,13 +285,17 @@ class ResultFilesController extends Controller
             ]);
             
             if ($validator->fails()) {
-                return response()->json([
+                return response()->json([ 
                     'error' => 'Validation error:',
                     'messages' => $validator->errors(),
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);
             }           
 
             $existingFile = ResultFiles::where('analysis_id', $request->analysisid)->first();
+            if ($existingFile) {
+                $fakeRequest = new Request(['resultfile' => $existingFile->id]);
+                $this->destroy($fakeRequest);
+            }
             $analysisRequests = AnalysisRequest::whereIn('id', function($query) use ($request) {
                     $query->select('request_id')
                     ->from('analyses')
@@ -293,64 +303,41 @@ class ResultFilesController extends Controller
             })->first();
             $analysis = Analysis::find($request->analysisid);        
             
-            if ($existingFile) {
-                // Borra el archivo existente
-                Storage::delete('public/' . $existingFile->filepath);
-                $existingFile->delete();                
-                // Actualiza los datos del registro existente
-                $existingFile->analysis_id       = $request->analysisid;    
-                $existingFile->study_id         = $analysisRequests->study_id;    
-                $existingFile->file             = $request->file('file')->getClientOriginalName();
-                $newFilePath                    = $request->file('file')->storeAs('ResultFiles/study'. $analysisRequests->study_id .'/analysis'. $request->analysisid, $existingFile->file, 'public');
-                $existingFile->filepath         = $newFilePath;
-                $existingFile->filesize         = Storage::disk('public')->size($existingFile->filepath);    	
-                $existingFile->createdby        = Auth()->user()->id;
-                $existingFile->ownercompany     = Auth()->user()->id;
-                $existingFile->lastupdatedby    = Auth()->user()->id;
-                $existingFile->save();
-
-                /**Changing the status of study */
-                $analysis->state = "Completed";
-                $analysis->save();
-                /**Changing the status of study */
-                $study = Study::find($analysisRequests->study_id); 
-                $study->state = "Analysis requested";
-                $study->save();
-
+            /**Subida de fichero */
+            $id_table = ResultFiles::max('id') + 1;
+            $result = $fileUploadService->uploadFile($request, 'ResultFiles', $request->analysisid, $id_table);
+            if (!$result['success']) {
                 return response()->json([
-                    'success'   => true,
-                    "idfile"    => $existingFile->id,
-                    "message"   => "the existing file has been modified and saved successfully"
-                ], Response::HTTP_OK);
-            } else {
-                // El registro no existe, crea uno nuevo */
-                $newFile = new ResultFiles();
-                $newFile->analysis_id   = $request->analysisid;
-                $newFile->study_id      = $analysisRequests->study_id; 
-                $newFile->file          = $request->file('file')->getClientOriginalName();
-                $newFilePath            = $request->file('file')->storeAs('ResultFiles/study'. $analysisRequests->study_id .'/analysis'. $request->analysisid, $newFile->file, 'public');
-                $newFile->filepath      = $newFilePath;
-                $newFile->filesize     = Storage::disk('public')->size($newFile->filepath);    	
-                $newFile->createdby     = Auth()->user()->id;
-                $newFile->ownercompany  = Auth()->user()->id;
-                $fullFilePath           = storage_path('app/public/' . $newFilePath);
-                $newFile->save();
+                    'success' => false,
+                    'message' => $result['message']
+                ], $result['status']);
+            }
+            // El registro no existe, crea uno nuevo */
+            $newFile = new ResultFiles();
+            $newFile->analysis_id   = $request->analysisid;
+            $newFile->study_id      = $analysisRequests->study_id; 
+            $newFile->file          = $result['filename'];
+            $newFile->filepath      = $result['path'];
+            $newFile->filesize      = $result['size'];    	
+            $newFile->createdby     = Auth()->user()->id;
+            $newFile->ownercompany  = Auth()->user()->id;
+            $newFile->save();
 
-                /**Changing the status of study */
-                $analysis->state = "Completed";
-                $analysis->save();
-                /**Changing the status of study */
-               /* $study = Study::find($analysisRequests->study_id);
-                $study->state = "Analysis requested";
-                $study->save();*/
-                                
-                return response()->json([
-                    'success'   => true,
-                    'path'      => $newFile->file, 
-                    "idfile"    => $newFile->id,
-                    "message"   => "ResultFiles File uploaded successfully"
-                ], Response::HTTP_OK);
-            }            
+            /**Changing the status of study */
+            $analysis->state = "Completed";
+            $analysis->save();
+            /**Changing the status of study */
+            /* $study = Study::find($analysisRequests->study_id);
+            $study->state = "Analysis requested";
+            $study->save();*/
+                            
+            return response()->json([
+                'success'   => true,
+                'path'      => $newFile->file, 
+                "idfile"    => $newFile->id,
+                "message"   => "ResultFiles File uploaded successfully"
+            ], Response::HTTP_OK);
+                    
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {
@@ -363,23 +350,20 @@ class ResultFilesController extends Controller
     /**
      * Download Dicoms by study associated
      */
-    public function download_file_Result($id)
+    public function download_file_Result($id,FileDownloadService $s3Service)
     {
         try {
             $tps = ResultFiles::Where('id',$id)->first();
                         
             if($tps)
             {                
-                $pathToFile = Storage::path('public/'.$tps->filepath);
-                $fileSize = Storage::disk('public')->size($tps->filepath);
-                $headers = [
-                    'Content-Type'  => 'application/json',
-                    'file_name'     => 'attachment; filename="' . $tps->file . '"',
-                    'id_file'       => $tps->id,
-                    'file_size'     => $fileSize * 8,                
-                ];                
-                return response()->download($pathToFile, $tps->file,$headers);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Report not found.'
+                ], 404);
             }
+            // Llamar al servicio para descargar
+            return $s3Service->downloadFile($tps->filepath,$tps->file);
         } catch (\Throwable $th) {
             throw $th;
         } catch (\Exception $e) {

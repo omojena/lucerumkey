@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\ByUserRoleScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Auditable;
@@ -9,7 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
 class StudyPetition extends Model implements AuditableContract
 {
-    use HasFactory , Auditable;
+    use HasFactory , Auditable, ByUserRoleScope;
 
     protected $fillable =[
         'name', 'status', 'createdby', 'ownercompany', 'lastupdatedby', 'valid',

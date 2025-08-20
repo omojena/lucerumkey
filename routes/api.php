@@ -422,6 +422,7 @@ Route::get('download_file_ecg/{ecgid}',[ECGFilesSubjectController::class,'downlo
     Route::get('reports',[ReportsController::class,'filterReports']);
     Route::get('reportbystudy/{studyid}',[ReportsController::class,'reportbystudy']);
     Route::get('get_all_report',[ReportsController::class,'index']);
+    Route::get('reports_by_id/{report}',[ReportsController::class,'show']);
     Route::put('reports_delete/{report}',[ReportsController::class,'Hardelete']);
     Route::put('reports_soft_delete/{report}',[ReportsController::class,'destroy']);
     Route::post('upload_file_reports',[ReportsController::class,'upLoad_file_report']);
@@ -434,6 +435,7 @@ Route::get('download_file_ecg/{ecgid}',[ECGFilesSubjectController::class,'downlo
     Route::put('study-petitions-files-delete/{study_petitions_file}',[PetitionFilesController::class,'destroy']);
     Route::post('upload-study-petitions-files',[PetitionFilesController::class,'upLoad_file_petition']);
     Route::get('download-study-petitions-files/{study_petitions_file}',[PetitionFilesController::class,'DownloadFilePetition']);
+
     
     /** */
     Route::resource('study-petitions',StudyPetitionController::class);
