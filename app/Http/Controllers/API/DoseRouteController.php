@@ -15,19 +15,29 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Database\QueryException;
 use App\Traits\PaginationTrait;
+use App\Services\DoseRouteService;
+use App\Http\Requests\StoreDoseRouteRequest;
+use App\Http\Requests\UpdateDoseRouteRequest;
 
 /**
  * @OA\PathItem(
- *     path="/api/v1/dose-routes"
+ *     path="/api/v1/dosageroute"
  * )
  */
-class DoseRouteController extends Controller
+class DoseRouteController extends BaseApiController
 {
     use PaginationTrait;
     
+    protected DoseRouteService $doseRouteService;
+
+    public function __construct(DoseRouteService $doseRouteService)
+    {
+        $this->doseRouteService = $doseRouteService;
+    }
+
     /**
      * @OA\Get(
-     *     path="/api/v1/dose-routes",
+     *     path="/api/v1/dosageroute",
      *     summary="Get all dose routes",
      *     description="Returns a paginated list of all dose routes",
      *     tags={"DoseRoutes"},
@@ -75,35 +85,18 @@ class DoseRouteController extends Controller
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
-        
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $doseRoute = DoseRoute::Where('is_deleted',false)->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            if ($doseRoute->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
-            }
-        
-            return DosageRouteResource::collection($doseRoute);
-        
+        $doseRoute = $this->doseRouteService->getAllDoseRoutes($paginationParams['per_page']);
+        if ($doseRoute->isEmpty()) 
+        {
+            return $this->noContentResponse('This model is empty');
+        }
+        $payload = DosageRouteResource::collection($doseRoute)->response()->getData(true);
+        return $this->successResponse($payload);
     }
 
     /**
      * @OA\Post(
-     *     path="/api/v1/dose-routes",
+     *     path="/api/v1/dosageroute",
      *     summary="Create a new dose route",
      *     description="Creates a new dose route record with validation",
      *     tags={"DoseRoutes"},
@@ -142,46 +135,19 @@ class DoseRouteController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreDoseRouteRequest $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'name'          => 'required|max:255|min:1|string|unique:dose_routes,name',
-                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')],    
-            ]);
-        
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            } else {
-                $doseRoute = new DoseRoute();
-                $doseRoute->name            = $request->name;
-                $doseRoute->createdby       = Auth::user()->id;
-                $doseRoute->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $doseRoute->lastupdatedby   = Auth::user()->id;
-                $doseRoute->save();
-    
-                return response()->json([
-                    "success" => true,
-                    "doseRoute" => $doseRoute->id,
-                    "message"   => "Created successfully"
-                ], Response::HTTP_CREATED);    
-            }
-        } catch (\Throwable $th) {
-            throw $th;
+            $doseRoute = $this->doseRouteService->createDoseRoute($request->validated());
+            return $this->createdResponse(['id' => $doseRoute->id], 'Created successfully');
         } catch (\Exception $e){
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         } 
     }
 
     /**
      * @OA\Get(
-     *     path="/api/v1/dose-routes/{dosageroute}",
+     *     path="/api/v1/dosageroute/{dosageroute}",
      *     summary="Get a specific dose route",
      *     description="Returns the details of a specific dose route by ID",
      *     tags={"DoseRoutes"},
@@ -219,41 +185,16 @@ class DoseRouteController extends Controller
     public function show(Request $request)
     {
         try {
-            		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $doseRoute = DoseRoute::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->Where('id',$request->dosageroute)->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $doseRoute = DoseRoute::Where('is_deleted',false)->Where('id',$request->dosageroute)->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            if ($doseRoute->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
-            }
-            
-            return DosageRouteResource::collection(collect($doseRoute));
-        } catch (\Throwable $th) {
-            throw $th;
+            $model = $this->doseRouteService->getDoseRouteById((int) $request->dosageroute);
+            return $this->successResponse(DosageRouteResource::collection(collect([$model])));
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
+            return $this->notFoundResponse('This model not found');
         }        
     }
 
     /**
      * @OA\Put(
-     *     path="/api/v1/dose-routes/{dosageroute}",
+     *     path="/api/v1/dosageroute/{dosageroute}",
      *     summary="Update a dose route",
      *     description="Updates an existing dose route record with validation",
      *     tags={"DoseRoutes"},
@@ -310,54 +251,21 @@ class DoseRouteController extends Controller
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateDoseRouteRequest $request)
     {
         try {
-            $doseRoute = DoseRoute::find($request->dosageroute);
-
-            $validator = Validator::make($request->all(), [
-                'name'          => 'required|max:255|min:1|string|unique:dose_routes,name,  '.$doseRoute->id,
-                'lastupdatedby' => ['nullable','integer',Rule::exists('users', 'id')],
-                'ownercompany'  => ['nullable','integer',Rule::exists('companies', 'id')], 
-            ]);
-        
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            } elseif($doseRoute->ownercompany == Auth::user()->company_id) {
-                $doseRoute->name            = $request->name;
-                $doseRoute->lastupdatedby   = Auth::user()->id;
-                $doseRoute->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $doseRoute->save();
-
-                return response()->json([
-                    "success" => true,
-                    "doseRoute" => $doseRoute->id,
-                    "message"   => "Update successfully"
-                ], Response::HTTP_OK);
-            }
-            
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e){
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred: "  . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-
+            $doseRoute = $this->doseRouteService->updateDoseRoute((int) $request->dosageroute, $request->validated());
+            return $this->successResponse(['id' => $doseRoute->id], 'Update successfully');
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "This model not found."
-            ], Response::HTTP_NOT_FOUND);
+            return $this->notFoundResponse('This model not found');
+        } catch (\Exception $e){
+            return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         }
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/v1/dose-routes/{dosageroute}",
+     * @OA\Put(
+     *     path="/api/v1/dosageroute_delete/{dosageroute}",
      *     summary="Delete a dose route",
      *     description="Deletes a dose route record (soft delete) if not referenced by other records",
      *     tags={"DoseRoutes"},
@@ -395,49 +303,22 @@ class DoseRouteController extends Controller
      */
     public function destroy(Request $request){
         try{
-            $doseRoute = DoseRoute::Where('is_deleted', false)->findorfail($request->dosageroute);
-            
-            $dosageroute = Dosage::Where('is_deleted', false)->where('route_id',$request->dosageroute)->paginate($paginationParams['per_page']);
-            if($dosageroute){
-                return response()->json([
-                    "success"   => false,
-                    "message"   => "Cannot delete Compound because it is referenced by other records."
-            ], Response::HTTP_OK);
-            }else{
-                $doseRoute->is_deleted = true;
-                $doseRoute->save();
-                return response()->json([
-                    "success" => true,
-                    "doseRoute" => $doseRoute->id, 
-                    "message"   => "Deleted successfully"
-                ], Response::HTTP_OK);
+            // Keep original constraint check behavior
+            $exists = Dosage::Where('is_deleted', false)->where('route_id',$request->dosageroute)->exists();
+            if($exists){
+                return $this->successResponse(['id' => (int) $request->dosageroute], 'Cannot delete Compound because it is referenced by other records.');
             }
+            $this->doseRouteService->softDeleteDoseRoute((int) $request->dosageroute);
+            return $this->successResponse([], 'Deleted successfully');
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "DoseRoute not found."
-            ], Response::HTTP_NOT_FOUND);
-            
-        } catch (QueryException $e){
-            // Capturamos el error de restricción de clave foránea
-            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
-                return response()->json([
-                    "success" => false,
-                    "message" => "Cannot delete DoseRoute because it is referenced by other records."
-                ], Response::HTTP_CONFLICT);
-            }
-        
+            return $this->notFoundResponse('DoseRoute not found.');
         } catch (\Exception $e){
-            // Manejar otros errores de consulta
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred while deleting the DoseRoute.". $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('An error occurred while deleting the DoseRoute. '.$e->getMessage());
         }
     }
     /**
      * @OA\Delete(
-     *     path="/api/v1/dose-routes/hard-delete/{dosageroute}",
+     *     path="/api/v1/hard-delete-dosageroute/{dosageroute}",
      *     summary="Hard delete a dose route",
      *     description="Permanently deletes a dose route record from the database",
      *     tags={"DoseRoutes"},
@@ -476,36 +357,12 @@ class DoseRouteController extends Controller
     public function HardDeleteDosageRoute(Request $request)
     {
         try{
-            $doseRoute = DoseRoute::findorfail($request->dosageroute);
-            $doseRoute->delete();
-        
-            return response()->json([
-                "success" => true,
-                "doseRoute" => $doseRoute->id, 
-                "message"   => "Deleted successfully"
-            ], Response::HTTP_OK);
-
+            $this->doseRouteService->hardDeleteDoseRoute((int) $request->dosageroute);
+            return $this->successResponse([], 'Deleted successfully');
         } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                "message" => "DoseRoute not found."
-            ], Response::HTTP_NOT_FOUND);
-            
-        } catch (QueryException $e){
-            // Capturamos el error de restricción de clave foránea
-            if ($e->getCode() === '23503') { // Código de error SQL para violación de restricción
-                return response()->json([
-                    "success" => false,
-                    "message" => "Cannot delete DoseRoute because it is referenced by other records."
-                ], Response::HTTP_CONFLICT);
-            }
-        
+            return $this->notFoundResponse('DoseRoute not found.');
         } catch (\Exception $e){
-            // Manejar otros errores de consulta
-            return response()->json([
-                "success" => false,
-                "message" => "An error occurred while deleting the DoseRoute.". $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('An error occurred while deleting the DoseRoute. '.$e->getMessage());
         }
         
     }

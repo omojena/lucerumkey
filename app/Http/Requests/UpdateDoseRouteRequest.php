@@ -3,26 +3,21 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateDoseRouteRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $id = $this->route('dosageroute');
         return [
-            //
+            'name' => ['required','string','min:1','max:255', Rule::unique('dose_routes','name')->where(fn($q)=>$q->where('is_deleted', false))->ignore($id)],
+            'ownercompany' => ['nullable','integer', Rule::exists('companies','id')],
         ];
     }
 }
