@@ -2,21 +2,30 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\API\BaseApiController;
 use App\Models\Employee;
 use App\Http\Requests\StoreEmployeeRequest;
 use App\Http\Requests\UpdateEmployeeRequest;
+use App\Services\EmployeeService;
 use Illuminate\Http\Request;
 use App\Traits\PaginationTrait;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * @OA\PathItem(
  *     path="/api/v1/employees"
  * )
  */
-class EmployeeController extends Controller
+class EmployeeController extends BaseApiController
 {
     use PaginationTrait;
+    
+    protected $employeeService;
+    
+    public function __construct(EmployeeService $employeeService)
+    {
+        $this->employeeService = $employeeService;
+    }
     
     /**
      * @OA\Get(
@@ -54,10 +63,14 @@ class EmployeeController extends Controller
      * )
      */
     public function index(Request $request) {
-        $paginationParams = $this->validatePaginationParams($request);
-        
-        $employee = Employee::Where('is_deleted',false)->With('Users')->paginate($paginationParams['per_page']);
-        return $employee;
+        try {
+            $paginationParams = $this->validatePaginationParams($request);
+            $employees = $this->employeeService->getAllEmployees($paginationParams['per_page']);
+            
+            return $this->successResponse($employees);
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('Failed to retrieve employees');
+        }
     }
 
     /**
@@ -90,17 +103,20 @@ class EmployeeController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreEmployeeRequest $request)
     {
-        $employee = new Employee();
-        $employee->user_id = $request->userid;
-        $employee->save();
-
-        return response()->json([
-            "success"   => true,
-            "employee"  => $employee->id,
-            "msg"       => "Creted Successfully"
-        ], 201);
+        try {
+            \Log::info('EmployeeController store called', ['data' => $request->validated()]);
+            
+            $employee = $this->employeeService->createEmployee($request->validated());
+            
+            \Log::info('Employee created successfully', ['employee_id' => $employee->id]);
+            
+            return $this->createdResponse(['id' => $employee->id], 'Employee created successfully');
+        } catch (\Exception $e) {
+            \Log::error('Error in EmployeeController store', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+            return $this->serverErrorResponse('An error occurred while creating employee: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -134,15 +150,14 @@ class EmployeeController extends Controller
      */
     public function show(Request $request)
     {
-        $employee = Employee::find($request->employee);
-
-        if(!$employee){
-            return response()->json([
-                "error" => true,
-                "msg" => "The employee does not exist"
-            ], 404);    
+        try {
+            $employee = $this->employeeService->getEmployeeById((int) $request->employee);
+            return $this->successResponse($employee);
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('Employee not found');
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('Failed to retrieve employee');
         }
-        return response()->json($employee);
     }
 
     /**
@@ -189,23 +204,17 @@ class EmployeeController extends Controller
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateEmployeeRequest $request)
     {
-        $employee = Employee::Where('is_deleted',false)->find($request->employee);
-        if(!$employee){
-            return response()->json([
-                "error" => true,
-                "msg" => "The employee does not exist"
-            ], 404);  
+        try {
+            $employee = $this->employeeService->updateEmployee((int) $request->employee, $request->validated());
+            
+            return $this->successResponse(['id' => $employee->id], 'Employee updated successfully');
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('Employee not found');
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('An error occurred while updating employee: ' . $e->getMessage());
         }
-        $employee->user_id = $request->userid;
-        $employee->save();
-
-        return response()->json([
-            "success"   => true,
-            "msg"       => "Update Successfully"
-        ], 200);
-        
     }
 
     /**
@@ -239,13 +248,14 @@ class EmployeeController extends Controller
      */
     public function destroy(Request $request)
     {
-        $employee = Employee::find($request->employee);
-        $employee->is_deleted = true;
-        $employee->save();
-
-        return response()->json([
-            "success"   => true,
-            "msg"       => "Deleted Successfully"
-        ], 200);
+        try {
+            $this->employeeService->deleteEmployee((int) $request->employee);
+            
+            return $this->successResponse([], 'Employee deleted successfully');
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('Employee not found');
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('An error occurred while deleting employee: ' . $e->getMessage());
+        }
     }
 }

@@ -15,19 +15,29 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Traits\PaginationTrait;
+use App\Services\TimePointService;
+use App\Http\Requests\StoreTimePointRequest;
+use App\Http\Requests\UpdateTimePointRequest;
 
 /**
  * @OA\PathItem(
- *     path="/api/v1/time-points"
+ *     path="/api/v1/timepoint"
  * )
  */
-class TimePointController extends Controller
+class TimePointController extends BaseApiController
 {
     use PaginationTrait;
     
+    protected TimePointService $timePointService;
+
+    public function __construct(TimePointService $timePointService)
+    {
+        $this->timePointService = $timePointService;
+    }
+    
     /**
      * @OA\Get(
-     *     path="/api/v1/time-points",
+     *     path="/api/v1/timepoint",
      *     summary="Get all time points",
      *     description="Returns a paginated list of all time points",
      *     tags={"TimePoints"},
@@ -63,7 +73,7 @@ class TimePointController extends Controller
      *         description="No time points found",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="This model is associated with a company")
+     *             @OA\Property(property="message", type="string", example="No time points found")
      *         )
      *     ),
      *     @OA\Response(
@@ -75,36 +85,20 @@ class TimePointController extends Controller
      */
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
-        
-        		// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $timePoint = TimePoint::Where('is_deleted',false)->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
+        $timePoint = $this->timePointService->getAllTimePoints($paginationParams['per_page']);
         
         if ($timePoint->isEmpty()) {
-            // El registro está vacío, muestra un mensaje
-            return response()->json([
-                "success" => false,
-                'message' => 'This model is associated with a company'
-            ], Response::HTTP_NO_CONTENT);
-        } 
-            // El registro no está vacío, devolver los recursos
-            return TimePointResource::collection($timePoint);        
+            return $this->noContentResponse('No time points found');
+        }
+        
+        $payload = TimePointResource::collection($timePoint)->response()->getData(true);
+        return $this->successResponse($payload);
     }
 
     
     /**
      * @OA\Post(
-     *     path="/api/v1/time-points",
+     *     path="/api/v1/timepoint",
      *     summary="Create a new time point",
      *     description="Creates a new time point record with validation and automatic index assignment",
      *     tags={"TimePoints"},
@@ -144,7 +138,7 @@ class TimePointController extends Controller
      *         description="Time point created successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="timePointid", type="integer", example=1),
+     *             @OA\Property(property="data", type="object", @OA\Property(property="id", type="integer")),
      *             @OA\Property(property="message", type="string", example="Created successfully")
      *         )
      *     ),
@@ -155,62 +149,19 @@ class TimePointController extends Controller
      *     )
      * )
      */
-    public function store(Request $request)
+    public function store(StoreTimePointRequest $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-                'name'              => ['required','string','min:1','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                        no se puede repetir ese nombre*/
-                                            Rule::unique('time_points')->where(function ($query) use ($request) {
-                                                return $query->where('study_id', $request->studyid)->where('is_deleted', false); 
-                                        }),
-                                    ],            
-                'index'             => ['nullable','integer',
-                                            Rule::unique('time_points')->where(function ($query) use ($request) {
-                                                return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                                        }),
-                                    ],
-            ]);
-        
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }else{
-                $timePoint = new TimePoint();
-                $timePoint->name            = $request->name;
-                $last_index                 = TimePoint::where('is_deleted',false)->where('study_id',$request->studyid)->latest('index')
-                                                            ->pluck('index')->first();    
-                $timePoint->index           = $last_index + 1;
-                $timePoint->study_id        = $request->studyid;
-                $timePoint->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $timePoint->createdby       = Auth::user()->id;
-                $timePoint->lastupdatedby   = Auth::user()->id;
-                $timePoint->save();
-    
-                return response()->json([
-                    "success"       => true,
-                    "timePointid"   => $timePoint->id,
-                    "message"           => "Created successfully"
-                ], Response::HTTP_CREATED);
-            }
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred: '. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            $timePoint = $this->timePointService->createTimePoint($request->validated());
+            return $this->createdResponse(['id' => $timePoint->id], 'Created successfully');
+        } catch(\Exception $e) {
+            return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         }
     }
 
     /**
      * @OA\Get(
-     *     path="/api/v1/time-points/{timepoint}",
+     *     path="/api/v1/timepoint/{timepoint}",
      *     summary="Get a specific time point",
      *     description="Returns the details of a specific time point by ID",
      *     tags={"TimePoints"},
@@ -237,39 +188,19 @@ class TimePointController extends Controller
      *     )
      * )
      */
-    public function show(TimePoint $timepoint)
+    public function show(Request $request)
     {
         try {
-            	// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $timePoint = TimePoint::Where('is_deleted',false)->Where('ownercompany', Auth::user()->company_id)->findorfail($timepoint->id);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $timePoint = TimePoint::Where('is_deleted',false)->findorfail($timepoint->id);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            
-            // El registro no está vacío, devolver los recursos
-            return TimePointResource::collection(collect([$timePoint]));
-
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-        }   
-    }    
+            $model = $this->timePointService->getTimePointById((int) $request->timepoint);
+            return $this->successResponse(TimePointResource::collection(collect([$model])));
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('TimePoint not found');
+        }
+    }
 
     /**
      * @OA\Put(
-     *     path="/api/v1/time-points/{timepoint}",
+     *     path="/api/v1/timepoint/{timepoint}",
      *     summary="Update a time point",
      *     description="Updates an existing time point record with validation, study lock checks, and index reordering",
      *     tags={"TimePoints"},
@@ -316,7 +247,7 @@ class TimePointController extends Controller
      *         description="Time point updated successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="timePointid", type="integer", example=1),
+     *             @OA\Property(property="data", type="object", @OA\Property(property="id", type="integer")),
      *             @OA\Property(property="message", type="string", example="Updated successfully")
      *         )
      *     ),
@@ -337,94 +268,31 @@ class TimePointController extends Controller
      *         response=404,
      *         description="Time point not found or study not locked by user",
      *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         )
      *     )
      * )
      */
-    public function update(Request $request)
+    public function update(UpdateTimePointRequest $request)
     {
         try {
-            $timePoint = TimePoint::findorfail($request->timepoint);
-            $study = Study::find($request->studyid);
-
-            $validator = Validator::make($request->all(), [
-                'studyid'           => ['required','integer',Rule::exists('studies', 'id')],
-                'ownercompany'      => ['nullable','integer',Rule::exists('companies', 'id')],
-                'index'             => ['nullable','integer'],
-                'name'              => ['required','string','min:1','max:255',
-                                        /*aqui la validacion es para que los nombres sean unicos para un mismo id del studio o sea para un mismo estudio 
-                                        no se puede repetir ese nombre*/
-                                            Rule::unique('time_points')->where(function ($query) use ($request) {
-                                                return $query->where('study_id', $request->studyid)->where('is_deleted', false);
-                                            })->ignore($timePoint->id),
-                                        ],
-            ]);
-        
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422); // Código de estado 422: Entidad no procesable
-            }
-            
-            if ($study->ownercompany != Auth::user()->company_id) {
-                return response()->json([
-                    "success" => false,
-                    "msg" => "This user does not have an associated company."
-                ], Response::HTTP_BAD_REQUEST);
-
-            }elseif( $study->locked == false || $study->locked == true && $study->lockedby  == Auth::user()->id){   
-                $timePoint->name            = $request->name;
-                $timePoint->study_id        = $request->studyid;
-                $study->version++;
-                $timePoint->ownercompany    = $request->has('ownercompany') ? $request->ownercompany : Auth::user()->company_id;
-                $timePoint->lastupdatedby   = Auth::user()->id;
-        
-                /**Operacion de modificar index */
-                $ultimoIndexGuardado = TimePoint::where('is_deleted',false)->where('study_id', $request->studyid)
-                                                ->latest('index')->pluck('index')->first();
-                if($request->index > $ultimoIndexGuardado){
-                    $timePoint->index = $ultimoIndexGuardado + 1; //ultimo index guardado, es el ultimo elemento de la lista de index 
-                }
-                $old_index = TimePoint::where('is_deleted',false)->where('study_id',$request->studyid)
-                                        ->where('index',$timePoint->index)->pluck('index')->first();
-                /**reubicando index pocision */
-                $this->reubicar_index_modified($request->studyid, $request->index, $old_index);
-                /**Final de modificar index */
-                $timePoint->index           = $request->has('index') ? $request->index : $timePoint->index;
-                $timePoint->save();
-                $study->save();
-
-                return response()->json([
-                    "success"       => true,
-                    "timePointid"   => $timePoint->id,
-                    "message"           => "Updated successfully"
-                ], Response::HTTP_OK);
-            }else{
-                return response()->json([
-                    "success" => false,
-                    "message" => "This study not locked by this user."
-                ], Response::HTTP_BAD_REQUEST);
-            }
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch(ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], Response::HTTP_NOT_FOUND);
-        }  catch (\Exception $e) {
-            return response()->json([
-                "success" => false,
-                'error' => 'An error occurred while updating the species'. $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            $timePoint = $this->timePointService->updateTimePoint((int) $request->timepoint, $request->validated());
+            return $this->successResponse(['id' => $timePoint->id], 'Updated successfully');
+        } catch (\DomainException $e) {
+            return $this->badRequestResponse($e->getMessage());
+        } catch (\RuntimeException $e) {
+            return $this->badRequestResponse($e->getMessage());
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('TimePoint not found');
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         }
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/v1/time-points/{timepoint}",
+     * @OA\Put(
+     *     path="/api/v1/timepoint_delete/{timepoint}",
      *     summary="Delete a time point",
-     *     description="Deletes a time point record (hard delete) with index reordering",
+     *     description="Deletes a time point record (soft delete) with index reordering",
      *     tags={"TimePoints"},
      *     security={{"Bearer": {}}},
      *     @OA\Parameter(
@@ -439,16 +307,7 @@ class TimePointController extends Controller
      *         description="Time point deleted successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="timePoint", type="integer", example=1),
      *             @OA\Property(property="message", type="string", example="Deleted successfully")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=403,
-     *         description="Access denied - Owner company does not match or insufficient role",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Access denied: Owner company does not match.")
      *         )
      *     ),
      *     @OA\Response(
@@ -461,71 +320,12 @@ class TimePointController extends Controller
     public function destroy(Request $request)
     {
         try {
-            // Verificar roles permitidos
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                $timePoint = TimePoint::Where('is_deleted', false)->findOrFail($request->timepoint);
-    
-                // Verificar si el ownercompany coincide
-                if ($timePoint->ownercompany == Auth::user()->company_id) {
-                    $studyid = $timePoint->study_id;
-                    $indiceEliminado = $timePoint->index;
-    
-                    // Actualizar el índice y eliminar el TimePoint
-                    $timePoint->save();
-                    $timePoint->delete();
-    
-                    // Reubicar el índice
-                    $this->reubicar_index_deleted($studyid, $indiceEliminado);
-    
-                    return response()->json([
-                        "success" => true,
-                        "timePoint" => $timePoint->id,
-                        "message" => "Deleted successfully"
-                    ], Response::HTTP_OK);
-                }
-    
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Access denied: Owner company does not match.'
-                ], 403);
-    
-            } elseif (Auth::user()->role == 4) {
-                $timePoint = TimePoint::findOrFail($request->timepoint);
-    
-                $studyid = $timePoint->study_id;
-                $indiceEliminado = $timePoint->index;
-    
-                // Actualizar el índice y eliminar el TimePoint
-                $timePoint->save();
-                $timePoint->delete();
-    
-                // Reubicar el índice
-                $this->reubicar_index_deleted($studyid, $indiceEliminado);
-    
-                return response()->json([
-                    "success" => true,
-                    "timePoint" => $timePoint->id,
-                    "message" => "Deleted successfully"
-                ], Response::HTTP_OK);
-            }    
-            return response()->json([
-                'success' => false,
-                'message' => 'Access denied: You do not have the right role.'
-            ], 403);
-
+            $this->timePointService->deleteTimePoint((int) $request->timepoint);
+            return $this->successResponse([], 'Deleted successfully');
         } catch (ModelNotFoundException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'TimePoint not found.'
-            ], Response::HTTP_NOT_FOUND);
-
+            return $this->notFoundResponse('TimePoint not found');
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'An error occurred: ' . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        } catch(\Throwable $th){
-            throw $th;
+            return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         }
     }
 

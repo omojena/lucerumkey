@@ -13,7 +13,7 @@ class ExperimentalCondition extends Model implements AuditableContract
     use HasFactory, Auditable ;
 
     protected $fillable =[
-        'dosage_id', 'study_id', 'timepoint_id', 'group_id',  'createdby',  'ownercompany', 'lastupdatedby', 'created_at',
+        'dosage_id', 'study_id', 'timepoint_id', 'group_id', 'createdby', 'ownercompany', 'lastupdatedby', 'is_deleted', 'created_at',
         'updated_at', 'deleted_at'
         
     ];

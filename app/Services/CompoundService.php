@@ -208,4 +208,44 @@ class CompoundService
         
         return $query->paginate($perPage);
     }
+
+    /**
+     * Get compounds by experimental condition study
+     *
+     * @param int $studyId
+     * @return Collection
+     */
+    public function getCompoundsByExperimental(int $studyId): Collection
+    {
+        $query = Compound::where('is_deleted', false)
+            ->whereHas('Dosage', function ($query) use ($studyId) {
+                $query->where('study_id', $studyId);
+            })
+            ->with(['CompoundClass', 'CompoundSubclass']);
+        
+        $this->applyCompanyFilter($query);
+        
+        return $query->get();
+    }
+
+    /**
+     * Get compounds by dosage
+     *
+     * @param int $dosageId
+     * @param int $studyId
+     * @return Collection
+     */
+    public function getCompoundsByDosage(int $dosageId, int $studyId): Collection
+    {
+        $query = Compound::where('is_deleted', false)
+            ->whereHas('Dosage', function ($query) use ($dosageId, $studyId) {
+                $query->where('id', $dosageId)
+                      ->where('study_id', $studyId);
+            })
+            ->with(['CompoundClass', 'CompoundSubclass']);
+        
+        $this->applyCompanyFilter($query);
+        
+        return $query->get();
+    }
 }

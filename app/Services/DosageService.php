@@ -91,7 +91,105 @@ class DosageService
     {
         DB::transaction(function () use ($id) {
             $dosage = $this->getDosageById($id);
-            $dosage->delete();
+            $dosage->is_deleted = true;
+            $dosage->save();
         });
+    }
+
+    public function getDosagesByStudyId(int $studyId, int $perPage = 15): LengthAwarePaginator
+    {
+        $query = Dosage::where('is_deleted', false)
+                    ->where('study_id', $studyId);
+        
+        if (!$this->userHasAdminAccess()) {
+            $query->where('ownercompany', Auth::user()->company_id);
+        }
+        
+        return $query->paginate($perPage);
+    }
+
+    public function getAllStudyIdsWithDosages(int $perPage = 15): LengthAwarePaginator
+    {
+        $query = Dosage::where('is_deleted', false)
+                    ->whereNotNull('study_id');
+        
+        if (!$this->userHasAdminAccess()) {
+            $query->where('ownercompany', Auth::user()->company_id);
+        }
+        
+        return $query->paginate($perPage);
+    }
+
+    public function getDosagesByStudyIdWithManualCheck(int $studyId, int $perPage = 15): LengthAwarePaginator
+    {
+        $study = Study::where('is_deleted', false)->find($studyId);
+
+        if (!$study) {
+            throw new \Exception('Study not found');
+        }
+        
+        if ($study->manualsubjects) {
+            throw new \Exception('This study has manual subjects enabled');
+        }
+
+        $query = Dosage::where('is_deleted', false)
+                    ->where('study_id', $studyId);
+        
+        if (!$this->userHasAdminAccess()) {
+            $query->where('ownercompany', Auth::user()->company_id);
+        }
+        
+        return $query->paginate($perPage);
+    }
+
+    public function deleteDosagesByCompoundAndStudy(int $compoundId, int $studyId, int $perPage = 15): array
+    {
+        return DB::transaction(function () use ($compoundId, $studyId, $perPage) {
+            $dosages = Dosage::where('study_id', $studyId)
+                            ->where('compound_id', $compoundId)
+                            ->paginate($perPage);
+
+            if ($dosages->isEmpty()) {
+                throw new \Exception('No dosages found for the given study and compound.');
+            }
+
+            $deletedCount = 0;
+            $dosages->each(function ($dosage) use (&$deletedCount) {
+                $dosage->is_deleted = true;
+                $dosage->save();
+                $deletedCount++;
+            });
+
+            return [
+                'deleted_count' => $deletedCount,
+                'study_id' => $studyId,
+                'compound_id' => $compoundId
+            ];
+        });
+    }
+
+    public function getLevelUnitsByDosage(int $dosageId, int $perPage = 15): LengthAwarePaginator
+    {
+        $query = Dosage::where('is_deleted', false)
+                    ->where('id', $dosageId)
+                    ->with('LevelUnit');
+        
+        if (!$this->userHasAdminAccess()) {
+            $query->where('ownercompany', Auth::user()->company_id);
+        }
+        
+        return $query->paginate($perPage);
+    }
+
+    public function getAllLevelUnitsByDosage(int $perPage = 15): LengthAwarePaginator
+    {
+        $query = Dosage::where('is_deleted', false)
+                    ->with('LevelUnit');
+        
+        if (!$this->userHasAdminAccess()) {
+            $query->where('ownercompany', Auth::user()->company_id);
+        }
+        
+        return $query->paginate($perPage);
     }
 } 

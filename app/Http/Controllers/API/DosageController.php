@@ -27,7 +27,7 @@ use App\Http\Requests\UpdateDosageRequest;
 
 /**
  * @OA\PathItem(
- *     path="/api/v1/dosages"
+ *     path="/api/v1/dosage"
  * )
  */
 class DosageController extends BaseApiController
@@ -43,7 +43,7 @@ class DosageController extends BaseApiController
 
     /**
      * @OA\Get(
-     *     path="/api/v1/dosages",
+     *     path="/api/v1/dosage",
      *     summary="Get all dosages",
      *     description="Returns a paginated list of all dosages with their associated dose routes and studies",
      *     tags={"Dosages"},
@@ -79,7 +79,7 @@ class DosageController extends BaseApiController
      *         description="No dosages found",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="messages", type="string", example="This model is associated with a company")
+     *             @OA\Property(property="message", type="string", example="No dosages found")
      *         )
      *     ),
      *     @OA\Response(
@@ -93,7 +93,7 @@ class DosageController extends BaseApiController
         $paginationParams = $this->validatePaginationParams($request);
         $dosage = $this->dosageService->getAllDosages($paginationParams['per_page']);
         if ($dosage->isEmpty()) {
-            return $this->noContentResponse('This model is associated with a company');
+            return $this->noContentResponse('No dosages found');
         }
         $payload = DosageResources::collection($dosage)->response()->getData(true);
         return $this->successResponse($payload);
@@ -102,7 +102,7 @@ class DosageController extends BaseApiController
     
     /**
      * @OA\Post(
-     *     path="/api/v1/dosages",
+     *     path="/api/v1/dosage",
      *     summary="Create a new dosage",
      *     description="Creates a new dosage record with validation",
      *     tags={"Dosages"},
@@ -110,7 +110,7 @@ class DosageController extends BaseApiController
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"studyid", "routeid", "compoundid", "level", "name"},
+     *             required={"studyid", "routeid", "compoundid", "name"},
      *             @OA\Property(
      *                 property="studyid",
      *                 type="integer",
@@ -160,7 +160,7 @@ class DosageController extends BaseApiController
      *         description="Dosage created successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="dosage", type="integer", example=1),
+     *             @OA\Property(property="data", type="object", @OA\Property(property="id", type="integer")),
      *             @OA\Property(property="message", type="string", example="Created successfully")
      *         )
      *     ),
@@ -182,11 +182,8 @@ class DosageController extends BaseApiController
     }
 
     /**
-     * Display the specified resource.
-     */
-    /**
      * @OA\Get(
-     *     path="/api/v1/dosages/{dosage}",
+     *     path="/api/v1/dosage/{dosage}",
      *     summary="Get a specific dosage",
      *     description="Returns the details of a specific dosage by ID",
      *     tags={"Dosages"},
@@ -207,14 +204,6 @@ class DosageController extends BaseApiController
      *         )
      *     ),
      *     @OA\Response(
-     *         response=204,
-     *         description="No dosage found",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="messages", type="string", example="This model is associated with a company")
-     *         )
-     *     ),
-     *     @OA\Response(
      *         response=404,
      *         description="Dosage not found",
      *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
@@ -227,14 +216,14 @@ class DosageController extends BaseApiController
             $model = $this->dosageService->getDosageById((int) $request->dosage);
             return $this->successResponse(DosageResources::collection(collect([$model])));
         } catch (ModelNotFoundException $e){
-            return $this->notFoundResponse('This model not found');
+            return $this->notFoundResponse('Dosage not found');
         }
     }
 
     
     /**
      * @OA\Put(
-     *     path="/api/v1/dosages/{dosage}",
+     *     path="/api/v1/dosage/{dosage}",
      *     summary="Update a dosage",
      *     description="Updates an existing dosage record with validation and study lock checks",
      *     tags={"Dosages"},
@@ -299,7 +288,7 @@ class DosageController extends BaseApiController
      *         description="Dosage updated successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="dosage", type="integer", example=1),
+     *             @OA\Property(property="data", type="object", @OA\Property(property="id", type="integer")),
      *             @OA\Property(property="message", type="string", example="Updated successfully")
      *         )
      *     ),
@@ -339,21 +328,21 @@ class DosageController extends BaseApiController
                 return $this->errorResponse('The event could not be notified via WebSocket. Please verify that the server is online.', 500);
             }
 
-            return $this->successResponse(['id' => $dosage->id], 'Update successfully');
+            return $this->successResponse(['id' => $dosage->id], 'Updated successfully');
         } catch (\DomainException $e) {
             return $this->errorResponse($e->getMessage(), Response::HTTP_BAD_REQUEST);
         } catch (\RuntimeException $e) {
             return $this->errorResponse($e->getMessage(), Response::HTTP_BAD_REQUEST);
         } catch (ModelNotFoundException $e){
-            return $this->notFoundResponse('This model not found');
+            return $this->notFoundResponse('Dosage not found');
         } catch(\Exception $e){
             return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         }
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/v1/dosages/{dosage}",
+     * @OA\Put(
+     *     path="/api/v1/dosage_delete/{dosage}",
      *     summary="Delete a dosage",
      *     description="Deletes a dosage record (soft delete)",
      *     tags={"Dosages"},
@@ -370,7 +359,6 @@ class DosageController extends BaseApiController
      *         description="Dosage deleted successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="dosage", type="integer", example=1),
      *             @OA\Property(property="message", type="string", example="Deleted successfully")
      *         )
      *     ),
@@ -379,7 +367,7 @@ class DosageController extends BaseApiController
      *         description="Dosage not found",
      *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
      *     )
-     * )
+     *     )
      */
     public function destroy(Request $request)
     {
@@ -387,16 +375,15 @@ class DosageController extends BaseApiController
             $this->dosageService->deleteDosage((int) $request->dosage);
             return $this->successResponse([], 'Deleted successfully');
         } catch (ModelNotFoundException $e){
-            return $this->notFoundResponse('This model not found');
+            return $this->notFoundResponse('Dosage not found');
         } catch (\Exception $e){
             return $this->serverErrorResponse('An error occurred: '.$e->getMessage());
         }
-        
     }
 
     /**
      * @OA\Get(
-     *     path="/api/v1/dosages/by-study",
+     *     path="/api/v1/dosage/by-study",
      *     summary="Get dosages by study ID",
      *     description="Returns dosages filtered by study ID",
      *     tags={"Dosages"},
@@ -417,29 +404,27 @@ class DosageController extends BaseApiController
      *         )
      *     ),
      *     @OA\Response(
-     *         response=404,
+     *         response=204,
      *         description="No dosages found for the study",
-     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=false),
+     *             @OA\Property(property="message", type="string", example="No dosages found for the study")
+     *         )
      *     )
      * )
      */
     public function getBy_StudyId(Request $request){
-        $dosage = Dosage::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
-                    ->where('study_id',$request->studyid)
-                    ->paginate($paginationParams['per_page']);
+        $paginationParams = $this->validatePaginationParams($request);
+        $dosage = $this->dosageService->getDosagesByStudyId($request->studyid, $paginationParams['per_page']);
         if ($dosage->isEmpty()) {
-            // El registro está vacío, muestra un mensaje            
-            return response()->json(['message' => 'not found records']);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return DosageResources::collection($dosage);
-        } 
+            return $this->noContentResponse('No dosages found for the study');
+        }
+        return DosageResources::collection($dosage);
     }
 
     /**
      * @OA\Get(
-     *     path="/api/v1/dosages/all-study-ids",
+     *     path="/api/v1/dosage/all-study-ids",
      *     summary="Get all study IDs with dosages",
      *     description="Returns all study IDs that have associated dosages",
      *     tags={"Dosages"},
@@ -455,25 +440,17 @@ class DosageController extends BaseApiController
      * )
      */
     public function getAll_StudyId(){
-        $dosage = Dosage::Where('is_deleted',false)
-                    ->Where('ownercompany', Auth::user()->company_id)
-                    ->whereNotNull('study_id')
-                    ->paginate($paginationParams['per_page']);
+        $paginationParams = $this->validatePaginationParams(request());
+        $dosage = $this->dosageService->getAllStudyIdsWithDosages($paginationParams['per_page']);
         if ($dosage->isEmpty()) {
-            // El registro está vacío, muestra un mensaje            
-            return response()->json(['message' => 'not found records']);
-        } else {
-            // El registro no está vacío, devolver los recursos
-            return DosageResources::collection($dosage);
+            return $this->noContentResponse('No study IDs with dosages found');
         }
+        return DosageResources::collection($dosage);
     }
 
     /**
-     * Obtener el Group por id de studio siempre que sea falso el manual subject 
-     */
-    /**
      * @OA\Get(
-     *     path="/api/v1/dosages/dosage-by-study-id",
+     *     path="/api/v1/dosage/dosage-by-study-id",
      *     summary="Get dosages by study ID with details",
      *     description="Returns dosages with their details filtered by study ID",
      *     tags={"Dosages"},
@@ -495,36 +472,24 @@ class DosageController extends BaseApiController
      *     ),
      *     @OA\Response(
      *         response=404,
-     *         description="No dosages found for the study",
+     *         description="Study not found or manual subjects enabled",
      *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
      *     )
      * )
      */
     public function DosageByStudyId(Request $request){
-        $study = Study::Where('is_deleted', false)->find($request->studyid);
-
-        if (!$study) {
-            return response()->json(['message' => 'Not Found']);
+        try {
+            $paginationParams = $this->validatePaginationParams($request);
+            $dosages = $this->dosageService->getDosagesByStudyIdWithManualCheck($request->studyid, $paginationParams['per_page']);
+            return DosageResources::collection($dosages);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), Response::HTTP_BAD_REQUEST);
         }
-        if ($study->manualsubjects) {
-            return response()->json(['message' => 'This studio has the subjects manual in true']);
-        }
-        $dosages = Dosage::where('is_deleted', false)
-                    ->where('study_id', $request->studyid)
-                    ->paginate($paginationParams['per_page']);
-
-        if ($dosages->isEmpty()) {
-            return response()->json(['message' => 'Not Found']);
-        }
-        return DosageResources::collection($dosages);
     }
 
-    /***
-     * Delete dosage by study and compound ID
-     */
     /**
      * @OA\Delete(
-     *     path="/api/v1/dosages/delete-dosage",
+     *     path="/api/v1/dosage/delete-dosage",
      *     summary="Delete dosage by ID",
      *     description="Deletes a dosage record by ID (soft delete)",
      *     tags={"Dosages"},
@@ -552,20 +517,18 @@ class DosageController extends BaseApiController
      * )
      */
     public function DeleteDosage(Request $request){
-        $dosages = Dosage::where('compound_id',$request->compound)->where('study_id',$request->study)->paginate($paginationParams['per_page']);
-        foreach($dosages as $dosage) {
-            $dosage->is_deleted = true;
-            $dosage->save();
+        try {
+            $paginationParams = $this->validatePaginationParams($request);
+            $result = $this->dosageService->deleteDosagesByCompoundAndStudy($request->compound, $request->study, $paginationParams['per_page']);
+            return $this->successResponse($result, 'Dosages deleted successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-        return response()->json([
-            "success" => true,
-            "message"   => "Dosages Deleted successfully"
-        ] , 200);
     }
 
     /**
      * @OA\Get(
-     *     path="/api/v1/dosages/level-unit-by-dosage",
+     *     path="/api/v1/dosage/level-unit-by-dosage",
      *     summary="Get level units by dosage",
      *     description="Returns level units associated with a specific dosage",
      *     tags={"Dosages"},
@@ -588,13 +551,14 @@ class DosageController extends BaseApiController
      * )
      */
     public function LevelUnitByDosage(Request $request){
-        $dosage = Dosage::Where('is_deleted', false)->where('id',$request->dosage)->with('LevelUnit')->paginate($paginationParams['per_page']);
+        $paginationParams = $this->validatePaginationParams($request);
+        $dosage = $this->dosageService->getLevelUnitsByDosage($request->dosage, $paginationParams['per_page']);
         return LevelUnitbyDosageResources::collection($dosage);
     }
 
     /**
      * @OA\Get(
-     *     path="/api/v1/dosages/level-unit-by-dosage-all",
+     *     path="/api/v1/dosage/level-unit-by-dosage-all",
      *     summary="Get all level units by dosage",
      *     description="Returns all level units associated with a specific dosage",
      *     tags={"Dosages"},
@@ -617,18 +581,14 @@ class DosageController extends BaseApiController
      * )
      */
     public function LevelUnitByDosage_all(Request $request){
-        $dosage = Dosage::where('is_deleted', false)
-                ->with('LevelUnit')
-                ->paginate($paginationParams['per_page']);
+        $paginationParams = $this->validatePaginationParams($request);
+        $dosage = $this->dosageService->getAllLevelUnitsByDosage($paginationParams['per_page']);
         return LevelUnitbyDosageResources::collection($dosage);                 
     }
 
     /**
-     * Hard delete dosage by id study and id compound
-     */
-    /**
      * @OA\Delete(
-     *     path="/api/v1/dosages/delete-dosage-by-compound",
+     *     path="/api/v1/dosage/delete-dosage-by-compound",
      *     summary="Delete dosages by compound and study",
      *     description="Deletes dosages filtered by compound ID and study ID (soft delete)",
      *     tags={"Dosages"},
@@ -663,35 +623,12 @@ class DosageController extends BaseApiController
      * )
      */
     public function DeleteDosagebyCompound(Request $request){
-
         try {
-            $id_study = $request->study;
-            $id_compound = $request->compound;
-
-            $dosages = Dosage::where('study_id', $id_study)->where('compound_id', $id_compound)->paginate($paginationParams['per_page']);
-
-            // Verificar si hay dosis para eliminar
-            if ($dosages->isEmpty()) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "No dosages found for the given study and compound."
-                ], Response::HTTP_NOT_FOUND);
-            }
-                        
-            $dosages->each(function ($dosage) {
-                $dosage->delete();
-            });
-
-            // Confirmar la transacción
-            DB::commit();
-            return response()->json([
-                "success" => true,
-                "message" => "Dosages deleted successfully."
-            ], Response::HTTP_OK);
-        
-        }catch (\Throwable $th) {
-            throw $th;
+            $paginationParams = $this->validatePaginationParams($request);
+            $result = $this->dosageService->deleteDosagesByCompoundAndStudy($request->compound, $request->study, $paginationParams['per_page']);
+            return $this->successResponse($result, 'Dosages deleted successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-        
     }
 }

@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\API;
 
 use App\Events\Names_Compound_StudyEvent;
-use App\Http\Controllers\Controller;
 use App\Models\ExperimentalCondition;
 use App\Http\Resources\ExperimentalConditionResource;
 use App\Models\Compound;
 use App\Models\Dosage;
 use App\Models\Study;
 use App\Services\CompoundService;
+use App\Services\ExperimentalConditionService;
+use App\Http\Requests\StoreExperimentalConditionRequest;
+use App\Http\Requests\UpdateExperimentalConditionRequest;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Broadcasting\BroadcastException;
@@ -23,16 +25,23 @@ use App\Traits\PaginationTrait;
 
 /**
  * @OA\PathItem(
- *     path="/api/v1/experimental-conditions"
+ *     path="/api/v1/experimental"
  * )
  */
-class ExperimentalConditionController extends Controller
+class ExperimentalConditionController extends BaseApiController
 {
     use PaginationTrait;
     
+    protected ExperimentalConditionService $experimentalConditionService;
+
+    public function __construct(ExperimentalConditionService $experimentalConditionService)
+    {
+        $this->experimentalConditionService = $experimentalConditionService;
+    }
+    
     /**
      * @OA\Get(
-     *     path="/api/v1/experimental-conditions",
+     *     path="/api/v1/experimental",
      *     summary="Get all experimental conditions",
      *     description="Returns a paginated list of all experimental conditions with their associated studies",
      *     tags={"ExperimentalConditions"},
@@ -68,7 +77,7 @@ class ExperimentalConditionController extends Controller
      *         description="No experimental conditions found",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="messages", type="string", example="This model is empty")
+     *             @OA\Property(property="messages", type="string", example="No experimental conditions found")
      *         )
      *     ),
      *     @OA\Response(
@@ -81,32 +90,23 @@ class ExperimentalConditionController extends Controller
     public function index(Request $request) {
         $paginationParams = $this->validatePaginationParams($request);
         
-        	// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)->with('Study')->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->with('Study')->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-        
+        try {
+            $experimentalConditions = $this->experimentalConditionService->getAllExperimentalConditions($paginationParams['per_page']);
+            
             if ($experimentalConditions->isEmpty()) {
-                return response()->json([
-                    'success' => true,
-                    'messages' => 'This model is empty',
-                ], Response::HTTP_NO_CONTENT);
+                return $this->noContentResponse('No experimental conditions found');
             }
-            return ExperimentalConditionResource::collection($experimentalConditions);
+            
+            $payload = ExperimentalConditionResource::collection($experimentalConditions)->response()->getData(true);
+            return $this->successResponse($payload);
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('Failed to retrieve experimental conditions');
+        }
     }
 
     /**
      * @OA\Post(
-     *     path="/api/v1/experimental-conditions",
+     *     path="/api/v1/experimental",
      *     summary="Create a new experimental condition",
      *     description="Creates a new experimental condition record with validation and WebSocket event broadcasting",
      *     tags={"ExperimentalConditions"},
@@ -114,17 +114,17 @@ class ExperimentalConditionController extends Controller
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"dosageid", "studyid", "timepointid", "groupid"},
-     *             @OA\Property(
-     *                 property="dosageid",
-     *                 type="integer",
-     *                 description="ID of the dosage",
-     *                 example=1
-     *             ),
+     *             required={"studyid", "compoundid", "timepointid"},
      *             @OA\Property(
      *                 property="studyid",
      *                 type="integer",
      *                 description="ID of the study",
+     *                 example=1
+     *             ),
+     *             @OA\Property(
+     *                 property="compoundid",
+     *                 type="integer",
+     *                 description="ID of the compound",
      *                 example=1
      *             ),
      *             @OA\Property(
@@ -134,9 +134,9 @@ class ExperimentalConditionController extends Controller
      *                 example=1
      *             ),
      *             @OA\Property(
-     *                 property="groupid",
+     *                 property="ownercompany",
      *                 type="integer",
-     *                 description="ID of the group",
+     *                 description="ID of the owning company",
      *                 example=1
      *             )
      *         )
@@ -146,87 +146,40 @@ class ExperimentalConditionController extends Controller
      *         description="Experimental condition created successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="experimental", type="integer", example=1),
-     *             @OA\Property(property="message", type="string", example="Created successfully"),
-     *             @OA\Property(property="list_compounds_ids", type="array", @OA\Items(type="integer"))
+     *             @OA\Property(property="data", type="object", @OA\Property(property="id", type="integer")),
+     *             @OA\Property(property="message", type="string", example="Created successfully")
      *         )
      *     ),
      *     @OA\Response(
      *         response=422,
      *         description="Validation errors",
      *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
-     *     ),
-     *     @OA\Response(
-     *         response=500,
-     *         description="WebSocket broadcast error",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="The event could not be notified via WebSocket. Please verify that the server is online.")
-     *         )
      *     )
      * )
      */
-    public function store(Request $request, CompoundService $compoundService)
+    public function store(StoreExperimentalConditionRequest $request, CompoundService $compoundService)
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'dosageid'      => ['required','integer',Rule::exists('dosages', 'id')],
-                'studyid'       => ['required','integer',Rule::exists('studies', 'id')],
-                'timepointid'   => ['required','integer',Rule::exists('time_points', 'id')],
-                'groupid'       => ['required','integer',Rule::exists('groups', 'id')], 
-            ]);
+            $experimentalCondition = $this->experimentalConditionService->createExperimentalCondition($request->validated());
 
-            if ($validator->fails()) {
-                return response()->json([
-                    'error' => 'Validation error',
-                    'messages' => $validator->errors(),
-                ], 422);
-            }else{    
-                $experimentalCondition   = new ExperimentalCondition();
-                $experimentalCondition->dosage_id       = $request->dosageid;
-                $experimentalCondition->study_id        = $request->studyid;
-                $experimentalCondition->timepoint_id    = $request->timepointid;
-                $experimentalCondition->group_id        = $request->groupid;
-                $experimentalCondition->lastupdatedby   = Auth::user()->id;                
-                $experimentalCondition->ownercompany    = Auth::user()->company_id;                
-                $experimentalCondition->save();
-
-                // obtener el compound asociado al study
-                try {
-                    $list_name = $compoundService->getCompoundsByExperimental($request->studyid);                
-                    broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition,$list_name))->toOthers();
-                } catch (BroadcastException $e) {
-                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
-                        'error'   => $e->getMessage(),
-                    ], 500);
-                }
-
-                return response()->json([
-                    "success" => true,
-                    "experimental" => $experimentalCondition->id,
-                    "message" => "Created successfully",
-                    "list_compounds_ids" => $list_name 
-                ], Response::HTTP_CREATED);
+            // obtener el compound asociado al study
+            try {
+                $list_name = $compoundService->getCompoundsByExperimental($request->studyid);                
+                broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition, $list_name))->toOthers();
+            } catch (BroadcastException $e) {
+                // Log the error but don't fail the request
+                \Log::error('WebSocket broadcast error: ' . $e->getMessage());
             }
-    
-        } catch (\Throwable $th) {
-            throw $th;
-        } catch (\Exception $e){
-            return response()->json([
-                "success"       => false,
-                "message" => "An error occurred: " . $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+
+            return $this->createdResponse(['id' => $experimentalCondition->id], 'Created successfully');
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('An error occurred while creating ExperimentalCondition: ' . $e->getMessage());
         }
-        
-        
     }
 
     /**
      * @OA\Get(
-     *     path="/api/v1/experimental-conditions/{experimental}",
+     *     path="/api/v1/experimental/{experimental}",
      *     summary="Get a specific experimental condition",
      *     description="Returns the details of a specific experimental condition by ID",
      *     tags={"ExperimentalConditions"},
@@ -247,57 +200,20 @@ class ExperimentalConditionController extends Controller
      *         )
      *     ),
      *     @OA\Response(
-     *         response=204,
-     *         description="No experimental condition found",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="mensaje", type="string", example="This model is empty")
-     *         )
-     *     ),
-     *     @OA\Response(
      *         response=404,
      *         description="Experimental condition not found",
      *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
      *     )
      * )
      */
-    public function show(ExperimentalCondition $experimental)
+    public function show(Request $request)
     {
         try {
-            	// Verifica el rol del usuario
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-                // Si el usuario es un usuario normal, se aplica filtro de empresa
-                $experimentalConditions = ExperimentalCondition::where('is_deleted', false)
-            ->where('id', $experimental->id)->with('Study')->paginate($paginationParams['per_page']);
-            } elseif (Auth::user()->role == 4) {
-                // Si el usuario es administrador, no se aplica filtro de empresa
-                $experimentalConditions = ExperimentalCondition::where('is_deleted', false)->where('ownercompany', Auth::user()->company_id)
-                                                                ->where('id', $experimental->id)->with('Study')->paginate($paginationParams['per_page']);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized role.'
-                ], Response::HTTP_UNAUTHORIZED);
-            } 
-            if ($experimentalConditions->isEmpty()) 
-            {
-                return response()->json([
-                    "success" => false,
-                    'mensaje' => 'This model is empty'
-                ], Response::HTTP_NO_CONTENT);
-            }            
-                // El registro no está vacío, devolver los recursos
-                return ExperimentalConditionResource::collection(collect($experimentalConditions));        
-        } catch (\Throwable $th){
-            throw $th;
-    
-        } catch (ModelNotFoundException $e){
-            return response()->json([
-                "success" => false,
-                'message' => "This model not found "
-            ], 404);
+            $model = $this->experimentalConditionService->getExperimentalConditionById((int) $request->experimental);
+            return $this->successResponse(ExperimentalConditionResource::collection(collect([$model])));
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('ExperimentalCondition not found');
         }
-
     }
 
     /**
@@ -443,8 +359,8 @@ class ExperimentalConditionController extends Controller
         
     }
     /**
-     * @OA\Delete(
-     *     path="/api/v1/experimental-conditions/{experimental}",
+     * @OA\Put(
+     *     path="/api/v1/experimental_delete/{experimental}",
      *     summary="Delete an experimental condition",
      *     description="Deletes an experimental condition record (soft delete) with WebSocket event broadcasting",
      *     tags={"ExperimentalConditions"},
@@ -461,96 +377,38 @@ class ExperimentalConditionController extends Controller
      *         description="Experimental condition deleted successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="experimental", type="integer", example=1),
      *             @OA\Property(property="message", type="string", example="Deleted successfully")
      *         )
      *     ),
      *     @OA\Response(
-     *         response=403,
-     *         description="Access denied - Owner company does not match or insufficient role",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Access denied: Owner company does not match.")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=500,
-     *         description="WebSocket broadcast error",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="The event could not be notified via WebSocket. Please verify that the server is online.")
-     *         )
+     *         response=404,
+     *         description="Experimental condition not found",
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorResponse")
      *     )
      * )
      */
     public function destroy(Request $request, CompoundService $compoundService)
     {
         try {
-            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
-            $experimentalCondition = ExperimentalCondition::Where('is_deleted', false)->findOrFail($request->experimental);            
-            // Verificar si el ownercompany coincide
-            if($experimentalCondition->ownercompany == Auth::user()->company_id){
-            $experimentalCondition->is_deleted = true;
-            $experimentalCondition->deleted_at = Carbon::now();
-            $experimentalCondition->save();
-            // obtener el compound asociado al study
-                try {
-                    $list_name = $compoundService->getCompoundsByExperimental($experimentalCondition->study_id);                
-                    broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition,$list_name))->toOthers();
-                } catch (BroadcastException $e) {
-                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
-                        'error'   => $e->getMessage(),
-                    ], 500);
-                }
-
-            return response()->json([
-                "success" => true,
-                "experimental" => $experimentalCondition->id,
-                "message" => "Deleted successfully"
-            ], Response::HTTP_OK);
-        }
-            return response()->json([
-                'success' => false,
-                'message' => 'Access denied: Owner company does not match.'
-            ], 403);
-        }elseif (Auth::user()->role == 4){
-            $experimentalCondition = ExperimentalCondition::Where('is_deleted', false)->findOrFail($request->experimental);
-            $experimentalCondition->is_deleted = true;
-            $experimentalCondition->deleted_at = Carbon::now();
-            $experimentalCondition->save();
-            try {
-                    $list_name = $compoundService->getCompoundsByExperimental($experimentalCondition->study_id);                
-                    broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition,$list_name))->toOthers();
-                } catch (BroadcastException $e) {
-                    // Aquí controlas el error, por ejemplo, devolver respuesta o loguear
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'The event could not be notified via WebSocket. Please verify that the server is online.',
-                        'error'   => $e->getMessage(),
-                    ], 500);
-                }
+            $experimentalCondition = $this->experimentalConditionService->getExperimentalConditionById((int) $request->experimental);
             
+            // Delete the experimental condition
+            $this->experimentalConditionService->deleteExperimentalCondition((int) $request->experimental);
+            
+            // Broadcast WebSocket event
+            try {
+                $list_name = $compoundService->getCompoundsByExperimental($experimentalCondition->study_id);                
+                broadcast(new Names_Compound_StudyEvent('UPDATE_COMPOUNDS', $experimentalCondition, $list_name))->toOthers();
+            } catch (BroadcastException $e) {
+                // Log the error but don't fail the request
+                \Log::error('WebSocket broadcast error: ' . $e->getMessage());
+            }
 
-            return response()->json([
-                "success" => true,
-                "experimental" => $experimentalCondition->id,
-                "message" => "Deleted successfully"
-            ], Response::HTTP_OK);
-        }
-            return response()->json([
-                'success' => false,
-                'message' => 'Access denied: You do not have the right role.'
-            ], 403);
-        } catch (\Throwable $th) {
-            throw $th;
+            return $this->successResponse([], 'Deleted successfully');
+        } catch (ModelNotFoundException $e) {
+            return $this->notFoundResponse('ExperimentalCondition not found');
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'An error occurred: ' . $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->serverErrorResponse('An error occurred: ' . $e->getMessage());
         }
     }
 
