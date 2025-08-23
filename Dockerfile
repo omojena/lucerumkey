@@ -1,38 +1,44 @@
 # Usa una imagen oficial de PHP con Apache
-FROM php:8.2-apache-bookworm
+FROM php:8.3-apache
 
-# Habilita el módulo de reescritura de Apache (mod_rewrite) para Laravel
+# 1. Habilita mod_rewrite de Apache (crucial para Laravel)
 RUN a2enmod rewrite
 
-# Instala dependencias del sistema y extensiones de PHP comunes
+# 2. Instala dependencias del sistema y extensiones de PHP
 RUN apt-get update && apt-get install -y \
     libpng-dev \
+    libjpeg-dev \
+    libfreetype6-dev \
     libonig-dev \
     libxml2-dev \
+    libzip-dev \
     zip \
     unzip \
-    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip
 
-# Copia el contenido de tu proyecto al directorio del servidor web
-COPY . /var/www/html/
+# 3. Copia PRIMERO solo los archivos del compositor para instalar dependencias
+# Esto permite aprovechar la cache de Docker si estos archivos no cambian
+COPY composer.json composer.lock* /var/www/html/
 
-# Establece el directorio de trabajo
+# 4. Establece el directorio de trabajo
 WORKDIR /var/www/html
 
-# Instala Composer (si no está incluido en la imagen)
+# 5. Instala Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# 7. Instala las dependencias de Composer (¡AQUÍ SÍ usa --no-dev para producción!)
+# 6. Instala las dependencias de Composer (¡NO copia el vendor al final!)
 RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
-# 8. Cambia el propietario de los archivos para que Apache pueda servirlos
+# 7. Copia el RESTO del código de la aplicación al contenedor
+COPY . /var/www/html/
+
+# 8. Ajusta los permisos de los directorios de Laravel
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 # 9. >>> EL COMANDO DE INICIO SE DEFINE AQUÍ <<<
-# Elige UNO de los siguientes CMD:
-
-# Opción A: Usar el servidor built-in de PHP (artisan serve)
+# Usar el servidor built-in de PHP (artisan serve)
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=80"]
 
-# Opción B: Usar Apache (si decidiste configurarlo)
+# O usar Apache:
 # CMD ["apache2-foreground"]
