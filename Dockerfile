@@ -22,8 +22,17 @@ WORKDIR /var/www/html
 # Instala Composer (si no está incluido en la imagen)
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Instala las dependencias de PHP (puedes comentar esta línea y usar el Build Command de Render)
-# RUN composer install --no-dev --optimize-autoloader
+# 7. Instala las dependencias de Composer (¡AQUÍ SÍ usa --no-dev para producción!)
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
-# Cambia el propietario de los archivos para Apache
-RUN chown -R www-data:www-data /var/www/html
+# 8. Cambia el propietario de los archivos para que Apache pueda servirlos
+RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+
+# 9. >>> EL COMANDO DE INICIO SE DEFINE AQUÍ <<<
+# Elige UNO de los siguientes CMD:
+
+# Opción A: Usar el servidor built-in de PHP (artisan serve)
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=80"]
+
+# Opción B: Usar Apache (si decidiste configurarlo)
+# CMD ["apache2-foreground"]
