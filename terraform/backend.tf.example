@@ -1,0 +1,36 @@
+# Configuración del backend de Terraform para almacenar el estado en S3
+# Copia este archivo como backend.tf y ajusta los valores según tu configuración
+
+terraform {
+  backend "s3" {
+    bucket = "lucerumrx-terraform-state"
+    key    = "lucerumrx-api/terraform.tfstate"
+    region = "us-east-1"
+    
+    # Opcional: Habilitar DynamoDB para state locking
+    # dynamodb_table = "lucerumrx-terraform-locks"
+    
+    # Opcional: Habilitar encriptación del estado
+    # encrypt = true
+    
+    # Opcional: Habilitar versionado del bucket
+    # versioning = true
+  }
+}
+
+# Para usar este backend, primero debes crear el bucket S3:
+# aws s3 mb s3://lucerumrx-terraform-state --region us-east-1
+#
+# Y opcionalmente, habilitar versionado:
+# aws s3api put-bucket-versioning --bucket lucerumrx-terraform-state --versioning-configuration Status=Enabled
+#
+# Y opcionalmente, habilitar encriptación:
+# aws s3api put-bucket-encryption --bucket lucerumrx-terraform-state --server-side-encryption-configuration '{
+#   "Rules": [
+#     {
+#       "ApplyServerSideEncryptionByDefault": {
+#         "SSEAlgorithm": "AES256"
+#       }
+#     }
+#   ]
+# }' 

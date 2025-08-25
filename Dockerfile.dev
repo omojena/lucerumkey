@@ -1,0 +1,42 @@
+FROM php:8.2-fpm-alpine
+
+# Instalar dependencias del sistema
+RUN apk add --no-cache \
+    postgresql-dev \
+    libzip-dev \
+    oniguruma-dev \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    libpng-dev \
+    git \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install \
+        pdo \
+        pdo_pgsql \
+        pgsql \
+        zip \
+        mbstring \
+        gd \
+        bcmath
+
+# Instalar Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Crear usuario para la aplicación
+RUN addgroup -g 1000 www && \
+    adduser -u 1000 -G www -s /bin/sh -D www
+
+# Establecer directorio de trabajo
+WORKDIR /var/www/html
+
+# Cambiar propietario de los archivos
+RUN chown -R www:www /var/www/html
+
+# Cambiar al usuario www
+USER www
+
+# Exponer puerto
+EXPOSE 8000
+
+# Comando por defecto para desarrollo
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"] 

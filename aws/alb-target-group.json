@@ -1,0 +1,27 @@
+{
+  "TargetGroupName": "lucerumrx-api-tg",
+  "Protocol": "HTTP",
+  "Port": 80,
+  "VpcId": "vpc-xxxxxxxxx",
+  "HealthCheckProtocol": "HTTP",
+  "HealthCheckPath": "/health",
+  "HealthCheckEnabled": true,
+  "HealthCheckIntervalSeconds": 30,
+  "HealthCheckTimeoutSeconds": 5,
+  "HealthyThresholdCount": 2,
+  "UnhealthyThresholdCount": 2,
+  "Matcher": {
+    "HttpCode": "200"
+  },
+  "TargetType": "ip",
+  "Tags": [
+    {
+      "Key": "Name",
+      "Value": "lucerumrx-api-target-group"
+    },
+    {
+      "Key": "Environment",
+      "Value": "production"
+    }
+  ]
+} 

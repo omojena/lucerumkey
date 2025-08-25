@@ -1,0 +1,27 @@
+# Configuración de AWS
+aws_region = "us-east-1"
+
+# Entorno (dev o prod)
+environment = "dev"
+
+# Configuración de la base de datos
+db_instance_class = "db.t3.micro"  # Para dev, usar db.t3.small para prod
+db_allocated_storage = 20           # Para dev, usar 100 para prod
+
+# Configuración de ECS
+ecs_cpu = 512                       # Para dev, usar 1024 para prod
+ecs_memory = 1024                   # Para dev, usar 2048 para prod
+ecs_desired_count = 1               # Para dev, usar 2 para prod
+
+# Configuración de Redis
+redis_node_type = "cache.t3.micro"  # Para dev, usar cache.t3.small para prod
+
+# Configuración de VPC
+vpc_cidr = "10.0.0.0/16"
+private_subnets = ["10.0.1.0/24", "10.0.2.0/24"]
+public_subnets = ["10.0.101.0/24", "10.0.102.0/24"]
+
+# Tags
+project_name = "lucerumrx-api"
+owner = "your-team"
+cost_center = "research" 
