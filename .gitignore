@@ -1,0 +1,35 @@
+/vendor/
+/node_modules/
+/public/storage
+/public/hot
+/storage/*.key
+/storage/logs/*
+!/storage/logs/.gitkeep
+/.env
+/.env.backup
+/.env.production
+/.phpunit.result.cache
+/Homestead.json
+/Homestead.yaml
+/auth.json
+/npm-debug.log
+/yarn-error.log
+/.fleet
+/.idea
+/.vscode
+
+# Docker específico
+docker-compose.override.yml
+
+# SSL certificates
+/ssl/
+*.crt
+*.key
+*.pem
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

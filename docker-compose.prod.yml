@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: lucerumrx_app
+    restart: unless-stopped
+    working_dir: /var/www
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./storage:/var/www/storage
+      - ./bootstrap/cache:/var/www/bootstrap/cache
+      - ./database:/var/www/database
+      - ./.env.production:/var/www/.env
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - REDIS_HOST=lucerumrx_redis
+    networks:
+      - lucerumrx_network
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:alpine
+    container_name: lucerumrx_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - lucerumrx_network
+
+  queue:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: lucerumrx_queue
+    restart: unless-stopped
+    working_dir: /var/www
+    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    volumes:
+      - ./storage:/var/www/storage
+      - ./bootstrap/cache:/var/www/bootstrap/cache
+      - ./database:/var/www/database
+      - ./.env.production:/var/www/.env
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - REDIS_HOST=lucerumrx_redis
+    networks:
+      - lucerumrx_network
+    depends_on:
+      - redis
+
+networks:
+  lucerumrx_network:
+    driver: bridge
+
+volumes:
+  redis_data:

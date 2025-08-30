@@ -1,0 +1,7 @@
+2025-07-25T16:28:50.801741Z 0 [System] [MY-015017] [Server] MySQL Server Initialization - start.
+2025-07-25T16:28:50.827293Z 0 [System] [MY-013169] [Server] C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld.exe (mysqld 8.4.3) initializing of server in progress as process 17776
+2025-07-25T16:28:50.916472Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2025-07-25T16:28:51.957212Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2025-07-25T16:28:53.768603Z 0 [Warning] [MY-013829] [Server] Missing data directory for ICU regular expressions: C:\laragon\bin\mysql\mysql-8.4.3-winx64\lib\private\.
+2025-07-25T16:28:54.290942Z 6 [Warning] [MY-010453] [Server] root@localhost is created with an empty password ! Please consider switching off the --initialize-insecure option.
+2025-07-25T16:28:57.026524Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end.

@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\EEGType;
+use App\Http\Requests\StoreEEGTypeRequest;
+use App\Http\Requests\UpdateEEGTypeRequest;
+use App\Http\Resources\EEGTypeResource;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+
+class EEGTypeController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eEGType = EEGType::where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->get(); 
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eEGType = EEGType::where('is_deleted',false)->get(); 
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+                    
+            if ($eEGType->isEmpty()) {
+                return response()->json([
+                    "success" => false,
+                    'message' => "This model is empty "
+                ], 404);
+            } 
+            // El registro no está vacío, devolver los recursos
+            return EEGTypeResource::collection($eEGType);
+        
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'name'          => 'required|string|max:255|min:3',
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            } else {
+                $eEGType = new EEGType();
+                $eEGType->name          = $request->name;
+                $eEGType->createdby     = Auth::user()->id;
+                $eEGType->lastupdatedby = Auth::user()->id;
+                $eEGType->save();
+        
+                return response()->json([
+                    "success" => true,
+                    "eEGType" => $eEGType->id,
+                    "message" => "Created successfully"
+                ], Response::HTTP_CREATED);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+        
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(EEGType $eegtype)
+    {
+        try {
+            // Verifica el rol del usuario
+            if (Auth::user()->role == 1 || Auth::user()->role == 2 || Auth::user()->role == 3) {
+                // Si el usuario es un usuario normal, se aplica filtro de empresa
+                $eEGType = EEGType::Where('is_deleted',false)->where('ownercompany', Auth::user()->company_id)->findorfail($eegtype->id);    
+            } elseif (Auth::user()->role == 4) {
+                // Si el usuario es administrador, no se aplica filtro de empresa
+                $eEGType = EEGType::Where('is_deleted',false)->findorfail($eegtype->id);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized role.'
+                ], Response::HTTP_UNAUTHORIZED);
+            } 
+            // El registro no está vacío, devolver los recursos
+            return EEGTypeResource::collection(collect([$eEGType]));
+            
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        }
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request)
+    {
+        try {
+            $eEGType = EEGType::findorfail($request->eegtype);
+            $validator = Validator::make($request->all(), [
+                'name'          => 'required|string|max:255|min:3',
+            ]);
+            
+            if ($validator->fails()) {
+                return response()->json([
+                    'error' => 'Validation error',
+                    'messages' => $validator->errors(),
+                ], 422); // Código de estado 422: Entidad no procesable
+            }else {
+                $eEGType->name = $request->name;
+                $eEGType->createdby = Auth::user()->id;
+                $eEGType->lastupdatedby = Auth::user()->id;
+                $eEGType->save();
+
+                return response()->json([
+                    "success" => true,
+                    "eEGType" => $eEGType->id,
+                    "msg" => "Update successfully"
+                ], Response::HTTP_OK);
+            }
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }        
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Request $request)
+    {
+        try {
+            $eEGType = EEGType::Where('is_deleted', false)->findorfail($request->eegtype);
+            $eEGType->is_deleted = true;
+            $eEGType->deleted_at = Carbon::now();
+            $eEGType->save();
+
+            return response()->json([
+                "success" => true,
+                "eEGType" => $eEGType->id,
+                "msg" => "Deleted successfully"
+            ], Response::HTTP_OK);
+        } catch (\Throwable $th) {
+            throw $th;
+        } catch(ModelNotFoundException $e){
+            return response()->json([
+                "success" => false,
+                'message' => "This model not found "
+            ], 404);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+}
